@@ -101,7 +101,7 @@ public:
         qDeleteAll(pages);
     }
 
-    Type *allocate()
+    Type *allocate(bool allowNewPages = true)
     {
         AllocatorPage<Type, PageSize> *p = 0;
         for (int i = m_freePage; i < pages.size(); i++) {
@@ -117,8 +117,11 @@ public:
         // scanned: rescanning is expensive, so let's just assume there isn't
         // one. when an item is released, we'll reset m_freePage anyway.
         if (!p) {
-            p = new AllocatorPage<Type, PageSize>();
             m_freePage = pages.size();
+            if (!allowNewPages)
+                return nullptr;
+
+            p = new AllocatorPage<Type, PageSize>();
             pages.push_back(p);
         }
         uint pos = p->blocks[PageSize - p->available];
@@ -128,6 +131,8 @@ public:
         Type *t = (Type*)mem;
         return t;
     }
+
+    qsizetype capacity() const { return pages.size() * PageSize; }
 
     void releaseExplicit(uint pageIndex, uint index)
     {
@@ -796,6 +801,11 @@ protected:
         quint64 timeUploadAlpha;
     };
 
+#ifdef QT_BUILD_INTERNAL
+    // For autotests.
+    qsizetype elementAllocatorPageCount() const { return m_elementAllocator.pages.size(); }
+#endif
+
     // update batches and queue and commit rhi resource updates
     void prepareRenderPass(RenderPassContext *ctx);
     // records the beginPass()
@@ -828,6 +838,7 @@ private:
     void buildRenderLists(QSGNode *node);
 
     void deleteRemovedElements();
+    void cleanupRemovedElements();
     void cleanupBatches(QDataBuffer<Batch *> *batches);
     void prepareOpaqueBatches();
     bool checkOverlap(int first, int last, const Rect &bounds);

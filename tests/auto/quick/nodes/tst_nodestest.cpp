@@ -81,6 +81,9 @@ private Q_SLOTS:
     void defaultClipNodeGeometry_data();
     void defaultClipNodeGeometry();
 
+    void removedElementsReleasedWithoutRendering_data();
+    void removedElementsReleasedWithoutRendering();
+
 private:
     void rhiTestData();
 
@@ -155,6 +158,10 @@ public:
         changedState = state;
         QSGBatchRenderer::Renderer::nodeChanged(node, state);
     }
+
+#ifdef QT_BUILD_INTERNAL
+    using QSGBatchRenderer::Renderer::elementAllocatorPageCount;
+#endif
 
     QSGNode *changedNode = nullptr;
     QSGNode::DirtyState changedState;
@@ -546,6 +553,42 @@ void NodesTest::defaultClipNodeGeometry()
         QVERIFY(qIsFinite(vertices[i].y()));
     }
     QCOMPARE(node.clipRect(), rect);
+}
+
+void NodesTest::removedElementsReleasedWithoutRendering_data()
+{
+    rhiTestData();
+}
+
+void NodesTest::removedElementsReleasedWithoutRendering()
+{
+#ifndef QT_BUILD_INTERNAL
+    QSKIP("Requires a developer build");
+#else
+    INIT_RHI();
+
+    QSGRootNode root;
+    // DummyRenderer never renders, so prepareRenderPass(), which normally
+    // releases the elements of removed geometry nodes, is never reached.
+    // This mimics a renderer that keeps receiving node changes while its
+    // output is not updated.
+    DummyRenderer renderer(&root, renderContext);
+    const qsizetype initialPageCount = renderer.elementAllocatorPageCount();
+
+    // Well beyond the capacity of a single allocator page.
+    for (int i = 0; i < 10000; ++i) {
+        QSGSimpleRectNode *rect = new QSGSimpleRectNode(QRectF(0, 0, 10, 10), Qt::red);
+        root.appendChildNode(rect);
+        root.removeChildNode(rect);
+        delete rect;
+    }
+
+    QVERIFY2(renderer.elementAllocatorPageCount() <= initialPageCount + 1,
+             qPrintable(QStringLiteral("element allocator grew to %1 pages")
+                                .arg(renderer.elementAllocatorPageCount())));
+
+    renderContext->invalidate();
+#endif
 }
 
 QTEST_MAIN(NodesTest);

@@ -1261,7 +1261,20 @@ void Renderer::nodeWasAdded(QSGNode *node, Node *shadowParent)
         shadowParent->append(snode);
 
     if (node->type() == QSGNode::GeometryNodeType) {
-        snode->data = m_elementAllocator.allocate();
+        snode->data = m_elementAllocator.allocate(false);
+        if (!snode->data) {
+            // Removed elements are normally released in prepareRenderPass().
+            // Without rendering (e.g. a layer that is not updated) they pile up,
+            // so release them here instead of growing the allocator, but only:
+            //  - when it is full, and
+            //  - when at least half of it is waiting for release, since the
+            //    cleanup is O(n) and replacing nodes one by one would run it on
+            //    every allocation.
+            // render node elements do not use the allocator, but they are few.
+            if (m_elementsToDelete.size() >= m_elementAllocator.capacity() / 2)
+                cleanupRemovedElements();
+            snode->data = m_elementAllocator.allocate();
+        }
         snode->element()->setNode(static_cast<QSGGeometryNode *>(node));
 
     } else if (node->type() == QSGNode::ClipNodeType) {
@@ -3790,6 +3803,19 @@ void Renderer::deleteRemovedElements()
     m_elementsToDelete.reset();
 }
 
+/*
+ * Unlinks removed elements from their batches and from the render lists,
+ * then releases them.
+ */
+void Renderer::cleanupRemovedElements()
+{
+    for (int i=0; i<m_opaqueBatches.size(); ++i)
+        m_opaqueBatches.at(i)->cleanupRemovedElements();
+    for (int i=0; i<m_alphaBatches.size(); ++i)
+        m_alphaBatches.at(i)->cleanupRemovedElements();
+    deleteRemovedElements();
+}
+
 void Renderer::render()
 {
     // Gracefully handle the lack of a render target - some autotests may rely
@@ -3883,11 +3909,7 @@ void Renderer::prepareRenderPass(RenderPassContext *ctx)
     }
     if (Q_UNLIKELY(debug_render())) ctx->timeRenderLists = ctx->timer.restart();
 
-    for (int i=0; i<m_opaqueBatches.size(); ++i)
-        m_opaqueBatches.at(i)->cleanupRemovedElements();
-    for (int i=0; i<m_alphaBatches.size(); ++i)
-        m_alphaBatches.at(i)->cleanupRemovedElements();
-    deleteRemovedElements();
+    cleanupRemovedElements();
 
     cleanupBatches(&m_opaqueBatches);
     cleanupBatches(&m_alphaBatches);
