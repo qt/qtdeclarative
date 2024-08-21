@@ -202,6 +202,7 @@ public:
     qreal prevScale = 0;
     QString m_title;
     QQuickPopup::PopupType m_popupType = QQuickPopup::Item;
+    Qt::WindowModality popupWndModality = Qt::NonModal;
 
     friend class QQuickPopupTransitionManager;
 };
