@@ -57,6 +57,7 @@ public:
         QQmlJavaScriptExpressionGuard = 2,
         QQmlVMEMetaObjectEndpoint = 3,
         QQmlPropertyGuard = 4,
+        QQmlDirtyReferenceObject = 5,
     };
 
     inline QQmlNotifierEndpoint(Callback callback);
