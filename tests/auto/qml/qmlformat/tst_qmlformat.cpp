@@ -448,6 +448,13 @@ void TestQmlformat::testFormat_data()
             << "commentsStressTest_enum.qml"
             << "commentsStressTest_enum.formatted.qml"
             << QStringList{} << RunOption::OnCopy;
+
+    QTest::newRow("commentInEnum") << "commentInEnum.qml"
+                                   << "commentInEnum.formatted.qml"
+                                   << QStringList{} << RunOption::OnCopy;
+    QTest::newRow("commentInQmlObject") << "commentInQmlObject.qml"
+                                        << "commentInQmlObject.formatted.qml"
+                                        << QStringList{} << RunOption::OnCopy;
 }
 
 void TestQmlformat::testFormat()
