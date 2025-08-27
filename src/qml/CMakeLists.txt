@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 include(Qt6QmlBuildInternals.cmake)
-
+include(Qt6QmlProperties.cmake)
 #####################################################################
 ## Qml Module:
 #####################################################################
@@ -435,10 +435,12 @@ qt_internal_add_qml_module(Qml
         "${CMAKE_CURRENT_LIST_DIR}/${INSTALL_CMAKE_NAMESPACE}QmltcFileMappingTemplate.qrc.in"
         "${CMAKE_CURRENT_LIST_DIR}/${INSTALL_CMAKE_NAMESPACE}QmlPublicCMakeHelpers.cmake"
         "${CMAKE_CURRENT_LIST_DIR}/${INSTALL_CMAKE_NAMESPACE}UpdateQmllsIni.cmake"
+        "${CMAKE_CURRENT_LIST_DIR}/${INSTALL_CMAKE_NAMESPACE}QmlProperties.cmake"
         ${extra_cmake_files}
     EXTRA_CMAKE_INCLUDES
         "${INSTALL_CMAKE_NAMESPACE}QmlFindQmlscInternal.cmake"
         "${INSTALL_CMAKE_NAMESPACE}QmlPublicCMakeHelpers.cmake"
+        "${INSTALL_CMAKE_NAMESPACE}QmlProperties.cmake"
         ${extra_cmake_includes}
     POLICIES
         QTP0001
@@ -611,6 +613,25 @@ qt_internal_extend_target(Qml CONDITION GCC AND QT_COMPILER_VERSION_MAJOR STREQU
         -fno-strict-aliasing
 )
 
+if(ANDROID)
+    string(JOIN "" application_type_condition
+        "$<STREQUAL:$<TARGET_PROPERTY:_qt_android_target_type>,APPLICATION>"
+    )
+else()
+    string(JOIN "" application_type_condition
+        "$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>"
+    )
+endif()
+
+string(JOIN "" qt_qml_debug_definition
+    "$<$<AND:"
+            "${application_type_condition},"
+            "$<BOOL:$<TARGET_PROPERTY:QT_ENABLE_QML_DEBUG>>"
+        ">:"
+        "QT_QML_DEBUG"
+    ">"
+)
+
 qt_internal_extend_target(Qml CONDITION QT_FEATURE_qml_debug
     SOURCES
         debugger/qqmlabstractprofileradapter.cpp debugger/qqmlabstractprofileradapter_p.h
@@ -628,6 +649,10 @@ qt_internal_extend_target(Qml CONDITION QT_FEATURE_qml_debug
         debugger/qqmlprofilerdefinitions_p.h
         jsruntime/qv4profiling.cpp
 )
+
+if(QT_FEATURE_qml_debug)
+    target_compile_definitions(Qml INTERFACE "${qt_qml_debug_definition}")
+endif()
 
 qt_internal_extend_target(Qml CONDITION UNIX
     SOURCES
