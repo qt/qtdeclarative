@@ -79,7 +79,7 @@
     \li \l {svgtoqml}{SVG to QML converter}
     \li \l {Qt Quick Shapes QML Types}{Qt Quick Shapes}
     \li \l {Qt Quick Vector Image QML Types}{Qt Quick Vector Image}
-    \li \l {Qt Quick Widgets}{Displaying Qml views in Qt Widgets}
+    \li \l {Qt Quick Widgets}{Displaying QML views in Qt Widgets}
     \li \l {C++ Extension Points Provided By Qt Quick}{C++ Extension Points}
     \li \l {Qt Quick Shared Image Provider}{Shared image provider}
     \li \l {Qt Quick for Android}

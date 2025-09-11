@@ -6,18 +6,36 @@
     \title Qt Quick Widgets
     \brief Provides a C++ widget class for displaying a Qt Quick user interface.
 
-    The Qt Quick Widgets module is a convenience wrapper for QQuickWindow.
-    It will automatically load and display a QML scene when given the URL of
-    the main \c qml file. Alternatively, you can instantiate QML objects using
-    QQmlComponent and place them in a manually set-up QQuickWidget.
+    To display Qt Quick content in a Qt Widgets application, use
+    \l QQuickWidget. \l QQuickWidget is a \l QWidget that loads and displays a
+    QML file. You can add it to a layout and use it together with other widgets.
 
-    Typical usage:
+    The following example adds a \l QQuickWidget to a widget layout:
 
     \code
-        QQuickWidget *view = new QQuickWidget;
-        view->setSource(QUrl::fromLocalFile("myqmlfile.qml"));
-        view->show();
+    #include <QApplication>
+    #include <QQuickWidget>
+    #include <QVBoxLayout>
+    #include <QWidget>
+
+    int main(int argc, char *argv[])
+    {
+        QApplication app(argc, argv);
+
+        QWidget window;
+        QVBoxLayout *layout = new QVBoxLayout(&window);
+
+        QQuickWidget *quickWidget = new QQuickWidget;
+        quickWidget->setSource(QUrl("qrc:/qt/qml/myproject/Main.qml"));
+        layout->addWidget(quickWidget);
+
+        window.show();
+        return app.exec();
+    }
     \endcode
+
+    Alternatively, you can instantiate QML objects using \l QQmlComponent and
+    place them in a manually set-up \l QQuickWidget.
 
     QQuickWidget also manages resizing the view and the root item. By default,
     the \l {QQuickWidget::} {resizeMode} is set to
