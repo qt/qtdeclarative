@@ -1,5 +1,6 @@
 // Copyright (C) 2023 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKMATERIALPLACEHOLDERTEXT_P_H
 #define QQUICKMATERIALPLACEHOLDERTEXT_P_H

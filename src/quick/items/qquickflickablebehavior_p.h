@@ -1,5 +1,6 @@
 // Copyright (C) 2016 Research In Motion.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKFLICKABLEBEHAVIOR_H
 #define QQUICKFLICKABLEBEHAVIOR_H

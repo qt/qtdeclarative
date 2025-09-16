@@ -1,5 +1,6 @@
 // Copyright (C) 2020 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 #ifndef QQUICKPALETTECOLORPROVIDER_P_H
 #define QQUICKPALETTECOLORPROVIDER_P_H
 

@@ -1,5 +1,6 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKFILEDIALOGDELEGATE_P_H
 #define QQUICKFILEDIALOGDELEGATE_P_H

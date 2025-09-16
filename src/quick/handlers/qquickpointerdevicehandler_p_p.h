@@ -1,5 +1,6 @@
 // Copyright (C) 2018 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKPOINTERDEVICEHANDLER_P_H
 #define QQUICKPOINTERDEVICEHANDLER_P_H

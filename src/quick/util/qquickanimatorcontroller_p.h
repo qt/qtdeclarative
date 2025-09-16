@@ -1,6 +1,7 @@
 // Copyright (C) 2016 The Qt Company Ltd.
 // Copyright (C) 2016 Gunnar Sletta <gunnar@sletta.org>
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKANIMATORCONTROLLER_P_H
 #define QQUICKANIMATORCONTROLLER_P_H

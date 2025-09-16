@@ -1,5 +1,6 @@
 // Copyright (C) 2016 Jolla Ltd, author: <gunnar.sletta@jollamobile.com>
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKITEMGRABRESULT_H
 #define QQUICKITEMGRABRESULT_H

@@ -1,5 +1,6 @@
 // Copyright (C) 2025 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKVELOCITYCALCULATOR_P_P_H
 #define QQUICKVELOCITYCALCULATOR_P_P_H

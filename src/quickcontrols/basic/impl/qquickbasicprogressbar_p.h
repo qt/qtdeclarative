@@ -1,5 +1,6 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKDEFAULTPROGRESSBAR_P_H
 #define QQUICKDEFAULTPROGRESSBAR_P_H

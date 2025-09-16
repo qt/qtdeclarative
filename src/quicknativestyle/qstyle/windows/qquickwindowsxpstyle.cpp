@@ -1,5 +1,6 @@
 // Copyright (C) 2016 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 #include "qquickstylehelper_p.h"
 #include "qquickwindowsxpstyle_p.h"
 #include "qquickwindowsxpstyle_p_p.h"

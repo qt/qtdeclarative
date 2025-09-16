@@ -1,6 +1,7 @@
 // Copyright (C) 2016 The Qt Company Ltd.
 // Copyright (C) 2016 BasysKom GmbH.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #include <QtQuick/private/qquickvaluetypes_p.h>
 #include <QtQuick/private/qquickapplication_p.h>

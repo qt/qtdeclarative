@@ -1,5 +1,6 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKPLATFORMMESSAGEDIALOG_P_H
 #define QQUICKPLATFORMMESSAGEDIALOG_P_H

@@ -1,5 +1,6 @@
 // Copyright (C) 2016 Jolla Ltd, author: <gunnar.sletta@jollamobile.com>
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #include <private/qtquickglobal_p.h>
 #include "qquickitemgrabresult.h"

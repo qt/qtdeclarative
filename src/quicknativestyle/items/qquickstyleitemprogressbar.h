@@ -1,5 +1,6 @@
 // Copyright (C) 2020 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant reason:default
 
 #ifndef QQUICKSTYLEITEMPROGRESSBAR_H
 #define QQUICKSTYLEITEMPROGRESSBAR_H
