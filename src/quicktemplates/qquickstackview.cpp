@@ -456,8 +456,12 @@ QQuickItem *QQuickStackView::get(int index, LoadBehavior behavior)
     Q_D(QQuickStackView);
     QQuickStackElement *element = d->elements.value(index);
     if (element) {
-        if (behavior == ForceLoad)
-            element->load(this);
+        if (behavior == ForceLoad) {
+            // It's possible for a slot to still be connected during destruction of the receiver's
+            // parent (QTBUG-140018), so only try to load new things if our engine is alive.
+            if (QQmlEngine *engine = qmlEngine(this))
+                element->load(engine->handle(), this);
+        }
         return element->item;
     }
     return nullptr;
@@ -491,7 +495,7 @@ QQuickItem *QQuickStackView::find(const QJSValue &callback, LoadBehavior behavio
     for (int i = d->elements.size() - 1; i >= 0; --i) {
         QQuickStackElement *element = d->elements.at(i);
         if (behavior == ForceLoad)
-            element->load(this);
+            element->load(engine->handle(), this);
         if (element->item) {
             QJSValue rv = func.call(QJSValueList() << engine->newQObject(element->item) << i);
             if (rv.toBool())
@@ -623,7 +627,7 @@ void QQuickStackView::push(QQmlV4FunctionPtr args)
 #endif
 
     int oldDepth = d->elements.size();
-    if (d->pushElements(elements)) {
+    if (d->pushElements(v4, elements)) {
         d->depthChange(d->elements.size(), oldDepth);
         QQuickStackElement *enter = d->elements.top();
 #if QT_CONFIG(quick_viewtransitions)
@@ -736,7 +740,7 @@ void QQuickStackView::pop(QQmlV4FunctionPtr args)
 
     QPointer<QQuickItem> previousItem;
 
-    if (d->popElements(enter)) {
+    if (d->popElements(v4, enter)) {
         if (exit) {
             exit->removal = true;
             d->removing.insert(exit);
@@ -906,7 +910,7 @@ void QQuickStackView::replace(QQmlV4FunctionPtr args)
     if (!d->elements.isEmpty())
         exit = d->elements.pop();
 
-    if (exit != target ? d->replaceElements(target, elements) : d->pushElements(elements)) {
+    if (exit != target ? d->replaceElements(v4, target, elements) : d->pushElements(v4, elements)) {
         d->depthChange(d->elements.size(), oldDepth);
         if (exit) {
             exit->removal = true;
@@ -990,10 +994,14 @@ QQuickItem *QQuickStackView::pushItems(QList<QQuickStackViewArg> args, Operation
         return nullptr;
     }
 
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return nullptr;
+
     QScopedValueRollback<bool> modifyingElements(d->modifyingElements, true);
     QScopedValueRollback<QString> operationNameRollback(d->operation, operationName);
 
-    const QList<QQuickStackElement *> stackElements = d->parseElements(args);
+    const QList<QQuickStackElement *> stackElements = d->parseElements(engine, args);
 
 #if QT_CONFIG(quick_viewtransitions)
     QQuickStackElement *exit = nullptr;
@@ -1002,7 +1010,7 @@ QQuickItem *QQuickStackView::pushItems(QList<QQuickStackViewArg> args, Operation
 #endif
 
     const int oldDepth = d->elements.size();
-    if (d->pushElements(stackElements)) {
+    if (d->pushElements(engine->handle(), stackElements)) {
         d->depthChange(d->elements.size(), oldDepth);
         QQuickStackElement *enter = d->elements.top();
 #if QT_CONFIG(quick_viewtransitions)
@@ -1108,7 +1116,11 @@ QQuickItem *QQuickStackView::pushItem(const QUrl &url, const QVariantMap &proper
 QQuickItem *QQuickStackView::popToItem(QQuickItem *item, Operation operation)
 {
     Q_D(QQuickStackView);
-    return d->popToItem(item, operation, QQuickStackViewPrivate::CurrentItemPolicy::DoNotPop);
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return nullptr;
+    return d->popToItem(
+            engine->handle(), item, operation, QQuickStackViewPrivate::CurrentItemPolicy::DoNotPop);
 }
 
 /*!
@@ -1148,8 +1160,13 @@ QQuickItem *QQuickStackView::popToIndex(int index, Operation operation)
     }
 
     QQuickStackElement *element = d->elements.at(index);
-    element->load(this);
-    return d->popToItem(element->item, operation, QQuickStackViewPrivate::CurrentItemPolicy::Pop);
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return nullptr;
+    QV4::ExecutionEngine *v4 = engine->handle();
+    element->load(v4, this);
+    return d->popToItem(
+            v4, element->item, operation, QQuickStackViewPrivate::CurrentItemPolicy::Pop);
 }
 
 /*!
@@ -1177,7 +1194,13 @@ QQuickItem *QQuickStackView::popCurrentItem(Operation operation)
         clear(operation);
         return lastItemRemoved;
     }
-    return d->popToItem(d->currentItem, operation, QQuickStackViewPrivate::CurrentItemPolicy::Pop);
+
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return nullptr;
+    return d->popToItem(
+            engine->handle(), d->currentItem, operation,
+            QQuickStackViewPrivate::CurrentItemPolicy::Pop);
 }
 
 /*!
@@ -1231,12 +1254,16 @@ QQuickItem *QQuickStackView::replaceCurrentItem(const QList<QQuickStackViewArg> 
         return nullptr;
     }
 
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return nullptr;
+
     QScopedValueRollback<bool> modifyingElements(d->modifyingElements, true);
     QScopedValueRollback<QString> operationNameRollback(d->operation, operationName);
 
     QQuickStackElement *currentElement = !d->elements.isEmpty() ? d->elements.top() : nullptr;
 
-    const QList<QQuickStackElement *> stackElements = d->parseElements(args);
+    const QList<QQuickStackElement *> stackElements = d->parseElements(engine, args);
 
     int oldDepth = d->elements.size();
     QQuickStackElement* exit = nullptr;
@@ -1244,8 +1271,8 @@ QQuickItem *QQuickStackView::replaceCurrentItem(const QList<QQuickStackViewArg> 
         exit = d->elements.pop();
 
     const bool successfullyReplaced = exit != currentElement
-        ? d->replaceElements(currentElement, stackElements)
-        : d->pushElements(stackElements);
+        ? d->replaceElements(engine->handle(), currentElement, stackElements)
+        : d->pushElements(engine->handle(), stackElements);
     if (successfullyReplaced) {
         d->depthChange(d->elements.size(), oldDepth);
         if (exit) {
@@ -1606,14 +1633,19 @@ void QQuickStackView::componentComplete()
     QQuickStackElement *element = nullptr;
     QString error;
     int oldDepth = d->elements.size();
+
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return;
+
     if (QObject *o = d->initialItem.toQObject())
         element = QQuickStackElement::fromObject(o, this, &error);
     else if (d->initialItem.isString())
-        element = QQuickStackElement::fromString(d->initialItem.toString(), this, &error);
+        element = QQuickStackElement::fromString(engine, d->initialItem.toString(), this, &error);
     if (!error.isEmpty()) {
         d->warn(error);
         delete element;
-    } else if (d->pushElement(element)) {
+    } else if (d->pushElement(engine->handle(), element)) {
         d->depthChange(d->elements.size(), oldDepth);
         d->setCurrentItem(element);
         element->setStatus(QQuickStackView::Active);
