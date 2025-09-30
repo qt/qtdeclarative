@@ -28,6 +28,7 @@ set(cpp_sources
     person.cpp person.h
     qmlusing.h
     recursiveObject.h
+    refuseWrite.h
     resettable.h
     scriptstringholder.h
     sequenceToIterable.h
@@ -338,6 +339,7 @@ set(qml_files
     versionmismatch.qml
     voidConversion.qml
     voidfunction.qml
+    writeBackReferenceObject.qml
     writeback.qml
     dummy_imports.qml
 )
