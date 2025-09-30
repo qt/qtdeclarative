@@ -1,5 +1,6 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:critical reason:code-generation
 
 #include "qqmljscodegenerator_p.h"
 #include "qqmljsmetatypes_p.h"

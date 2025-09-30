@@ -1,5 +1,6 @@
 // Copyright (C) 2020 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:critical reason:code-generation
 
 #ifndef QQMLJSLOADERGENERATOR_P_H
 #define QQMLJSLOADERGENERATOR_P_H
