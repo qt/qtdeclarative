@@ -787,9 +787,13 @@ void QQmlTreeModelToTableModel::modelRowsInserted(const QModelIndex & parent, in
     if (parentRow >= 0) {
         const QModelIndex& parentIndex = index(parentRow, m_column);
         QVector<int> changedRole(1, HasChildrenRole);
+        const bool isExpanded = m_items.at(parentRow).expanded;
         queueDataChanged(parentIndex, parentIndex, changedRole);
         item = m_items.at(parentRow);
-        if (!item.expanded) {
+        // If the item not expanded earlier, and if expanded due to expand() triggered during
+        // new child added to the row (parentRow), then we don't want to continue with showing model
+        // child items (in showModelChildItems()) as its already expanded.
+        if ((!isExpanded && item.expanded) || !item.expanded) {
             ASSERT_CONSISTENCY();
             return;
         }
