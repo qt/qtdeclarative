@@ -5642,6 +5642,17 @@ void tst_QmlCppCodegen::variantMapLookup()
     QVERIFY(!o.isNull());
     QCOMPARE(o->property("i"), 42);
     QCOMPARE(o->property("j"), 42);
+    QCOMPARE(o->property("foo"), u"blue"_s);
+
+    // Does nothing in 6.8
+    QMetaObject::invokeMethod(o.data(), "doI");
+    QCOMPARE(o->property("i"), 42);
+    QCOMPARE(o->property("j"), 42);
+    QCOMPARE(o->property("foo"), u"blue"_s);
+
+    int result = 0;
+    QMetaObject::invokeMethod(o.data(), "doZ", Q_RETURN_ARG(int, result));
+    QCOMPARE(result, 43);
 }
 
 void tst_QmlCppCodegen::variantReturn()
