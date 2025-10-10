@@ -491,6 +491,8 @@ private slots:
 
     void assignWrongTypeToObjectList();
 
+    void colorWithoutQuick();
+
 private:
     QQmlEngine engine;
     QStringList defaultImportPathList;
@@ -9316,6 +9318,20 @@ void tst_qqmllanguage::assignWrongTypeToObjectList()
     QVERIFY(!component.isReady());
     QVERIFY(QRegularExpression(".*Cannot assign object of type \"QQuickFrameAnimation\""_L1
         + " to list property \"animations\"; expected \"QQuickAbstractAnimation\""_L1).match(component.errorString()).hasMatch());
+}
+
+void tst_qqmllanguage::colorWithoutQuick()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("colorWithoutQuick.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+    MyTypeObject *t = qobject_cast<MyTypeObject *>(o.data());
+    QVERIFY(t);
+    const QColor expected = QColor::fromString("grey");
+    QVERIFY(expected.isValid());
+    QCOMPARE(t->colorProperty(), expected);
 }
 
 QTEST_MAIN(tst_qqmllanguage)
