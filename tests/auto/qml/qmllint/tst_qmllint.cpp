@@ -1290,6 +1290,11 @@ void TestQmllint::dirtyQmlSnippet_data()
                u"Foo {}\n"_s
             << Result{ { { "Component is missing required property bla from Foo"_L1, 2, 1 },
                          { "Component is missing required property bla from Foo"_L1, 3, 1 } } };
+    QTest::newRow("unspecializedList")
+            << u"property list l"_s
+            << Result{ { { "list was not found. Did you add all imports and dependencies? list is "
+                           "not a type. It requires an element type argument (eg. list<int>)"_L1,
+                           1, 1 } } };
 }
 
 void TestQmllint::dirtyQmlSnippet()
