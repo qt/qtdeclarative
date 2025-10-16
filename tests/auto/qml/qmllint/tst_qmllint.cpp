@@ -1318,13 +1318,16 @@ void TestQmllint::cleanQmlSnippet_data()
             << u"Item { Component { id: comp; required property var bla; } }"_s;
     QTest::newRow("requiredInInlineComponent")
             << u"Item { component Foo: Item { required property var bla; } }"_s;
+    QTest::newRow("ambiguity-enum-and-chained-attached-property")
+            << u"import EnumList\nFlexboxLayout { direction: FlexboxLayout.Row; }"_s;
 }
 
 void TestQmllint::cleanQmlSnippet()
 {
     QFETCH(QString, code);
 
-    const QString qmlCode = "import QtQuick\nItem {%1}"_L1.arg(code);
+    const QString qmlCode =
+            code.startsWith("import"_L1) ? code : "import QtQuick\nItem {%1}"_L1.arg(code);
     const Result result = Result::clean();
 
     QJsonArray warnings;

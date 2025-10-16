@@ -1598,12 +1598,13 @@ QQmlJSRegisterContent QQmlJSTypeResolver::memberType(
     if (type.isType()) {
         const auto content = type.type();
         const auto result = memberType(content, name, type.resultLookupIndex(), lookupIndex);
-        if (result.isValid())
+        if (result.isValid() && result.variant() != QQmlJSRegisterContent::ObjectAttached)
             return result;
 
-        // If we didn't find anything and it's an attached type,
-        // we might have an enum of the attaching type.
-        return memberEnumType(type.scopeType(), name);
+        // prioritize enums over chained attached types
+        if (auto enumResult = memberEnumType(type.scopeType(), name); enumResult.isValid())
+            return enumResult;
+        return result;
     }
     if (type.isProperty())
         return memberType(type.property().type(), name, type.resultLookupIndex(), lookupIndex);
