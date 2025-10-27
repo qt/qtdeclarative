@@ -44,7 +44,6 @@ depends += \
     qtqmltest \
     qtqmlcore \
     qtgui \
-    qtlinguist \
     qtquickcontrols \
     qtquick3d \
     qtdoc \
