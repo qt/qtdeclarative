@@ -1,5 +1,6 @@
 // Copyright (C) 2016 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:critical reason:enables-debug-framework
 
 #ifndef QQMLDEBUG_H
 #define QQMLDEBUG_H

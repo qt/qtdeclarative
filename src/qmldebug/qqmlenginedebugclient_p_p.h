@@ -1,5 +1,6 @@
 // Copyright (C) 2018 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial
+// Qt-Security score:significant
 
 #ifndef QQMLENGINEDEBUGCLIENT_P_P_H
 #define QQMLENGINEDEBUGCLIENT_P_P_H
