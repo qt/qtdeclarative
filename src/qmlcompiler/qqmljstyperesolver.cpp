@@ -313,7 +313,7 @@ QQmlJSRegisterContent QQmlJSTypeResolver::typeForArithmeticUnaryOperation(
         return builtinType(int32Type());
     case UnaryOperator::Plus:
         if (isIntegral(operand))
-            return operand;
+            return builtinType(comparableType(containedType(operand)));
         Q_FALLTHROUGH();
     default:
         if (equals(containedType(operand), boolType()))

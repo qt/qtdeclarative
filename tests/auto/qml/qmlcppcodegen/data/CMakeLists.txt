@@ -54,6 +54,7 @@ set(qml_files
     BaseMember.qml
     BindingExpression.qml
     Categorizer.qml
+    CategorizerBase.qml
     CxxTypeFromDir.qml
     CxxTypeFromImplicit.qml
     Cycle1.qml
@@ -287,6 +288,7 @@ set(qml_files
     shadowedPrimitiveCmpEqNull.qml
     shared/Slider.qml
     shifts.qml
+    sideEffectOnArgument.qml
     signal.qml
     signalHandler.qml
     signalIndexMismatch.qml

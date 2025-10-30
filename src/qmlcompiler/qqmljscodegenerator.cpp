@@ -1206,16 +1206,17 @@ void QQmlJSCodeGenerator::generateWriteBack(int registerIndex)
 
     for (QQmlJSRegisterContent writeBack = registerType(registerIndex);
          !writeBack.storedType()->isReferenceType();) {
-        if (writeBackAffectedBySideEffects)
-            reject(u"write-back of value affected by side effects"_s);
-
-        if (writeBack.isConversion())
-            reject(u"write-back of converted value"_s);
 
         // If the value was produced as an array literal,
         // we don't have to write back.
         if (writeBack.variant() == QQmlJSRegisterContent::ArrayLiteral)
             return;
+
+        if (writeBackAffectedBySideEffects)
+            reject(u"write-back of value affected by side effects"_s);
+
+        if (writeBack.isConversion())
+            reject(u"write-back of converted value"_s);
 
         const int lookupIndex = writeBack.resultLookupIndex();
         if (lookupIndex == -1) {
@@ -1391,13 +1392,10 @@ bool QQmlJSCodeGenerator::generateContentPointerCheck(
     return needsVarContentConversion;
 }
 
-bool QQmlJSCodeGenerator::isRegisterAffectedBySideEffects(int registerIndex)
+static bool canTypeBeAffectedBySideEffects(
+        const QQmlJSTypeResolver *typeResolver, const QQmlJSRegisterContent &baseType)
 {
-    if (!m_state.isRegisterAffectedBySideEffects(registerIndex))
-        return false;
-
-    QQmlJSRegisterContent baseType = registerType(registerIndex);
-    const QQmlJSScope::ConstPtr contained = m_typeResolver->containedType(baseType);
+    const QQmlJSScope::ConstPtr contained = typeResolver->containedType(baseType);
     switch (contained->accessSemantics()) {
     case QQmlSA::AccessSemantics::Reference:
     case QQmlSA::AccessSemantics::None:
@@ -1407,23 +1405,49 @@ bool QQmlJSCodeGenerator::isRegisterAffectedBySideEffects(int registerIndex)
         // Value types can have inner objects, and we may have pre-created them where the
         // interpreter keeps them in JavaScript object form for longer.
         // TODO: We can probably improve here.
-        return !m_typeResolver->isPrimitive(contained);
+        return !typeResolver->isPrimitive(contained);
     case QQmlSA::AccessSemantics::Sequence: {
         // List properties are never affected by side effects
         if (contained->isListProperty())
             return false;
 
+        // Stack-created lists of primitives and pointers can't be affected by side effects
         if (baseType.variant() == QQmlJSRegisterContent::ArrayLiteral) {
-            // Stack-created lists of primitives and pointers can't be affected by side effects
             const QQmlJSScope::ConstPtr elementContained = contained->valueType();
             return !elementContained->isReferenceType()
-                    && !m_typeResolver->isPrimitive(elementContained);
+                    && !typeResolver->isPrimitive(elementContained);
         }
-        default:
-            return true;
-        }
+        return true;
+    }
+    default:
+        break;
     }
     return true;
+}
+
+bool QQmlJSCodeGenerator::isRegisterAffectedBySideEffects(int registerIndex)
+{
+    if (!m_state.isRegisterAffectedBySideEffects(registerIndex))
+        return false;
+
+    QQmlJSRegisterContent baseType = registerType(registerIndex);
+    if (baseType.isConversion()) {
+        // A conversion can be affected by side effects if any of its origins can.
+        // Conversions are unrolled on creation, so we don't have to recurse.
+
+        const auto origins = baseType.conversionOrigins();
+        for (const QQmlJSScope::ConstPtr &origin : origins) {
+            if (canTypeBeAffectedBySideEffects(
+                        m_typeResolver,
+                        m_typeResolver->globalType(m_typeResolver->originalType(origin)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    return canTypeBeAffectedBySideEffects(m_typeResolver, m_typeResolver->original(baseType));
 }
 
 QString QQmlJSCodeGenerator::resolveValueTypeContentPointer(
@@ -1905,6 +1929,8 @@ QString QQmlJSCodeGenerator::argumentsList(int argc, int argv, QString *outVar)
     }
 
     for (int i = 0; i < argc; ++i) {
+        if (isRegisterAffectedBySideEffects(argv + i))
+            reject(u"calling method with argument affected by side effects"_s);
         const QQmlJSRegisterContent content = registerType(argv + i);
         const QString var = registerVariable(argv + i);
         args += u", "_s + contentPointer(content, var);
