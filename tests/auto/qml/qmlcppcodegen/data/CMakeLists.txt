@@ -147,6 +147,7 @@ set(qml_files
     detachedreferences.qml
     dialog.qml
     dialogButtonBox.qml
+    dynamicObjectProperty.qml
     dynamicscene.qml
     enforceSignature.qml
     enumConversion.qml

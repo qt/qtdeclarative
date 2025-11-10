@@ -2876,7 +2876,18 @@ void QQmlJSCodeGenerator::generate_DefineObjectLiteral(int internalClassId, int 
     const QQmlJSScope::ConstPtr contained = m_typeResolver->containedType(m_state.accumulatorOut());
 
     const int classSize = m_jsUnitGenerator->jsClassSize(internalClassId);
-    Q_ASSERT(argc >= classSize);
+
+    // This is not implemented because we cannot statically determine the type of the value and we
+    // don't want to rely on QVariant::convert() since that may give different results than
+    // the JavaScript coercion. We might still make it work by querying the QMetaProperty
+    // for its type at run time and runtime coercing to that, but we don't know whether that
+    // still pays off.
+    if (argc > classSize) {
+        reject(u"non-literal keys of object literals"_s);
+        return;
+    }
+
+    Q_ASSERT(argc == classSize);
 
     if (m_typeResolver->equals(contained, m_typeResolver->varType())
         || m_typeResolver->equals(contained, m_typeResolver->variantMapType())) {
@@ -2891,23 +2902,6 @@ void QQmlJSCodeGenerator::generate_DefineObjectLiteral(int internalClassId, int 
             const QQmlJSScope::ConstPtr argType = registerType(currentArg).storedType();
             const QString consumedArg = consumedRegisterVariable(currentArg);
             m_body += convertStored(argType, propType, consumedArg) + u" },\n";
-        }
-
-        for (int i = classSize; i < argc; i += 3) {
-            const int nameArg = args + i + 1;
-            m_body += u"{ "_s
-                    + conversion(
-                              registerType(nameArg),
-                              m_typeResolver->globalType(m_typeResolver->stringType()),
-                              consumedRegisterVariable(nameArg))
-                    + u", "_s;
-
-            const int valueArg = args + i + 2;
-            m_body += convertStored(
-                              registerType(valueArg).storedType(),
-                              propType,
-                              consumedRegisterVariable(valueArg))
-                    + u" },\n";
         }
 
         m_body += u"};\n";
@@ -2989,14 +2983,6 @@ void QQmlJSCodeGenerator::generate_DefineObjectLiteral(int internalClassId, int 
         m_body += u"), QMetaObject::WriteProperty, " + indexString + u", argv);\n";
         m_body += u"    }\n";
     }
-
-    // This is not implemented because we cannot statically determine the type of the value and we
-    // don't want to rely on QVariant::convert() since that may give different results than
-    // the JavaScript coercion. We might still make it work by querying the QMetaProperty
-    // for its type at run time and runtime coercing to that, but we don't know whether that
-    // still pays off.
-    if (argc > classSize)
-        reject(u"non-literal keys of object literals"_s);
 
     m_body += u"}\n";
 
