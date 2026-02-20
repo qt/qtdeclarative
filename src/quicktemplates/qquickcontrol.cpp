@@ -1099,8 +1099,8 @@ qreal QQuickControl::availableHeight() const
 
     This property holds the default padding.
 
-    Padding adds a space between each edge of the content item and the
-    background item, effectively controlling the size of the content item. To
+    Padding adds a space between each edge of the content item and the bounds
+    of the control, effectively controlling the size of the content item. To
     specify a padding value for a specific edge of the control, set its
     relevant property:
 
