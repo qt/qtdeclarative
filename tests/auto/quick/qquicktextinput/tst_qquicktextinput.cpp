@@ -3269,8 +3269,8 @@ void tst_qquicktextinput::cursorRectangle()
     if (leftToRight) {
         input.setWidth(line.cursorToX(positionAtWidth, QTextLine::Leading));
     } else {
-        input.setWidth(line.horizontalAdvance() - line.cursorToX(positionAtWidth, QTextLine::Leading));
-        offset = line.horizontalAdvance() - input.width();
+        offset = line.cursorToX(positionAtWidth);
+        input.setWidth(line.horizontalAdvance() - offset);
     }
     input.setHeight(qCeil(line.height() * 3 / 2));
 
@@ -3279,14 +3279,22 @@ void tst_qquicktextinput::cursorRectangle()
     for (int i = 0; i <= positionAtWidth; ++i) {
         input.setCursorPosition(i);
         r = input.cursorRectangle();
-
-        QCOMPARE(r.left(), line.cursorToX(i, QTextLine::Leading) - offset);
+        QCOMPARE(leftToRight ? r.left() : r.right(), line.cursorToX(i, QTextLine::Leading) - offset);
         COMPARE_INPUT_METHOD_QUERY(QRectF, (&input), Qt::ImCursorRectangle, toRectF, r);
         QCOMPARE(input.positionToRectangle(i), r);
     }
-
+    // scrolled cases
     // Check the cursor rectangle remains within the input bounding rect when auto scrolling.
-    QCOMPARE(r.left(), leftToRight ? input.width() : 0);
+    for (int i = positionAtWidth; i < positionAtWidth + 2; ++i) {
+        input.setCursorPosition(i);
+        r = input.cursorRectangle();
+        if (leftToRight)
+            QCOMPARE(r.left(), input.width());
+        else
+            QCOMPARE(r.right(), 0);
+        COMPARE_INPUT_METHOD_QUERY(QRectF, (&input), Qt::ImCursorRectangle, toRectF, r);
+        QCOMPARE(input.positionToRectangle(i), r);
+    }
 
     for (int i = positionAtWidth + 1; i < text.size(); ++i) {
         input.setCursorPosition(i);
@@ -3315,7 +3323,7 @@ void tst_qquicktextinput::cursorRectangle()
         input.setCursorPosition(i);
         r = input.cursorRectangle();
 
-        QCOMPARE(r.left(), line.cursorToX(i, QTextLine::Leading) - offset);
+        QCOMPARE(leftToRight ? r.left() : r.right(), line.cursorToX(i, QTextLine::Leading) - offset);
         QCOMPARE(r.top(), 0.);
         COMPARE_INPUT_METHOD_QUERY(QRectF, (&input), Qt::ImCursorRectangle, toRectF, r);
         QCOMPARE(input.positionToRectangle(i), r);
@@ -3326,7 +3334,7 @@ void tst_qquicktextinput::cursorRectangle()
     if (leftToRight) {
         QCOMPARE(r.left(), 0.);
     } else {
-        QCOMPARE(r.left(), input.width());
+        QCOMPARE(r.right(), input.width());
     }
     // we can't be exact here, as the space character can have a different ascent/descent from the arabic chars
     // this then leads to different line heights between the wrapped and non wrapped texts
@@ -3344,11 +3352,11 @@ void tst_qquicktextinput::cursorRectangle()
 
     // Check vertical scrolling with word wrap.
     input.setAutoScroll(true);
-    for (int i = 0; i <= positionAtWidth; ++i) {
+    for (int i = 0; i < positionAtWidth; ++i) {
         input.setCursorPosition(i);
         r = input.cursorRectangle();
 
-        QCOMPARE(r.left(), line.cursorToX(i, QTextLine::Leading) - offset);
+        QCOMPARE(leftToRight ? r.left() : r.right(), line.cursorToX(i, QTextLine::Leading) - offset);
         QCOMPARE(r.top(), 0.);
         COMPARE_INPUT_METHOD_QUERY(QRectF, (&input), Qt::ImCursorRectangle, toRectF, r);
         QCOMPARE(input.positionToRectangle(i), r);
@@ -3356,7 +3364,12 @@ void tst_qquicktextinput::cursorRectangle()
 
     // Whitespace doesn't wrap, so scroll horizontally until the until the cursor
     // reaches the next non-whitespace character.
-    QCOMPARE(r.left(), leftToRight ? input.width() : 0);
+    input.setCursorPosition(positionAtWidth);
+    r = input.cursorRectangle();
+    if (leftToRight)
+        QCOMPARE(r.left(), input.width());
+    else
+        QCOMPARE(r.right(), 0.);
     for (int i = positionAtWidth + 1; i < wrapPosition && leftToRight; ++i) {
         input.setCursorPosition(i);
         QCOMPARE(r, input.cursorRectangle());
@@ -3369,7 +3382,7 @@ void tst_qquicktextinput::cursorRectangle()
     if (leftToRight) {
         QCOMPARE(r.left(), 0.);
     } else {
-        QCOMPARE(r.left(), input.width());
+        QCOMPARE(r.right(), input.width());
     }
     QVERIFY(r.bottom() >= input.height());
     COMPARE_INPUT_METHOD_QUERY(QRectF, (&input), Qt::ImCursorRectangle, toRectF, r);
@@ -3394,7 +3407,10 @@ void tst_qquicktextinput::cursorRectangle()
     input.setCursorPosition(wrapPosition - 1);
     r = input.cursorRectangle();
     QCOMPARE(r.top(), 0.);
-    QCOMPARE(r.left(), leftToRight ? input.width() : 0);
+    if (leftToRight)
+        QCOMPARE(r.left(), input.width());
+    else
+        QCOMPARE(r.right(), 0);
     COMPARE_INPUT_METHOD_QUERY(QRectF, (&input), Qt::ImCursorRectangle, toRectF, r);
     QCOMPARE(input.positionToRectangle(10), r);
 
@@ -3416,7 +3432,10 @@ void tst_qquicktextinput::cursorRectangle()
     input.setText(shortText);
     input.setHAlign(leftToRight ? QQuickTextInput::AlignRight : QQuickTextInput::AlignLeft);
     r = input.cursorRectangle();
-    QCOMPARE(r.left(), leftToRight ? input.width() : 0);
+    if (leftToRight)
+        QCOMPARE(r.left(), input.width());
+    else
+        QCOMPARE(r.right(), 0.);
 
     QSignalSpy cursorRectangleSpy(&input, SIGNAL(cursorRectangleChanged()));
 

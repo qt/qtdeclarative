@@ -873,11 +873,17 @@ QRectF QQuickTextInput::cursorRectangle() const
     qreal y = l.y() - d->vscroll + topPadding();
     qreal w = 1;
     if (d->overwriteMode) {
-        if (c < text().size())
-            w = l.cursorToX(c + 1) - x;
-        else
+        if (c < text().size()) {
+            if (d->layoutDirection() == Qt::RightToLeft)
+                w = l.cursorToX(c) - l.cursorToX(c + 1);
+            else
+                w = l.cursorToX(c + 1) - l.cursorToX(c);
+        } else {
             w = QFontMetrics(font()).horizontalAdvance(QLatin1Char(' ')); // in sync with QTextLine::draw()
+        }
     }
+    if (d->layoutDirection() == Qt::RightToLeft)
+        x = x - w;
     return QRectF(x, y, w, l.height());
 }
 
@@ -1378,11 +1384,17 @@ QRectF QQuickTextInput::positionToRectangle(int pos) const
     qreal y = l.y() - d->vscroll;
     qreal w = 1;
     if (d->overwriteMode) {
-        if (pos < text().size())
-            w = l.cursorToX(pos + 1) - x;
-        else
+        if (pos < text().size()) {
+            if (d->layoutDirection() == Qt::RightToLeft)
+                w = l.cursorToX(pos) - l.cursorToX(pos + 1);
+            else
+                w = l.cursorToX(pos + 1) - l.cursorToX(pos);
+        } else {
             w = QFontMetrics(font()).horizontalAdvance(QLatin1Char(' ')); // in sync with QTextLine::draw()
+        }
     }
+    if (d->layoutDirection() == Qt::RightToLeft)
+        x = x - w;
     return QRectF(x, y, w, l.height());
 }
 
