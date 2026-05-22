@@ -144,11 +144,6 @@ enum class DomType {
     // convenience collecting types
     PropertyInfo, // not a DOM Item, just a convenience class
 
-    // Moc objects, mainly for testing ### Try to remove them; replace their usage in tests with
-    // "real" instances
-    MockObject,
-    MockOwner,
-
     // containers
     Map,
     List,

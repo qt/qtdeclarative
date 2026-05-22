@@ -46,8 +46,6 @@ class ExternalOwningItem;
 enum FileLocationRegion : int;
 class FileWriter;
 class GlobalComponent;
-class MockObject;
-class MockOwner;
 class Id;
 class Import;
 class JsFile;

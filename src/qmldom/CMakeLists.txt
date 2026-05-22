@@ -31,7 +31,6 @@ qt_internal_add_module(QmlDomPrivate
         qqmldomfunctionref_p.h
         qqmldomindentinglinewriter.cpp qqmldomindentinglinewriter_p.h
         qqmldomitem.cpp qqmldomitem_p.h
-        qqmldommock.cpp qqmldommock_p.h
         qqmldomlinewriter.cpp qqmldomlinewriter_p.h
         qqmldomoutwriter.cpp qqmldomoutwriter_p.h
         qqmldompath.cpp qqmldompath_p.h

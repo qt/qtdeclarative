@@ -787,8 +787,8 @@ using ElementT =
                      const DomEnvironment *, const DomUniverse *, const EnumDecl *,
                      const ExternalItemInfoBase *, const ExternalItemPairBase *,
                      const GlobalComponent *, const JsFile *, const JsResource *, const LoadInfo *,
-                     const MockObject *, const MockOwner *, const QmlComponent *, const QmlFile *,
-                     const QmlObject *, const ScriptExpression *>;
+                     const QmlComponent *, const QmlFile *, const QmlObject *,
+                     const ScriptExpression *>;
 
 using TopT = std::variant<
         std::monostate,
@@ -796,7 +796,7 @@ using TopT = std::variant<
         std::shared_ptr<DomUniverse>>;
 
 using OwnerT =
-        std::variant<std::monostate, std::shared_ptr<MockOwner>,
+        std::variant<std::monostate,
                      std::shared_ptr<ExternalItemInfoBase>, std::shared_ptr<ExternalItemPairBase>,
                      std::shared_ptr<JsFile>, std::shared_ptr<QmlFile>,
                      std::shared_ptr<ScriptExpression>, std::shared_ptr<AstComments>,
@@ -1849,7 +1849,6 @@ constexpr bool domTypeIsDomElement(DomType k)
     case DomType::JsResource:
     case DomType::QmlComponent:
     case DomType::GlobalComponent:
-    case DomType::MockObject:
         return true;
     default:
         return false;
@@ -1859,7 +1858,6 @@ constexpr bool domTypeIsDomElement(DomType k)
 constexpr bool domTypeIsOwningItem(DomType k)
 {
     switch (k) {
-    case DomType::MockOwner:
 
     case DomType::ExternalItemInfo:
     case DomType::ExternalItemPair:

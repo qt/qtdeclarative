@@ -10,7 +10,6 @@
 #include <QtQmlDom/private/qqmldomindentinglinewriter_p.h>
 #include <QtQmlDom/private/qqmldomcodeformatter_p.h>
 #include <QtQmlDom/private/qqmldomoutwriter_p.h>
-#include <QtQmlDom/private/qqmldommock_p.h>
 #include <QtQmlDom/private/qqmldomcompare_p.h>
 
 QT_BEGIN_NAMESPACE

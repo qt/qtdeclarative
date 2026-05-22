@@ -16,7 +16,6 @@
 #include "qqmldomelements_p.h"
 #include "qqmldomcomments_p.h"
 #include "qqmldomastdumper_p.h"
-#include "qqmldommock_p.h"
 #include "qqmldomreformatter_p.h"
 #include "qqmldomoutwriter_p.h"
 #include "qqmldomlinewriter_p.h"

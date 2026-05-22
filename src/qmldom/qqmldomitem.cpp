@@ -7,7 +7,6 @@
 #include "qqmldomtop_p.h"
 #include "qqmldomelements_p.h"
 #include "qqmldomexternalitems_p.h"
-#include "qqmldommock_p.h"
 #include "qqmldomastdumper_p.h"
 #include "qqmldomoutwriter_p.h"
 #include "qqmldomfilewriter_p.h"
@@ -1973,7 +1972,6 @@ MutableDomItem DomItem::makeCopy(DomItem::CopyOption option) const
     case DomType::QmlFile:
         newEnvPtr->addQmlFile(newItem.ownerAs<QmlFile>(), AddOption::Overwrite);
         break;
-    case DomType::MockOwner:
     case DomType::ScriptExpression:
     case DomType::AstComments:
     case DomType::LoadInfo:

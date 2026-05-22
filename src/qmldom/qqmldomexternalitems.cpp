@@ -4,7 +4,6 @@
 #include "qqmldomtop_p.h"
 #include "qqmldomoutwriter_p.h"
 #include "qqmldomcomments_p.h"
-#include "qqmldommock_p.h"
 #include "qqmldomelements_p.h"
 #include "qqmldom_utils_p.h"
 
