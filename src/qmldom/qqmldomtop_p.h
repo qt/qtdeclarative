@@ -135,18 +135,8 @@ public:
 
 class QMLDOM_EXPORT DomTop: public OwningItem {
 public:
-    DomTop(QMap<QString, OwnerT> extraOwningItems = {}, int derivedFrom = 0)
-        : OwningItem(derivedFrom), m_extraOwningItems(extraOwningItems)
-    {}
-    DomTop(const DomTop &o):
-        OwningItem(o)
-    {
-        QMap<QString, OwnerT> items = o.extraOwningItems();
-        {
-            QMutexLocker l(mutex());
-            m_extraOwningItems = items;
-        }
-    }
+    DomTop(int derivedFrom = 0) : OwningItem(derivedFrom) {}
+    DomTop(const DomTop &o) : OwningItem(o) {}
     using Callback = DomItem::Callback;
 
     virtual Path canonicalPath() const = 0;
@@ -154,21 +144,6 @@ public:
     Path canonicalPath(const DomItem &) const override;
     DomItem containingObject(const DomItem &) const override;
     bool iterateDirectSubpaths(const DomItem &self, DirectVisitor) const override;
-    template<typename T>
-    void setExtraOwningItem(const QString &fieldName, const std::shared_ptr<T> &item)
-    {
-        QMutexLocker l(mutex());
-        if (!item)
-            m_extraOwningItems.remove(fieldName);
-        else
-            m_extraOwningItems.insert(fieldName, item);
-    }
-
-    void clearExtraOwningItems();
-    QMap<QString, OwnerT> extraOwningItems() const;
-
-private:
-    QMap<QString, OwnerT> m_extraOwningItems;
 };
 
 class QMLDOM_EXPORT DomUniverse final : public DomTop,

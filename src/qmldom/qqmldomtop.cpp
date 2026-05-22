@@ -66,30 +66,9 @@ DomItem DomTop::containingObject(const DomItem &) const
 
 bool DomTop::iterateDirectSubpaths(const DomItem &self, DirectVisitor visitor) const
 {
-    bool cont = true;
-    auto objs = m_extraOwningItems;
-    auto itO = objs.cbegin();
-    auto endO = objs.cend();
-    while (itO != endO) {
-        cont = cont && visitor(PathEls::Key(itO.key()), [&self, &itO]() {
-                   return std::visit([&self](auto &&el) { return self.copy(el); }, *itO);
-               });
-        ++itO;
-    }
-    return cont;
-}
-
-void DomTop::clearExtraOwningItems()
-{
-    QMutexLocker l(mutex());
-    m_extraOwningItems.clear();
-}
-
-QMap<QString, OwnerT> DomTop::extraOwningItems() const
-{
-    QMutexLocker l(mutex());
-    QMap<QString, OwnerT> res = m_extraOwningItems;
-    return res;
+    Q_UNUSED(self);
+    Q_UNUSED(visitor);
+    return true;
 }
 
 /*!
