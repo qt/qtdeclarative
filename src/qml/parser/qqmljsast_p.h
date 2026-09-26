@@ -642,6 +642,7 @@ public:
     // attributes:
     QTypeRevision version;
     SourceLocation majorToken;
+    SourceLocation dotToken;
     SourceLocation minorToken;
 };
 
@@ -784,6 +785,7 @@ public:
 // attributes
     PatternPropertyList *properties = nullptr;
     SourceLocation lbraceToken;
+    SourceLocation commaToken;
     SourceLocation rbraceToken;
 };
 
@@ -1047,6 +1049,7 @@ public:
     PatternElement *element = nullptr;
     PatternElementList *next;
     SourceLocation commaToken;
+    SourceLocation trailingCommaToken;
 };
 
 class QML_PARSER_EXPORT PatternProperty : public PatternElement
@@ -1122,6 +1125,8 @@ public:
 
     PatternProperty *property;
     PatternPropertyList *next;
+    SourceLocation commaToken;
+    SourceLocation trailingCommaToken;
 };
 
 class QML_PARSER_EXPORT IdentifierPropertyName: public PropertyName
@@ -1382,6 +1387,7 @@ public:
     ArgumentList *next;
     SourceLocation commaToken;
     SourceLocation spreadToken;
+    SourceLocation trailingCommaToken;
 };
 
 class QML_PARSER_EXPORT PostIncrementExpression: public ExpressionNode
@@ -2558,6 +2564,7 @@ public:
     ClassElementList *elements;
     SourceLocation classToken;
     SourceLocation identifierToken;
+    SourceLocation extendsToken;
     SourceLocation lbraceToken;
     SourceLocation rbraceToken;
 };
@@ -3190,6 +3197,7 @@ public:
 
     QStringView value;
     UiPragmaValueList *next;
+    SourceLocation commaToken; // The comma that precedes this value
     SourceLocation location;
 };
 
@@ -3238,6 +3246,7 @@ public:
 
     QStringView name;
     SourceLocation requiredToken;
+    SourceLocation identifierToken;
     SourceLocation semicolonToken;
 };
 
@@ -3594,6 +3603,8 @@ public:
     UiParameterList *parameters;
     // TODO: merge source locations
     SourceLocation typeModifierToken;
+    SourceLocation lAngleBracketToken;
+    SourceLocation rAngleBracketToken;
     SourceLocation identifierToken;
     SourceLocation colonToken;
     SourceLocation semicolonToken;
@@ -3651,6 +3662,7 @@ public:
     UiObjectDefinition* component;
     SourceLocation componentToken;
     SourceLocation identifierToken;
+    SourceLocation colonToken;
 };
 
 class QML_PARSER_EXPORT UiSourceElement: public UiObjectMember
@@ -3774,6 +3786,7 @@ public:
     UiArrayMemberList *members;
     SourceLocation colonToken;
     SourceLocation lbracketToken;
+    SourceLocation trailingCommaToken;
     SourceLocation rbracketToken;
 };
 
