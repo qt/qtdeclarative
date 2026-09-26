@@ -21,7 +21,7 @@ Item {
 
             doWork() {}
 
-            /* do we get the comment? */ get name() {
+            get /* do we get the comment? */ name() {
                 return this._name.toUpperCase();
             }
 

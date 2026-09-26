@@ -1088,6 +1088,8 @@ UiAnnotationObjectDefinition: UiSimpleQualifiedId UiObjectInitializer;
 UiAnnotation: T_AT UiAnnotationObjectDefinition;
 /.
 case $rule_number: {
+    if (AST::UiAnnotation *annotation = sym(2).UiAnnotation)
+        annotation->atToken = loc(1);
     sym(1).Node = sym(2).Node;
 } break;
 ./
@@ -2310,6 +2312,7 @@ SpreadElement: T_ELLIPSIS AssignmentExpression;
     case $rule_number: {
         auto *expression = sym(2).Expression;
         AST::PatternElement *node = new (pool) AST::PatternElement(expression, AST::PatternElement::SpreadElement);
+        node->spreadToken = loc(1);
         sym(1).Node = node;
         if (auto *be = expression->binaryExpressionCast(); be && be->op == QSOperator::Assign)
             node->equalToken = be->operatorToken;
@@ -2464,7 +2467,8 @@ ComputedPropertyName: T_LBRACKET AssignmentExpression_In T_RBRACKET;
 /.
     case $rule_number: {
         AST::ComputedPropertyName *node = new (pool) AST::ComputedPropertyName(sym(2).Expression);
-        node->propertyNameToken = loc(1);
+        node->lbracketToken = loc(1);
+        node->rbracketToken = loc(3);
         sym(1).Node = node;
     } break;
 ./
@@ -3449,6 +3453,8 @@ StatementListItem: Statement;
 StatementListItem: ExpressionStatementLookahead T_FORCE_DECLARATION Declaration Semicolon;
 /.
     case $rule_number: {
+        if (AST::VariableStatement *statement = AST::cast<AST::VariableStatement *>(sym(3).Node))
+            statement->semicolonToken = loc(4);
         sym(1).Node = new (pool) AST::StatementList(sym(3).FunctionDeclaration);
     } break;
 ./
@@ -3510,6 +3516,12 @@ VarDeclaration_In: Var VariableDeclarationList_In;
 ./
 
 VariableStatement: VarDeclaration_In Semicolon;
+/.
+    case $rule_number: {
+        AST::VariableStatement *node = static_cast<AST::VariableStatement *>(sym(1).Node);
+        node->semicolonToken = loc(2);
+    } break;
+./
 
 BindingList: LexicalBinding_In;
 /.  case $rule_number: Q_FALLTHROUGH(); ./
@@ -3746,6 +3758,7 @@ BindingRestElement: T_ELLIPSIS BindingIdentifier;
 /.
     case $rule_number: {
         AST::PatternElement *node = new (pool) AST::PatternElement(stringRef(2), /*type annotation*/nullptr, nullptr, AST::PatternElement::RestElement);
+        node->spreadToken = loc(1);
         node->identifierToken = loc(2);
         sym(1).Node = node;
     } break;
@@ -3755,6 +3768,7 @@ BindingRestElement: T_ELLIPSIS BindingPattern;
 /.
     case $rule_number: {
         AST::PatternElement *node = new (pool) AST::PatternElement(sym(2).Pattern, nullptr, AST::PatternElement::RestElement);
+        node->spreadToken = loc(1);
         sym(1).Node = node;
     } break;
 ./
@@ -4399,7 +4413,7 @@ ArrowFunction_In: ArrowParameters T_ARROW ConciseBodyLookahead AssignmentExpress
         AST::StatementList *statements = (new (pool) AST::StatementList(ret))->finish();
         AST::FunctionExpression *f = sym(1).FunctionExpression;
         f->body = statements;
-        f->isArrowFunction = true;
+        f->arrowToken = loc(2);
         f->lbraceToken = sym(4).Node->firstSourceLocation().startZeroLengthLocation();
         f->rbraceToken = sym(4).Node->lastSourceLocation().endZeroLengthLocation(driver->code());
         sym(1).Node = f;
@@ -4413,7 +4427,7 @@ ArrowFunction_In: ArrowParameters T_ARROW ConciseBodyLookahead T_FORCE_BLOCK Fun
     case $rule_number: {
         AST::FunctionExpression *f = sym(1).FunctionExpression;
         f->body = sym(6).StatementList;
-        f->isArrowFunction = true;
+        f->arrowToken = loc(2);
         f->lbraceToken = loc(5);
         f->rbraceToken = loc(7);
         sym(1).Node = f;
@@ -4512,6 +4526,7 @@ MethodDefinition: T_GET PropertyName T_LPAREN T_RPAREN TypeAnnotationOpt Functio
         f->lbraceToken = loc(6);
         f->rbraceToken = loc(8);
         AST::PatternProperty *node = new (pool) AST::PatternProperty(sym(2).PropertyName, f, AST::PatternProperty::Getter);
+        node->getSetToken = loc(1);
         sym(1).Node = node;
     } break;
 ./
@@ -4528,6 +4543,7 @@ MethodDefinition: T_SET PropertyName T_LPAREN PropertySetParameterList T_RPAREN 
         f->lbraceToken = loc(7);
         f->rbraceToken = loc(9);
         AST::PatternProperty *node = new (pool) AST::PatternProperty(sym(2).PropertyName, f, AST::PatternProperty::Setter);
+        node->getSetToken = loc(1);
         sym(1).Node = node;
     } break;
 ./
@@ -4651,7 +4667,7 @@ YieldExpression_In: T_YIELD T_STAR AssignmentExpression_In;
     case $rule_number: {
         AST::YieldExpression *node = new (pool) AST::YieldExpression(sym(3).Expression);
         node->yieldToken = loc(1);
-        node->isYieldStar = true;
+        node->starToken = loc(2);
         sym(1).Node = node;
     } break;
 ./
@@ -4786,7 +4802,7 @@ ClassElementList: ClassElementList ClassElement;
 ClassElement: MethodDefinition;
 /.
     case $rule_number: {
-        AST::ClassElementList *node = new (pool) AST::ClassElementList(sym(1).PatternProperty, false);
+        AST::ClassElementList *node = new (pool) AST::ClassElementList(sym(1).PatternProperty);
         sym(1).Node = node;
     } break;
 ./
@@ -4794,7 +4810,8 @@ ClassElement: MethodDefinition;
 ClassElement: T_STATIC MethodDefinition;
 /.
     case $rule_number: {
-        AST::ClassElementList *node = new (pool) AST::ClassElementList(sym(2).PatternProperty, true);
+        AST::ClassElementList *node = new (pool) AST::ClassElementList(sym(2).PatternProperty);
+        node->staticToken = loc(1);
         sym(1).Node = node;
     } break;
 ./

@@ -977,7 +977,11 @@ public:
     virtual QList<DiagnosticMessage> warningsForAssignments() const;
 
     SourceLocation firstSourceLocation() const override
-    { return identifierToken.isValid() ? identifierToken : (bindingTarget ? bindingTarget->firstSourceLocation() : initializer->firstSourceLocation()); }
+    {
+        if (spreadToken.isValid())
+            return spreadToken;
+        return identifierToken.isValid() ? identifierToken : (bindingTarget ? bindingTarget->firstSourceLocation() : initializer->firstSourceLocation());
+    }
 
     SourceLocation lastSourceLocation() const override
     { return initializer ? initializer->lastSourceLocation() : (bindingTarget ? bindingTarget->lastSourceLocation() : (typeAnnotation ? typeAnnotation->lastSourceLocation() : identifierToken)); }
@@ -993,6 +997,7 @@ public:
     virtual void boundNames(BoundNames *names);
 
 // attributes
+    SourceLocation spreadToken;
     SourceLocation identifierToken;
     SourceLocation equalToken;
     QStringView bindingIdentifier;
@@ -1072,7 +1077,7 @@ public:
     void accept0(BaseVisitor *visitor) override;
 
     SourceLocation firstSourceLocation() const override
-    { return name->firstSourceLocation(); }
+    { return getSetToken.isValid() ? getSetToken : name->firstSourceLocation(); }
     SourceLocation lastSourceLocation() const override
     {
         SourceLocation loc = PatternElement::lastSourceLocation();
@@ -1085,6 +1090,7 @@ public:
 
 // attributes
     PropertyName *name;
+    SourceLocation getSetToken;
     SourceLocation colonToken;
 };
 
@@ -1191,13 +1197,15 @@ public:
     QString asString() const override { return QString(); }
 
     SourceLocation firstSourceLocation() const override
-    { return expression->firstSourceLocation(); }
+    { return lbracketToken; }
 
     SourceLocation lastSourceLocation() const override
-    { return expression->lastSourceLocation(); }
+    { return rbracketToken; }
 
 // attributes
     ExpressionNode *expression;
+    SourceLocation lbracketToken;
+    SourceLocation rbracketToken;
 };
 
 
@@ -1815,11 +1823,12 @@ public:
     { return declarationKindToken; }
 
     SourceLocation lastSourceLocation() const override
-    { return declarations->lastSourceLocation(); }
+    { return semicolonToken.isValid() ? semicolonToken : declarations->lastSourceLocation(); }
 
 // attributes
     VariableDeclarationList *declarations;
     SourceLocation declarationKindToken;
+    SourceLocation semicolonToken;
 };
 
 class QML_PARSER_EXPORT EmptyStatement: public Statement
@@ -2107,8 +2116,8 @@ public:
 
 // attributes
     ExpressionNode *expression;
-    bool isYieldStar = false;
     SourceLocation yieldToken;
+    SourceLocation starToken;
 };
 
 class QML_PARSER_EXPORT WithStatement: public Statement
@@ -2426,7 +2435,6 @@ public:
 
 // attributes
     QStringView name;
-    bool isArrowFunction = false;
     bool isGenerator = false;
     FormalParameterList *formals;
     StatementList *body;
@@ -2437,6 +2445,7 @@ public:
     SourceLocation identifierToken;
     SourceLocation lparenToken;
     SourceLocation rparenToken;
+    SourceLocation arrowToken;
     SourceLocation lbraceToken;
     SourceLocation rbraceToken;
 };
@@ -2587,8 +2596,8 @@ class QML_PARSER_EXPORT ClassElementList : public Node
 public:
     QQMLJS_DECLARE_AST_NODE(ClassElementList)
 
-    ClassElementList(PatternProperty *property, bool isStatic)
-        : isStatic(isStatic), property(property)
+    ClassElementList(PatternProperty *property)
+        : property(property)
     {
         kind = K;
         next = this;
@@ -2603,7 +2612,7 @@ public:
     void accept0(BaseVisitor *visitor) override;
 
     SourceLocation firstSourceLocation() const override
-    { return property->firstSourceLocation(); }
+    { return staticToken.isValid() ? staticToken : property->firstSourceLocation(); }
 
     SourceLocation lastSourceLocation() const override
     {
@@ -2614,7 +2623,7 @@ public:
 
     ClassElementList *finish();
 
-    bool isStatic;
+    SourceLocation staticToken;
     ClassElementList *next;
     PatternProperty *property;
 };
@@ -3884,12 +3893,13 @@ public:
     void accept0(BaseVisitor *visitor) override;
 
     SourceLocation firstSourceLocation() const override
-    { return qualifiedTypeNameId->identifierToken; }
+    { return atToken.isValid() ? atToken : qualifiedTypeNameId->identifierToken; }
 
     SourceLocation lastSourceLocation() const override
     { return initializer->rbraceToken; }
 
 // attributes
+    SourceLocation atToken;
     UiQualifiedId *qualifiedTypeNameId;
     UiObjectInitializer *initializer;
 };

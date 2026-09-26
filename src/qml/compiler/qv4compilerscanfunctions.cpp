@@ -670,7 +670,7 @@ bool ScanFunctions::enterFunction(
     if (formals && formals->containsName(QStringLiteral("arguments")))
         _context->usesArgumentsObject = Context::UsesArgumentsObject::NotUsed;
     if (expr) {
-        if (expr->isArrowFunction)
+        if (expr->arrowToken.isValid())
             _context->isArrowFunction = true;
         else if (expr->isGenerator)
             _context->isGenerator = true;

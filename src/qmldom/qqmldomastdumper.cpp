@@ -757,8 +757,8 @@ public:
     void endVisit(AST::ReturnStatement *) override { stop(u"ReturnStatement"); }
 
     bool visit(AST::YieldExpression *el) override {
-        start(QLatin1String("YieldExpression isYieldStar=%1 yieldToken=%2")
-              .arg(boolStr(el->isYieldStar), loc(el->yieldToken)));
+        start(QLatin1String("YieldExpression yieldToken=%1 starToken=%2")
+                      .arg(loc(el->yieldToken), loc(el->starToken)));
         return true;
     }
     void endVisit(AST::YieldExpression *) override { stop(u"YieldExpression"); }
@@ -840,12 +840,13 @@ public:
     void endVisit(AST::Finally *) override { stop(u"Finally"); }
 
     bool visit(AST::FunctionDeclaration *el) override {
-        start(QLatin1String("FunctionDeclaration name=%1 isArrowFunction=%2 isGenerator=%3 functionToken=%4 "
-                            "identifierToken=%5 lparenToken=%6 rparenToken=%7 lbraceToken=%8 rbraceToken=%9")
-              .arg(quotedString(el->name), boolStr(el->isArrowFunction), boolStr(el->isGenerator),
+        start(QLatin1String("FunctionDeclaration name=%1 isGenerator=%2 functionToken=%3 "
+                            "identifierToken=%4 lparenToken=%5 rparenToken=%6 arrowToken=%7 "
+                            "lbraceToken=%8 rbraceToken=%9")
+              .arg(quotedString(el->name), boolStr(el->isGenerator),
                    loc(el->functionToken, options & AstDumperOption::SloppyCompare),
-                   loc(el->identifierToken), loc(el->lparenToken), loc(el->rparenToken), loc(el->lbraceToken),
-                   loc(el->rbraceToken)));
+                   loc(el->identifierToken), loc(el->lparenToken), loc(el->rparenToken), loc(el->arrowToken),
+                   loc(el->lbraceToken), loc(el->rbraceToken)));
         return true;
     }
     void endVisit(AST::FunctionDeclaration *) override { stop(u"FunctionDeclaration"); }
@@ -857,15 +858,12 @@ public:
                 : QLatin1String(" lparenToken=%1 rparenToken=%2")
                           .arg(loc(el->lparenToken), loc(el->rparenToken));
 
-        start(QLatin1String("FunctionExpression name=%1 isArrowFunction=%2 isGenerator=%3 "
-                            "functionToken=%4 "
-                            "identifierToken=%5%6 lbraceToken=%7 "
-                            "rbraceToken=%8")
-                      .arg(quotedString(el->name), boolStr(el->isArrowFunction),
-                           boolStr(el->isGenerator),
+        start(QLatin1String("FunctionExpression name=%1 isGenerator=%2 functionToken=%3 "
+                            "identifierToken=%4%5 arrowToken=%6 lbraceToken=%7 rbraceToken=%8")
+                      .arg(quotedString(el->name), boolStr(el->isGenerator),
                            loc(el->functionToken, options & AstDumperOption::SloppyCompare),
-                           loc(el->identifierToken), parentheses, loc(el->lbraceToken),
-                           loc(el->rbraceToken)));
+                           loc(el->identifierToken), parentheses, loc(el->arrowToken),
+                           loc(el->lbraceToken), loc(el->rbraceToken)));
         return true;
     }
     void endVisit(AST::FunctionExpression *) override { stop(u"FunctionExpression"); }
@@ -891,8 +889,8 @@ public:
     void endVisit(AST::ClassDeclaration *) override { stop(u"ClassDeclaration"); }
 
     bool visit(AST::ClassElementList *el) override {
-        start(QLatin1String("ClassElementList isStatic=%1")
-              .arg(boolStr(el->isStatic)));
+        start(QLatin1String("ClassElementList staticToken=%1")
+              .arg(loc(el->staticToken)));
         return true;
     }
     void endVisit(AST::ClassElementList *) override { stop(u"ClassElementList"); }

@@ -8,6 +8,5 @@ let y = x;
 (function () {})();
 
 let a = b + c;
-
 let xx = y;
 -x;

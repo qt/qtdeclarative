@@ -718,8 +718,7 @@ bool ScriptFormatter::visit(ReturnStatement *ast)
 bool ScriptFormatter::visit(YieldExpression *ast)
 {
     out(ast->yieldToken);
-    if (ast->isYieldStar)
-        out("*");
+    out(ast->starToken);
     if (ast->expression) {
         if (ast->yieldToken.isValid())
             ensureSpaceIfNoComment();
@@ -852,7 +851,7 @@ bool ScriptFormatter::visit(FunctionDeclaration *ast)
 
 bool ScriptFormatter::visit(FunctionExpression *ast)
 {
-    if (!ast->isArrowFunction) {
+    if (!ast->arrowToken.isValid()) {
         outWithComments(ast->functionToken, ast);
         if (ast->isGenerator)
             outWithComments(ast->starToken, ast);
@@ -860,7 +859,7 @@ bool ScriptFormatter::visit(FunctionExpression *ast)
         outWithComments(ast->identifierToken, ast);
     }
 
-    const bool removeParentheses = ast->isArrowFunction && ast->formals && !ast->formals->next
+    const bool removeParentheses = ast->arrowToken.isValid() && ast->formals && !ast->formals->next
             && (ast->formals->element && !ast->formals->element->bindingTarget);
 
     // note: qmlformat removes the parentheses for "(x) => x". In that case, we still need
@@ -872,7 +871,7 @@ bool ScriptFormatter::visit(FunctionExpression *ast)
     outWithComments(ast->rparenToken, ast, removeParentheses ? OnlyComments : TokenAndComment);
     accept(ast->typeAnnotation);
     ensureSpaceIfNoComment();
-    if (ast->isArrowFunction) {
+    if (ast->arrowToken.isValid()) {
         out("=>");
         ensureSpaceIfNoComment();
     }
@@ -1038,7 +1037,7 @@ bool ScriptFormatter::visit(ClassDeclaration *ast)
     int baseIndent = lw.increaseIndent();
     for (ClassElementList *it = ast->elements; it; it = it->next) {
         lw.newline();
-        if (it->isStatic) {
+        if (it->staticToken.isValid()) {
             out("static");
             ensureSpaceIfNoComment();
         }
@@ -1203,7 +1202,7 @@ void ScriptFormatter::endVisit(AST::ExportDeclaration *ast)
         // https://262.ecma-international.org/7.0/#prod-AssignmentExpression)
         if (ast->variableStatementOrDeclaration->kind == Node::Kind_FunctionDeclaration
             && static_cast<AST::FunctionDeclaration *>(ast->variableStatementOrDeclaration)
-                       ->isArrowFunction) {
+                       ->arrowToken.isValid()) {
             writeOutSemicolon(ast);
         }
     }

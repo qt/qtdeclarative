@@ -27,6 +27,7 @@ Item {
         anchors.fill: parent
         legend.alignment: Qt.AlignBottom
         antialiasing: true
+
         @ExtraAnnotation {
             signal pippo
         }
@@ -90,6 +91,7 @@ Item {
             duration: 34
         }
     }
+
     @SuperComplete {
         binding: late
     }
