@@ -1462,7 +1462,7 @@ void TaggedTemplate::accept0(BaseVisitor *visitor)
 
 void InitializerExpression::accept0(BaseVisitor *visitor)
 {
-    expression->accept0(visitor);
+    accept(expression, visitor);
 }
 
 void PatternElement::accept0(BaseVisitor *visitor)
