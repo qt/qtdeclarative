@@ -3411,7 +3411,14 @@ Statement: ExpressionStatementLookahead DebuggerStatement;
 
 Declaration: HoistableDeclaration;
 Declaration: ClassDeclaration;
-Declaration: LexicalDeclaration_In;
+Declaration: LexicalDeclaration_In Semicolon;
+/.
+    case $rule_number: {
+        AST::VariableStatement *statement = AST::cast<AST::VariableStatement *>(sym(1).Node);
+        statement->semicolonToken = loc(2);
+        sym(1).Node = statement;
+    } break;
+./
 
 HoistableDeclaration: FunctionDeclaration;
 HoistableDeclaration: GeneratorDeclaration;
@@ -3450,11 +3457,9 @@ StatementListItem: Statement;
     } break;
 ./
 
-StatementListItem: ExpressionStatementLookahead T_FORCE_DECLARATION Declaration Semicolon;
+StatementListItem: ExpressionStatementLookahead T_FORCE_DECLARATION Declaration;
 /.
     case $rule_number: {
-        if (AST::VariableStatement *statement = AST::cast<AST::VariableStatement *>(sym(3).Node))
-            statement->semicolonToken = loc(4);
         sym(1).Node = new (pool) AST::StatementList(sym(3).FunctionDeclaration);
     } break;
 ./
@@ -4874,7 +4879,7 @@ ModuleItemList: ModuleItemList ModuleItem;
 
 ModuleItem: ImportDeclaration Semicolon;
 /. case $rule_number:  Q_FALLTHROUGH(); ./
-ModuleItem: ExportDeclaration Semicolon;
+ModuleItem: ExportDeclaration;
 /.
     case $rule_number: {
         sym(1).StatementList = new (pool) AST::StatementList(sym(1).Node);
@@ -5040,7 +5045,7 @@ ExportDeclarationLookahead: ;
     } break;
 ./
 
-ExportDeclaration: T_EXPORT T_STAR FromClause;
+ExportDeclaration: T_EXPORT T_STAR FromClause Semicolon;
 /.
     case $rule_number: {
         auto exportDeclaration = new (pool) AST::ExportDeclaration(sym(3).FromClause);
@@ -5048,7 +5053,7 @@ ExportDeclaration: T_EXPORT T_STAR FromClause;
         sym(1).ExportDeclaration = exportDeclaration;
     } break;
 ./
-ExportDeclaration: T_EXPORT ExportClause FromClause;
+ExportDeclaration: T_EXPORT ExportClause FromClause Semicolon;
 /.
     case $rule_number: {
         auto exportDeclaration = new (pool) AST::ExportDeclaration(sym(2).ExportClause, sym(3).FromClause);
@@ -5056,7 +5061,7 @@ ExportDeclaration: T_EXPORT ExportClause FromClause;
         sym(1).ExportDeclaration = exportDeclaration;
     } break;
 ./
-ExportDeclaration: T_EXPORT ExportClause;
+ExportDeclaration: T_EXPORT ExportClause Semicolon;
 /.
     case $rule_number: {
         auto exportDeclaration = new (pool) AST::ExportDeclaration(sym(2).ExportClause);
@@ -5101,7 +5106,7 @@ ExportDeclaration: T_EXPORT T_DEFAULT ExportDeclarationLookahead T_FORCE_DECLARA
         sym(1).ExportDeclaration = exportDeclaration;
     } break;
 ./
-ExportDeclaration: T_EXPORT T_DEFAULT ExportDeclarationLookahead AssignmentExpression_In; -- [lookahead ∉ { function, class }]
+ExportDeclaration: T_EXPORT T_DEFAULT ExportDeclarationLookahead AssignmentExpression_In Semicolon; -- [lookahead ∉ { function, class }]
 /.
     case $rule_number: {
         // if lhs is an identifier expression and rhs is an anonymous function expression, we need to assign the name of lhs to the function

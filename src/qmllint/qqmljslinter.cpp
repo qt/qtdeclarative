@@ -85,6 +85,8 @@ public:
         };
 
         for (auto it = unreachable; it && it->statement; it = it->next) {
+            if (QQmlJS::AST::cast<QQmlJS::AST::EmptyStatement *>(it->statement))
+                continue;
             if (containsFunctionDeclaration(it->statement)) {
                 report();
                 continue; // don't warn about the location of the function declaration

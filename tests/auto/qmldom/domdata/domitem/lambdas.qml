@@ -20,7 +20,7 @@ Item {
     }
 
     function generators() {
-        function *myGeneratorDeclaration(a, b) { yield 5 };
+        function *myGeneratorDeclaration(a, b) { yield 5 }
         let myGenerator = function*(tic, tac, toe) { yield tic + tac - toe };
     }
 
