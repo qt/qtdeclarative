@@ -10,6 +10,15 @@ QtObject {
         ListElement { label: "cranberry" }
     }
 
+    property ListModel fruitModelEmptyValue: ListModel {
+        ListElement { label: "apple"     }
+        ListElement { label: ""   }
+        ListElement { label: "banana"    }
+        ListElement { label: "blueberry" }
+        ListElement { label: "Cherry"    }
+        ListElement { label: "" }
+    }
+
     property ListModel unicodeFruitModel: ListModel {
         ListElement { label: "apple"     }
         ListElement { label: "Apricot"   }
@@ -62,6 +71,14 @@ QtObject {
         filters: RegExpFilter {
             roleName: "label"
             regExp: /apple|banana/
+        }
+    }
+
+    property SortFilterProxyModel emptyPatternModel: SortFilterProxyModel {
+        sourceModel: fruitModelEmptyValue
+        filters: RegExpFilter {
+            roleName: "label"
+            regExp: /^$/
         }
     }
 

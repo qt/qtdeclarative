@@ -47,8 +47,8 @@ QQmlRegExpFilter::QQmlRegExpFilter(QObject *parent)
     This property holds the regular expression used to filter the data.
     A JavaScript regular expression literal can be assigned directly.
 
-    When the \l regExp has an empty pattern, the filter is inactive and
-    all rows pass through.
+    By default, this property holds a regular expression with an empty
+    pattern and no pattern options, and all rows pass through the filter.
 */
 QRegularExpression QQmlRegExpFilter::regExp() const
 {
@@ -73,7 +73,7 @@ bool QQmlRegExpFilter::filterAcceptsRowInternal(int row, const QModelIndex &sour
                                                 const QQmlSortFilterProxyModel *proxyModel) const
 {
     Q_D(const QQmlRegExpFilter);
-    if (d->m_roleName.isEmpty() || !d->regExp.isValid())
+    if (d->m_roleName.isEmpty() || d->regExp.pattern().isEmpty())
         return true;
 
     const int role = itemRole(proxyModel);
@@ -88,9 +88,6 @@ bool QQmlRegExpFilter::filterAcceptsRowInternal(int row, const QModelIndex &sour
 
     auto filterData = [&](const QModelIndex &index) -> bool {
         const QString value = proxyModel->sourceModel()->data(index, role).toString();
-        // If the value is empty and there is a regular expresison to check, filter the row
-        if (value.isEmpty())
-            return false;
         const QRegularExpressionMatch match =
             d->regExp.match(value, 0, QRegularExpression::NormalMatch);
         return match.hasMatch();
