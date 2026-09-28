@@ -78,6 +78,7 @@ private slots:
     void regExpFilterEnabled();
     void regExpFilterRegularExpression();
     void regExpFilterEmptyPattern();
+    void regExpFilterEmptyPatternInQml();
     void regExpFilterInvalidPattern();
     void regExpFilterUnicode();
     void regExpFilterQmlPatterns();
@@ -1881,6 +1882,46 @@ void tst_QQmlSortFilterProxyModel::regExpFilterEmptyPattern()
     expr2.evaluate();
     QVERIFY(filter->regExp().pattern().isEmpty());
     QCOMPARE(sfpmModel->rowCount(), 6);
+
+    // JavaScript spells an empty regular expression literal "/(?:)/", since
+    // "//" starts a comment. That is an empty pattern too, so the filter has
+    // to stay inactive and let every row pass.
+    {
+        auto *fruitModelEmptyValue = object->property("fruitModelEmptyValue").value<QQmlListModel *>();
+        QVERIFY(fruitModelEmptyValue);
+        sfpmModel->setSourceModel(fruitModelEmptyValue);
+
+        QQmlExpression expr3 = QQmlExpression(ctx, filter, QStringLiteral("regExp = /(?:)/"));
+        expr3.evaluate();
+        QCOMPARE(filter->regExp().pattern(), QStringLiteral("(?:)"));
+        QCOMPARE(sfpmModel->rowCount(), 6);
+        expr1.evaluate();
+        QCOMPARE(sfpmModel->rowCount(), 1);
+        QQmlExpression expr4 = QQmlExpression(ctx, filter, QStringLiteral("regExp = new RegExp(\"\")"));
+        expr4.evaluate();
+        QCOMPARE(filter->regExp().pattern(), QStringLiteral(""));
+        QCOMPARE(sfpmModel->rowCount(), 6);
+    }
+
+    filter->setRegExp(QRegularExpression());
+    QVERIFY(filter->regExp().pattern().isEmpty());
+    QCOMPARE(sfpmModel->rowCount(), 6);
+}
+
+void tst_QQmlSortFilterProxyModel::regExpFilterEmptyPatternInQml()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine, testFileUrl("sfpmRegExpFilter.qml"));
+    QVERIFY2(component.errorString().isEmpty(), component.errorString().toUtf8());
+    QScopedPointer<QObject> object(component.create());
+    QVERIFY(!object.isNull());
+
+    auto *sfpmModel = object->property("sfpmProxyModel").value<QQmlSortFilterProxyModel *>();
+    QVERIFY(sfpmModel);
+    auto *sourceModel = object->property("fruitModelEmptyValue").value<QQmlListModel *>();
+    QVERIFY(sourceModel);
+
+    QCOMPARE(sfpmModel->rowCount(), sourceModel->count());
 }
 
 void tst_QQmlSortFilterProxyModel::regExpFilterInvalidPattern()
@@ -1904,7 +1945,7 @@ void tst_QQmlSortFilterProxyModel::regExpFilterInvalidPattern()
 
     filter->setRegExp(QRegularExpression(QStringLiteral("[invalid")));
     QVERIFY(!filter->regExp().isValid());
-    QCOMPARE(sfpmModel->rowCount(), 6);
+    QCOMPARE(sfpmModel->rowCount(), 0);
 
     QQmlExpression expr2 = QQmlExpression(ctx, filter, QStringLiteral("regExp = /apple/"));
     expr2.evaluate();
