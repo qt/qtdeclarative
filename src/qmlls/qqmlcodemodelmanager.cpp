@@ -126,6 +126,14 @@ QQmlCodeModelManager::findWorkspaceForFile(const QByteArray &url)
         }
     }
 
+    // Without explicit build folders, check the build folder from .qmlls.ini
+    QStringList buildPathsFromQmllsIni;
+    if (result->codeModel->buildPaths().isEmpty()) {
+        buildPathsFromQmllsIni = result->codeModel->buildPathsForFileUrl(url);
+        if (!buildPathsFromQmllsIni.isEmpty())
+            m_buildInformation.loadSettingsFrom(buildPathsFromQmllsIni);
+    }
+
     // check .qmlls.build.ini for a potentially better match
     if (const ModuleSetting moduleSetting =
                 m_buildInformation.settingFor(QUrl::fromEncoded(url).toLocalFile());
@@ -133,10 +141,16 @@ QQmlCodeModelManager::findWorkspaceForFile(const QByteArray &url)
         const QByteArray rootUrl = QUrl::fromLocalFile(moduleSetting.sourceFolder).toEncoded();
         if (longestRootUrl < rootUrl.size()) {
             appendWorkspace(rootUrl, ManagedByServer);
-            return --m_workspaces.end();
+            result = --m_workspaces.end();
         }
     }
     Q_ASSERT(result != m_workspaces.end());
+
+    // loadSettingsFrom() above only fills m_buildInformation. Hand the content from
+    // its .qmlls.build.ini to the codemodel as well
+    if (!buildPathsFromQmllsIni.isEmpty() && result != fallbackWorkspace())
+        setBuildPathsOn(&*result, buildPathsFromQmllsIni, AppendPathsFromFallback);
+
     return result;
 }
 

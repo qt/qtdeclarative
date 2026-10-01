@@ -795,6 +795,60 @@ void tst_qmlls_qqmlcodemodel::withQmllsIniRelativeImportPath()
              expectedImportPathA);
 }
 
+void tst_qmlls_qqmlcodemodel::qmllsBuildIniFromQmllsIniBuildDir()
+{
+    // A project that relies on the buildDir from its .qmlls.ini (as QT_QML_GENERATE_QMLLS_INI
+    // sets up) instead of passing build folders explicitly should still get the import paths and
+    // resource files from the .qmlls.build.ini in that build folder.
+    const QString defaultImportPath = QLibraryInfo::path(QLibraryInfo::QmlImportsPath);
+    const QString importPath = testFile("twoWorkspaces/ImportPathA/"_L1);
+    const QStringList expectedImportPaths{ importPath, defaultImportPath };
+
+    QTemporaryDir sourceDir;
+    QVERIFY(sourceDir.isValid());
+    QTemporaryDir buildDir;
+    QVERIFY(buildDir.isValid());
+
+    const QString resourceFile = buildDir.filePath("resource.qrc"_L1);
+
+    {
+        QFile settingsFile(sourceDir.filePath(".qmlls.ini"_L1));
+        QVERIFY(settingsFile.open(QFile::WriteOnly | QFile::Text));
+        settingsFile.write("[General]\nbuildDir=\"%1\"\n"_L1.arg(buildDir.path()).toUtf8());
+    }
+
+    const QString fileName = "UseImportPathA.qml"_L1;
+    const QString fileContent = readFile("twoWorkspaces/WorkSpaceA/"_L1 + fileName);
+    {
+        QFile qmlFile(sourceDir.filePath(fileName));
+        QVERIFY(qmlFile.open(QFile::WriteOnly | QFile::Text));
+        qmlFile.write(fileContent.toUtf8());
+    }
+
+    QVERIFY(QDir(buildDir.path()).mkdir(".qt"_L1));
+    QmlLsp::QQmllsBuildInformation buildIni;
+    buildIni.addModuleSetting(QmlLsp::ModuleSetting{
+            sourceDir.path(), expectedImportPaths, { resourceFile } });
+    buildIni.writeQmllsBuildIniContent(buildDir.filePath(".qt/.qmlls.build.ini"_L1));
+
+    QQmlToolingSharedSettings settings("qmlls"_L1);
+    TestCodeModelManager manager(&settings);
+    const QByteArray rootUrl = QUrl::fromLocalFile(sourceDir.path()).toEncoded();
+    const QByteArray fileUrl = QUrl::fromLocalFile(sourceDir.filePath(fileName)).toEncoded();
+    manager.addRootUrls({ rootUrl });
+
+    // no build folders were passed explicitly, so nothing was read from .qmlls.build.ini yet
+    QVERIFY(manager.findCodeModel(rootUrl)->buildPaths().isEmpty());
+    QCOMPARE_NE(manager.findCodeModel(rootUrl)->importPaths(), expectedImportPaths);
+
+    manager.newOpenFile(fileUrl, 0, fileContent);
+
+    QCOMPARE(manager.findCodeModelForFile(fileUrl), manager.findCodeModel(rootUrl));
+    QCOMPARE(manager.findCodeModel(rootUrl)->buildPaths(), QStringList{ buildDir.path() });
+    QCOMPARE(manager.findCodeModel(rootUrl)->importPaths(), expectedImportPaths);
+    QCOMPARE(manager.resourceFilesForFileUrl(fileUrl), QStringList{ resourceFile });
+}
+
 void tst_qmlls_qqmlcodemodel::withQmllsBuildIniWithoutRootUrls()
 {
     const QByteArray projectRootUrl = testFileUrl("twoWorkspaces/"_L1).toEncoded();

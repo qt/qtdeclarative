@@ -53,6 +53,7 @@ private slots:
     void withQmllsBuildIniWithoutRootUrls();
     void withQmllsBuildIniRelativeImportPath();
     void withQmllsIniRelativeImportPath();
+    void qmllsBuildIniFromQmllsIniBuildDir();
     void shortestRootUrlForFile();
     void qprocessScheduler_data();
     void qprocessScheduler();
