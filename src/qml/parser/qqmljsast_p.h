@@ -2334,7 +2334,6 @@ public:
     Block *statement;
     SourceLocation catchToken;
     SourceLocation lparenToken;
-    SourceLocation identifierToken;
     SourceLocation rparenToken;
 };
 

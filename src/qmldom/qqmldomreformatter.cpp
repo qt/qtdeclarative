@@ -830,7 +830,7 @@ bool ScriptFormatter::visit(Catch *ast)
     outWithComments(ast->catchToken, ast);
     ensureSpaceIfNoComment();
     outWithComments(ast->lparenToken, ast);
-    outWithComments(ast->identifierToken, ast);
+    accept(ast->patternElement);
     outWithComments(ast->rparenToken, ast);
     ensureSpaceIfNoComment();
     accept(ast->statement);

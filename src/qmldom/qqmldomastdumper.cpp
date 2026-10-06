@@ -826,8 +826,8 @@ public:
     void endVisit(AST::TryStatement *) override { stop(u"TryStatement"); }
 
     bool visit(AST::Catch *el) override {
-        start(QLatin1String("Catch catchToken=%1 lparenToken=%2 identifierToken=%3 rparenToken=%4")
-              .arg(loc(el->catchToken), loc(el->lparenToken), loc(el->identifierToken), loc(el->rparenToken)));
+        start(QLatin1String("Catch catchToken=%1 lparenToken=%2 rparenToken=%3")
+                      .arg(loc(el->catchToken), loc(el->lparenToken), loc(el->rparenToken)));
         return true;
     }
     void endVisit(AST::Catch *) override { stop(u"Catch"); }

@@ -522,7 +522,6 @@ public:
     {
         addSourceLocations(catchStatement, catchStatement->catchToken);
         addSourceLocations(catchStatement, catchStatement->lparenToken);
-        addSourceLocations(catchStatement, catchStatement->identifierToken);
         addSourceLocations(catchStatement, catchStatement->rparenToken);
         return true;
     }

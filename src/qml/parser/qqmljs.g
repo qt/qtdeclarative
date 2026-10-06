@@ -4131,7 +4131,6 @@ Catch: T_CATCH T_LPAREN CatchParameter T_RPAREN Block;
         AST::Catch *node = new (pool) AST::Catch(sym(3).PatternElement, sym(5).Block);
         node->catchToken = loc(1);
         node->lparenToken = loc(2);
-        node->identifierToken = loc(3);
         node->rparenToken = loc(4);
         sym(1).Node = node;
     } break;
