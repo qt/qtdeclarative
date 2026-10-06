@@ -239,8 +239,10 @@ public:
     void endVisit(AST::UiArrayBinding *) override { stop(u"UiArrayBinding"); }
 
     bool visit(AST::UiParameterList *el) override {
-        start(QLatin1String("UiParameterList name=%1 commaToken=%2 propertyTypeToken=%3 identifierToken=%4 colonToken=%5")
-              .arg(quotedString(el->name), loc(el->commaToken), loc(el->propertyTypeToken), loc(el->identifierToken), loc(el->colonToken)));
+        start(QLatin1String(
+                      "UiParameterList name=%1 commaToken=%2 identifierToken=%3 colonToken=%4")
+                      .arg(quotedString(el->name), loc(el->commaToken), loc(el->identifierToken),
+                           loc(el->colonToken)));
         Node::accept(el->type, this);
         return true;
     }

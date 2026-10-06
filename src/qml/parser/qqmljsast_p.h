@@ -3406,7 +3406,9 @@ public:
     void accept0(BaseVisitor *) override;
 
     SourceLocation firstSourceLocation() const override
-    { return colonToken.isValid() ? identifierToken : propertyTypeToken; }
+    {
+        return colonToken.isValid() ? identifierToken : type->firstSourceLocation();
+    }
 
     SourceLocation lastSourceLocation() const override
     {
@@ -3416,8 +3418,10 @@ public:
 
     SourceLocation lastOwnSourceLocation() const
     {
-        return (colonToken.isValid() ? propertyTypeToken : identifierToken);
+        return colonToken.isValid() ? type->lastSourceLocation() : identifierToken;
     }
+
+    SourceLocation propertyTypeToken() const { return type->firstSourceLocation(); }
 
     inline UiParameterList *finish ()
     {
@@ -3431,7 +3435,6 @@ public:
     QStringView name;
     UiParameterList *next;
     SourceLocation commaToken;
-    SourceLocation propertyTypeToken;
     SourceLocation identifierToken;
     SourceLocation colonToken;
 };

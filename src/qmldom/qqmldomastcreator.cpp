@@ -468,7 +468,7 @@ bool QQmlDomAstCreatorBase::visit(AST::UiPublicMember *el)
             if (args->type) {
                 if (args->colonToken.isValid())
                     FileLocations::addRegion(argLocs, ColonTokenRegion, args->colonToken);
-                FileLocations::addRegion(argLocs, TypeIdentifierRegion, args->propertyTypeToken);
+                FileLocations::addRegion(argLocs, TypeIdentifierRegion, args->propertyTypeToken());
             }
             args = args->next;
         }
