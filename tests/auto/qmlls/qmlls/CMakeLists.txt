@@ -26,6 +26,10 @@ qt_internal_add_test(tst_qmlls
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qmlls)
+    set_tests_properties(tst_qmlls PROPERTIES COST -10) # stable for 3 months
+endif()
+
 # The test spawns qmlls as a subprocess; it needs the qmlls completion plugins
 # and the QtQuick qmltypes from the build tree.
 foreach(_qmlls_test_dep IN ITEMS qmlls qt_qmlls_plugins_all Quick)

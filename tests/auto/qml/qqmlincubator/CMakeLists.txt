@@ -34,6 +34,10 @@ qt_internal_add_test(tst_qqmlincubator
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlincubator)
+    set_tests_properties(tst_qqmlincubator PROPERTIES COST -30) # stable for 12 months
+endif()
+
 if(QT_BUILD_STANDALONE_TESTS)
     qt_import_qml_plugins(tst_qqmlincubator)
 endif()

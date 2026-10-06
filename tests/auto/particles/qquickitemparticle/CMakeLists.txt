@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickitemparticle
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickitemparticle)
+    set_tests_properties(tst_qquickitemparticle PROPERTIES COST -20) # stable for 6 months
+endif()

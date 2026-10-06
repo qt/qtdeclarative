@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickwander
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickwander)
+    set_tests_properties(tst_qquickwander PROPERTIES COST -30) # stable for 12 months
+endif()

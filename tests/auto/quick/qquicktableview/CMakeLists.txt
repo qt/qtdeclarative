@@ -38,5 +38,9 @@ qt_internal_add_test(tst_qquicktableview
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquicktableview)
+    set_tests_properties(tst_qquicktableview PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquicktableview.pro:<TRUE>:
 # DISTFILES = <EMPTY>

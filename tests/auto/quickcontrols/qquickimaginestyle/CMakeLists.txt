@@ -29,6 +29,10 @@ qt_internal_add_test(tst_qquickimaginestyle
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickimaginestyle)
+    set_tests_properties(tst_qquickimaginestyle PROPERTIES COST -30) # stable for 12 months
+endif()
+
 # Resources:
 set(qmake_immediate_resource_files
     "control-assets/button-background.9.png"

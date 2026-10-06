@@ -28,6 +28,10 @@ qt_internal_add_test(tst_qquickellipseshape
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickellipseshape)
+    set_tests_properties(tst_qquickellipseshape PROPERTIES COST -20) # stable for 6 months
+endif()
+
 qt_internal_extend_target(tst_qquickellipseshape CONDITION TARGET Qt::Widgets
     LIBRARIES
         Qt::Widgets

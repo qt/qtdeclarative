@@ -41,5 +41,9 @@ qt_internal_add_test(tst_qquickpopup
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickpopup)
+    set_tests_properties(tst_qquickpopup PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickpopup.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

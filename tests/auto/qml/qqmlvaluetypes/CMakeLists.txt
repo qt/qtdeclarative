@@ -34,5 +34,9 @@ qt_internal_add_test(tst_qqmlvaluetypes
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlvaluetypes)
+    set_tests_properties(tst_qqmlvaluetypes PROPERTIES COST -20) # stable for 6 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qqmlvaluetypes.pro:<TRUE>:
 # DISTFILES = "data/customvaluetype.qml"

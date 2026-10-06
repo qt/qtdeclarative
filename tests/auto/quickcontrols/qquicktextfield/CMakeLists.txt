@@ -38,3 +38,7 @@ qt_internal_add_test(tst_qquicktextfield
         Qt::TestPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquicktextfield)
+    set_tests_properties(tst_qquicktextfield PROPERTIES COST -5) # slow, run before the stable tests
+endif()

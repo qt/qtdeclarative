@@ -32,3 +32,7 @@ qt_internal_add_test(tst_qqmltablemodel
         Qt::LabsQmlModelsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmltablemodel)
+    set_tests_properties(tst_qqmltablemodel PROPERTIES COST -20) # stable for 6 months
+endif()

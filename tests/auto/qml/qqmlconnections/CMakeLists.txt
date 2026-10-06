@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qqmlconnections
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlconnections)
+    set_tests_properties(tst_qqmlconnections PROPERTIES COST -30) # stable for 12 months
+endif()

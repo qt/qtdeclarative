@@ -34,5 +34,9 @@ qt_internal_add_test(tst_qquickdroparea
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickdroparea)
+    set_tests_properties(tst_qquickdroparea PROPERTIES COST -20) # stable for 6 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickdroparea.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

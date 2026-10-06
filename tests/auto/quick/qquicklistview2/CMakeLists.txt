@@ -32,6 +32,10 @@ qt_internal_add_test(tst_qquicklistview2
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquicklistview2)
+    set_tests_properties(tst_qquicklistview2 PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 qt_policy(SET QTP0001 NEW)
 
 qt6_add_qml_module(tst_qquicklistview2

@@ -32,3 +32,7 @@ qt_internal_add_test(tst_qquicksmoothedanimation
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquicksmoothedanimation)
+    set_tests_properties(tst_qquicksmoothedanimation PROPERTIES COST -10) # stable for 3 months
+endif()

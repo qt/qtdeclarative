@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickpositioners
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickpositioners)
+    set_tests_properties(tst_qquickpositioners PROPERTIES COST -5) # slow, run before the stable tests
+endif()

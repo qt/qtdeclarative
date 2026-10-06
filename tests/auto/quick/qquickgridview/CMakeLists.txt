@@ -35,5 +35,9 @@ qt_internal_add_test(tst_qquickgridview
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickgridview)
+    set_tests_properties(tst_qquickgridview PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickgridview.pro:<TRUE>:
 # testcase.timeout = "1100"

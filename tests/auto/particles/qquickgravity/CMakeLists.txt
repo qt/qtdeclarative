@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickgravity
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickgravity)
+    set_tests_properties(tst_qquickgravity PROPERTIES COST -30) # stable for 12 months
+endif()

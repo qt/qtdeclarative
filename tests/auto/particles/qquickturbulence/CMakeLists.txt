@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickturbulence
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickturbulence)
+    set_tests_properties(tst_qquickturbulence PROPERTIES COST -30) # stable for 12 months
+endif()

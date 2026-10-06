@@ -51,3 +51,7 @@ qt_internal_add_test(tst_qqmlpreviewobjectpatch
         Qt::Test
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlpreviewobjectpatch)
+    set_tests_properties(tst_qqmlpreviewobjectpatch PROPERTIES COST -10) # stable for 3 months
+endif()

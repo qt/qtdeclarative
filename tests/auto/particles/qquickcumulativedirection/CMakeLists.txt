@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickcumulativedirection
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickcumulativedirection)
+    set_tests_properties(tst_qquickcumulativedirection PROPERTIES COST -30) # stable for 12 months
+endif()

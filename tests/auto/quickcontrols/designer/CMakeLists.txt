@@ -23,6 +23,10 @@ qt_internal_add_test(tst_designer
         Qt::QuickPrivate
 )
 
+if(TEST tst_designer)
+    set_tests_properties(tst_designer PROPERTIES COST -30) # stable for 12 months
+endif()
+
 #### Keys ignored in scope 1:.:.:designer.pro:<TRUE>:
 # TEMPLATE = "app"
 

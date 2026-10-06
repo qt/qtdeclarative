@@ -35,5 +35,9 @@ qt_internal_add_test(tst_qquickanimatedsprite
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickanimatedsprite)
+    set_tests_properties(tst_qquickanimatedsprite PROPERTIES COST -10) # stable for 3 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickanimatedsprite.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

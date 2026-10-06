@@ -62,6 +62,10 @@ qt_internal_add_test(tst_qmltyperegistrar
         UnregisteredTypes
 )
 
+if(TEST tst_qmltyperegistrar)
+    set_tests_properties(tst_qmltyperegistrar PROPERTIES COST -10) # stable for 3 months
+endif()
+
 if (TARGET qmljsrootgen)
     qt_internal_extend_target(tst_qmltyperegistrar
         DEFINES

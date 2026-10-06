@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qqmllistmodelworkerscript
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmllistmodelworkerscript)
+    set_tests_properties(tst_qqmllistmodelworkerscript PROPERTIES COST -10) # stable for 3 months
+endif()

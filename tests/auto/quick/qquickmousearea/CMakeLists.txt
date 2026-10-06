@@ -34,5 +34,9 @@ qt_internal_add_test(tst_qquickmousearea
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickmousearea)
+    set_tests_properties(tst_qquickmousearea PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickmousearea.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

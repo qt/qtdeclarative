@@ -29,3 +29,7 @@ qt_internal_add_test(quicktestmain
         Qt::Gui
     TESTDATA ${test_data}
 )
+
+if(TEST quicktestmain)
+    set_tests_properties(quicktestmain PROPERTIES COST -30) # stable for 12 months
+endif()

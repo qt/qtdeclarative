@@ -22,3 +22,7 @@ qt_internal_add_test(tst_qquickcolor
         Qt::Gui
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickcolor)
+    set_tests_properties(tst_qquickcolor PROPERTIES COST -30) # stable for 12 months
+endif()

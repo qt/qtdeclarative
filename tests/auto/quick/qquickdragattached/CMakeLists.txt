@@ -24,3 +24,7 @@ qt_internal_add_test(tst_qquickdragattached
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickdragattached)
+    set_tests_properties(tst_qquickdragattached PROPERTIES COST -30) # stable for 12 months
+endif()

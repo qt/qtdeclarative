@@ -25,5 +25,9 @@ qt_internal_add_test(tst_qwidgetsinqml
     TESTDATA "dummy_imports.qml"
 )
 
+if(TEST tst_qwidgetsinqml)
+    set_tests_properties(tst_qwidgetsinqml PROPERTIES COST -30) # stable for 12 months
+endif()
+
 ## Scopes:
 #####################################################################

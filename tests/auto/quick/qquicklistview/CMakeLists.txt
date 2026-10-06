@@ -39,6 +39,10 @@ qt_internal_add_test(tst_qquicklistview
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquicklistview)
+    set_tests_properties(tst_qquicklistview PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquicklistview.pro:<TRUE>:
 # DISTFILES = "data/*"
 # testcase.timeout = "900"

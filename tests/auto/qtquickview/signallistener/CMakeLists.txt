@@ -21,6 +21,10 @@ qt_internal_add_test(tst_qtquickview_signallistener
         empty.cpp
 )
 
+if(TEST tst_qtquickview_signallistener)
+    set_tests_properties(tst_qtquickview_signallistener PROPERTIES COST -30) # stable for 12 months
+endif()
+
 set_target_properties(tst_qtquickview_signallistener
     PROPERTIES
         QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android

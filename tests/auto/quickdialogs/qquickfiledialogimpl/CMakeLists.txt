@@ -37,3 +37,7 @@ qt_internal_add_test(tst_qquickfiledialogimpl
         Qt::TestPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickfiledialogimpl)
+    set_tests_properties(tst_qquickfiledialogimpl PROPERTIES COST -5) # slow, run before the stable tests
+endif()

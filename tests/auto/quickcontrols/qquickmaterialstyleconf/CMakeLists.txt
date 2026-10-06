@@ -41,6 +41,10 @@ qt_internal_add_test(tst_qquickmaterialstyleconf
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickmaterialstyleconf)
+    set_tests_properties(tst_qquickmaterialstyleconf PROPERTIES COST -20) # stable for 6 months
+endif()
+
 # Resources:
 set(qquickmaterialstyleconf_resource_files
     "qtquickcontrols2.conf"

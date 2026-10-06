@@ -29,5 +29,9 @@ qt_internal_add_test(tst_qquickgraphicsinfo
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickgraphicsinfo)
+    set_tests_properties(tst_qquickgraphicsinfo PROPERTIES COST -30) # stable for 12 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickgraphicsinfo.pro:<TRUE>:
 # OTHER_FILES = "data/basic.qml"

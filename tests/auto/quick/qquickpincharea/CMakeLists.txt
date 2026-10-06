@@ -32,3 +32,7 @@ qt_internal_add_test(tst_qquickpincharea
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickpincharea)
+    set_tests_properties(tst_qquickpincharea PROPERTIES COST -20) # stable for 6 months
+endif()

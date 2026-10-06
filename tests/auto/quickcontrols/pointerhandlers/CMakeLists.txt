@@ -35,3 +35,7 @@ qt_internal_add_test(tst_pointerhandlers
         Qt::QuickTemplates2Private
     TESTDATA ${test_data}
 )
+
+if(TEST tst_pointerhandlers)
+    set_tests_properties(tst_pointerhandlers PROPERTIES COST -10) # stable for 3 months
+endif()

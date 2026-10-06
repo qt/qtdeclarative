@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qqmlvaluetypeproviders
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlvaluetypeproviders)
+    set_tests_properties(tst_qqmlvaluetypeproviders PROPERTIES COST -30) # stable for 12 months
+endif()

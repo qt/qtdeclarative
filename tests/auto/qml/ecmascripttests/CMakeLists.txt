@@ -34,6 +34,10 @@ qt_internal_add_test(tst_ecmascripttests
     TIMEOUT 3600
 )
 
+if(TEST tst_ecmascripttests)
+    set_tests_properties(tst_ecmascripttests PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 if(ANDROID OR IOS)
     qt_add_resources(tst_ecmascripttests "testExpectations"
         PREFIX

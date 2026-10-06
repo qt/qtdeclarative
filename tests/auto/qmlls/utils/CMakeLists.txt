@@ -28,6 +28,10 @@ qt_internal_add_test(tst_qmlls_utils
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qmlls_utils)
+    set_tests_properties(tst_qmlls_utils PROPERTIES COST -30) # stable for 12 months
+endif()
+
 qt_internal_add_test(tst_qmlls_highlighting
     SOURCES
     tst_qmlls_highlighting.cpp
@@ -42,6 +46,10 @@ qt_internal_add_test(tst_qmlls_highlighting
         Qt::QmlLSPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qmlls_highlighting)
+    set_tests_properties(tst_qmlls_highlighting PROPERTIES COST -10) # stable for 3 months
+endif()
 
 qt_internal_add_test(tst_qmlls_documentationHints
     SOURCES

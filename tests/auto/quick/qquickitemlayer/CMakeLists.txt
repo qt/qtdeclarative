@@ -33,5 +33,9 @@ qt_internal_add_test(tst_qquickitemlayer
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickitemlayer)
+    set_tests_properties(tst_qquickitemlayer PROPERTIES COST -20) # stable for 6 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickitemlayer.pro:<TRUE>:
 # OTHER_FILES = "data/Smooth.qml" "data/Enabled.qml" "data/Mipmap.qml" "data/Effect.qml" "data/SourceRect.qml" "data/TextureProvider.qml" "data/Visible.qml" "data/ZOrder.qml" "data/ZOrderChange.qml" "data/ToggleLayerAndEffect.qml" "data/DisableLayer.qml" "data/SamplerNameChange.qml" "data/ItemEffect.qml" "data/RectangleEffect.qml" "data/TextureMirroring.qml"

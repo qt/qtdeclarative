@@ -32,3 +32,7 @@ qt_internal_add_test(tst_qquickanchors
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickanchors)
+    set_tests_properties(tst_qquickanchors PROPERTIES COST -10) # stable for 3 months
+endif()

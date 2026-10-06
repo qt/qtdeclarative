@@ -53,3 +53,7 @@ qt_internal_add_test(tst_qv4debugger
         testCppTypesplugin
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qv4debugger)
+    set_tests_properties(tst_qv4debugger PROPERTIES COST -5) # slow, run before the stable tests
+endif()

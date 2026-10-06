@@ -40,5 +40,9 @@ qt_internal_add_test(tst_qqmldebugservice
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmldebugservice)
+    set_tests_properties(tst_qqmldebugservice PROPERTIES COST -30) # stable for 12 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qqmldebugservice.pro:<TRUE>:
 # OTHER_FILES = "data/test.qml"

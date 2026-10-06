@@ -22,3 +22,7 @@ qt_internal_add_test(tst_qqmlxmllistmodel
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlxmllistmodel)
+    set_tests_properties(tst_qqmlxmllistmodel PROPERTIES COST -10) # stable for 3 months
+endif()

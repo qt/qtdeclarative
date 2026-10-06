@@ -35,3 +35,7 @@ qt_internal_add_test(tst_qqmlpreview
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlpreview)
+    set_tests_properties(tst_qqmlpreview PROPERTIES COST -5) # slow, run before the stable tests
+endif()

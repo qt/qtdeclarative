@@ -35,6 +35,10 @@ qt_internal_add_test(tst_qquickpathview
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickpathview)
+    set_tests_properties(tst_qquickpathview PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 ## Scopes:
 #####################################################################
 

@@ -32,3 +32,7 @@ qt_internal_add_test(tst_qquicktaphandler
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquicktaphandler)
+    set_tests_properties(tst_qquicktaphandler PROPERTIES COST -5) # slow, run before the stable tests
+endif()

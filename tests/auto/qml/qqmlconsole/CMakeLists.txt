@@ -30,6 +30,10 @@ qt_internal_add_test(tst_qqmlconsole
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlconsole)
+    set_tests_properties(tst_qqmlconsole PROPERTIES COST -20) # stable for 6 months
+endif()
+
 if(QT_BUILD_STANDALONE_TESTS)
     qt_import_qml_plugins(tst_qqmlconsole)
 endif()

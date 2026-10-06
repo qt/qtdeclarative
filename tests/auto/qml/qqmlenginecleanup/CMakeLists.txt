@@ -29,4 +29,8 @@ qt_internal_add_test(tst_qqmlenginecleanup
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlenginecleanup)
+    set_tests_properties(tst_qqmlenginecleanup PROPERTIES COST -10) # stable for 3 months
+endif()
+
 add_subdirectory(CustomModuleImport)

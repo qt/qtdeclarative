@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickfriction
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickfriction)
+    set_tests_properties(tst_qquickfriction PROPERTIES COST -30) # stable for 12 months
+endif()

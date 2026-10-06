@@ -40,3 +40,7 @@ qt_internal_add_test(tst_customization
         Qt::TestPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_customization)
+    set_tests_properties(tst_customization PROPERTIES COST -5) # slow, run before the stable tests
+endif()

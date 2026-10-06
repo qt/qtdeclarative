@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickmaskextruder
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickmaskextruder)
+    set_tests_properties(tst_qquickmaskextruder PROPERTIES COST -30) # stable for 12 months
+endif()

@@ -27,6 +27,10 @@ qt_internal_add_test(tst_qquicksafearea
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquicksafearea)
+    set_tests_properties(tst_qquicksafearea PROPERTIES COST -30) # stable for 12 months
+endif()
+
 if(APPLE)
     enable_language(OBJCXX)
     set_source_files_properties(tst_qquicksafearea.cpp PROPERTIES LANGUAGE OBJCXX)

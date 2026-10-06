@@ -32,3 +32,7 @@ qt_internal_add_test(tst_qquickflickable
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickflickable)
+    set_tests_properties(tst_qquickflickable PROPERTIES COST -5) # slow, run before the stable tests
+endif()

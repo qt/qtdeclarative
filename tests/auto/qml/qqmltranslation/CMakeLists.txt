@@ -34,6 +34,10 @@ qt_internal_add_test(tst_qqmltranslation
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmltranslation)
+    set_tests_properties(tst_qqmltranslation PROPERTIES COST -30) # stable for 12 months
+endif()
+
 # Resources:
 set(translation_resource_files
     "data/qml_fr.qm"

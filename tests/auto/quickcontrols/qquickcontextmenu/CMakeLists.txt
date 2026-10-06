@@ -32,6 +32,10 @@ qt_internal_add_test(tst_qquickcontextmenu
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickcontextmenu)
+    set_tests_properties(tst_qquickcontextmenu PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 # Make the QML files available to Creator's locator.
 target_sources(tst_qquickcontextmenu
     PRIVATE

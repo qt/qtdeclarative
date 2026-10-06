@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickgroupgoal
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickgroupgoal)
+    set_tests_properties(tst_qquickgroupgoal PROPERTIES COST -30) # stable for 12 months
+endif()

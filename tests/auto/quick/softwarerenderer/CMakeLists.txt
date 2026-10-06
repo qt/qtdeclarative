@@ -28,3 +28,7 @@ qt_internal_add_test(tst_softwarerenderer
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_softwarerenderer)
+    set_tests_properties(tst_softwarerenderer PROPERTIES COST -30) # stable for 12 months
+endif()

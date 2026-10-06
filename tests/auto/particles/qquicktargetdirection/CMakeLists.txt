@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquicktargetdirection
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquicktargetdirection)
+    set_tests_properties(tst_qquicktargetdirection PROPERTIES COST -30) # stable for 12 months
+endif()

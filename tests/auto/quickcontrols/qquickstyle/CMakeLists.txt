@@ -41,6 +41,10 @@ qt_internal_add_test(tst_qquickstyle
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickstyle)
+    set_tests_properties(tst_qquickstyle PROPERTIES COST -20) # stable for 6 months
+endif()
+
 # Resources:
 set(qmake_custom_resource_files
     "data/Custom/Label.qml"

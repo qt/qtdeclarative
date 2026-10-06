@@ -19,6 +19,10 @@ qt_internal_add_test(tst_registrationmacros
         Qt::QmlPrivate
 )
 
+if(TEST tst_registrationmacros)
+    set_tests_properties(tst_registrationmacros PROPERTIES COST -30) # stable for 12 months
+endif()
+
 set_target_properties(tst_registrationmacros PROPERTIES
     QT_QML_MODULE_VERSION 6.2
     QT_QML_MODULE_URI test

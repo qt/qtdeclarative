@@ -41,5 +41,9 @@ qt_internal_add_test(tst_qquickdrawer
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickdrawer)
+    set_tests_properties(tst_qquickdrawer PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickdrawer.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

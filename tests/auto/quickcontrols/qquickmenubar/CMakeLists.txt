@@ -41,5 +41,9 @@ qt_internal_add_test(tst_qquickmenubar
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickmenubar)
+    set_tests_properties(tst_qquickmenubar PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickmenubar.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

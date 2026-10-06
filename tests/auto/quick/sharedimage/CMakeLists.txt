@@ -28,5 +28,9 @@ qt_internal_add_test(tst_sharedimage
     TESTDATA ${test_data}
 )
 
+if(TEST tst_sharedimage)
+    set_tests_properties(tst_sharedimage PROPERTIES COST -30) # stable for 12 months
+endif()
+
 #### Keys ignored in scope 1:.:.:sharedimage.pro:<TRUE>:
 # OTHER_FILES = "data/yellow.png"

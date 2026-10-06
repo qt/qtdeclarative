@@ -31,3 +31,7 @@ qt_internal_add_test(tst_qqmlpropertycache
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlpropertycache)
+    set_tests_properties(tst_qqmlpropertycache PROPERTIES COST -30) # stable for 12 months
+endif()

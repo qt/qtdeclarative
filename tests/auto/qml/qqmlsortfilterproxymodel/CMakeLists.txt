@@ -29,3 +29,7 @@ qt_internal_add_test(tst_qqmlsortfilterproxymodel
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlsortfilterproxymodel)
+    set_tests_properties(tst_qqmlsortfilterproxymodel PROPERTIES COST -10) # stable for 3 months
+endif()

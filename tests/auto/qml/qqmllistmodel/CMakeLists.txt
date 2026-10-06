@@ -34,6 +34,10 @@ qt_internal_add_test(tst_qqmllistmodel
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmllistmodel)
+    set_tests_properties(tst_qqmllistmodel PROPERTIES COST -10) # stable for 3 months
+endif()
+
 ## Scopes:
 #####################################################################
 

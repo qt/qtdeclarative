@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickfontloader
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickfontloader)
+    set_tests_properties(tst_qquickfontloader PROPERTIES COST -20) # stable for 6 months
+endif()

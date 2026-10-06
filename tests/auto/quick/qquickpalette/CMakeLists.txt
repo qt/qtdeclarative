@@ -25,3 +25,7 @@ qt_internal_add_test(tst_qquickpalette
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickpalette)
+    set_tests_properties(tst_qquickpalette PROPERTIES COST -30) # stable for 12 months
+endif()

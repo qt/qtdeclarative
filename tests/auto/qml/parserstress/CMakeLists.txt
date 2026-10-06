@@ -31,6 +31,10 @@ qt_internal_add_test(tst_parserstress
     TESTDATA ${test_data} "dummy_imports.qml"
 )
 
+if(TEST tst_parserstress)
+    set_tests_properties(tst_parserstress PROPERTIES COST -30) # stable for 12 months
+endif()
+
 if(QT_BUILD_STANDALONE_TESTS)
     qt_import_qml_plugins(tst_parserstress)
 endif()

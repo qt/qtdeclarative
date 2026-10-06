@@ -34,6 +34,10 @@ qt_internal_add_test(tst_qquickshape
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickshape)
+    set_tests_properties(tst_qquickshape PROPERTIES COST -20) # stable for 6 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickshape.pro:<TRUE>:
 # DISTFILES = "data/*"
 

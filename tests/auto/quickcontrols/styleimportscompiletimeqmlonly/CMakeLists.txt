@@ -41,5 +41,9 @@ qt_internal_add_test(tst_styleimportscompiletimeqmlonly
     TESTDATA ${test_data}
 )
 
+if(TEST tst_styleimportscompiletimeqmlonly)
+    set_tests_properties(tst_styleimportscompiletimeqmlonly PROPERTIES COST -30) # stable for 12 months
+endif()
+
 #### Keys ignored in scope 1:.:.:styleimportscompiletimeqmlonly.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml" "data/QmlOnly/*.qml" "data/QmlOnly/qmldir"

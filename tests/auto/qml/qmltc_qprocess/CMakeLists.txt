@@ -16,6 +16,10 @@ qt_internal_add_test(tst_qmltc_qprocess
         Qt::QuickTestUtilsPrivate
 )
 
+if(TEST tst_qmltc_qprocess)
+    set_tests_properties(tst_qmltc_qprocess PROPERTIES COST -20) # stable for 6 months
+endif()
+
 # special setup for singleton files:
 set_source_files_properties(data/SingletonThing.qml data/singletonUncreatable.qml
     PROPERTIES QT_QML_SINGLETON_TYPE true)

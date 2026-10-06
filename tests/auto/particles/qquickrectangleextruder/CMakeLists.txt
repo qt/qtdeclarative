@@ -33,3 +33,7 @@ qt_internal_add_test(tst_qquickrectangleextruder
         Qt::QuickTestUtilsPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquickrectangleextruder)
+    set_tests_properties(tst_qquickrectangleextruder PROPERTIES COST -30) # stable for 12 months
+endif()

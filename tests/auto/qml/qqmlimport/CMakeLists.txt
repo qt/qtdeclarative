@@ -51,6 +51,10 @@ qt_internal_add_test(tst_qqmlimport
         tst_qqmlimport_dynamic_module
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qqmlimport)
+    set_tests_properties(tst_qqmlimport PROPERTIES COST -30) # stable for 12 months
+endif()
 add_dependencies(tst_qqmlimport tst_qqmlimport_dynamic_moduleplugin)
 
 qt_internal_add_resource(tst_qqmlimport "preferred"

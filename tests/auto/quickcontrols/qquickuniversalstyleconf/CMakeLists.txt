@@ -41,6 +41,10 @@ qt_internal_add_test(tst_qquickuniversalstyleconf
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickuniversalstyleconf)
+    set_tests_properties(tst_qquickuniversalstyleconf PROPERTIES COST -30) # stable for 12 months
+endif()
+
 # Resources:
 set(qquickuniversalstyleconf_resource_files
     "qtquickcontrols2.conf"

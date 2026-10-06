@@ -32,6 +32,10 @@ qt_internal_add_test(tst_qqmljsscope
         ${test_data}
 )
 
+if(TEST tst_qqmljsscope)
+    set_tests_properties(tst_qqmljsscope PROPERTIES COST -30) # stable for 12 months
+endif()
+
 # we need the following QML modules implicitly (since we import them):
 add_dependencies(tst_qqmljsscope Qt::Quick)
 if(QT_FEATURE_qml_delegate_model AND TARGET Qt::LabsQmlModels)

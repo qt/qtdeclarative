@@ -33,6 +33,10 @@ qt_internal_add_test(tst_qqmlparser
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlparser)
+    set_tests_properties(tst_qqmlparser PROPERTIES COST -30) # stable for 12 months
+endif()
+
 ## Scopes:
 #####################################################################
 

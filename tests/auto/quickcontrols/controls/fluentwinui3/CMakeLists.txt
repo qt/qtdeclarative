@@ -32,6 +32,10 @@ qt_internal_add_test(tst_fluentwinui3
     TESTDATA ${test_data}
 )
 
+if(TEST tst_fluentwinui3)
+    set_tests_properties(tst_fluentwinui3 PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 # Make sure qml import scanner finds the qml files when building against a static Qt build.
 # By default it only scans the current source directory.
 set_target_properties(tst_fluentwinui3 PROPERTIES

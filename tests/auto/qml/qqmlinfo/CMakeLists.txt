@@ -33,6 +33,10 @@ qt_internal_add_test(tst_qqmlinfo
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlinfo)
+    set_tests_properties(tst_qqmlinfo PROPERTIES COST -30) # stable for 12 months
+endif()
+
 if(QT_BUILD_STANDALONE_TESTS)
     qt_import_qml_plugins(tst_qqmlinfo)
 endif()

@@ -33,5 +33,9 @@ qt_internal_add_test(tst_qquickpinchhandler
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickpinchhandler)
+    set_tests_properties(tst_qquickpinchhandler PROPERTIES COST -20) # stable for 6 months
+endif()
+
 #### Keys ignored in scope 1:.:.:qquickpinchhandler.pro:<TRUE>:
 # OTHER_FILES = "data/pinchproperties.qml" "data/threeFingers.qml" "data/transformedPinchArea.qml"

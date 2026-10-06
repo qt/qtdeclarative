@@ -36,6 +36,10 @@ qt_internal_add_test(tst_qqmlbinding
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qqmlbinding)
+    set_tests_properties(tst_qqmlbinding PROPERTIES COST -30) # stable for 12 months
+endif()
+
 qt_internal_add_test(tst_qqmlbinding_no_deferred_properties
     SOURCES
         tst_qqmlbinding.cpp

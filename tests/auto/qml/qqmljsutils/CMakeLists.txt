@@ -23,6 +23,10 @@ qt_internal_add_test(tst_qqmljsutils
         QT_QQMLJSUTILS_DATADIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
 )
 
+if(TEST tst_qqmljsutils)
+    set_tests_properties(tst_qqmljsutils PROPERTIES COST -30) # stable for 12 months
+endif()
+
 qt_internal_extend_target(tst_qqmljsutils CONDITION ANDROID OR IOS
     DEFINES
         QT_QQMLJSUTILS_DATADIR=":/data"

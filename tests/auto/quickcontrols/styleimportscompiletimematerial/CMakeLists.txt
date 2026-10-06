@@ -41,5 +41,9 @@ qt_internal_add_test(tst_styleimportscompiletimematerial
     TESTDATA ${test_data}
 )
 
+if(TEST tst_styleimportscompiletimematerial)
+    set_tests_properties(tst_styleimportscompiletimematerial PROPERTIES COST -30) # stable for 12 months
+endif()
+
 #### Keys ignored in scope 1:.:.:styleimportscompiletimematerial.pro:<TRUE>:
 # OTHER_FILES = "data/*.qml"

@@ -39,3 +39,7 @@ qt_internal_add_test(tst_qquicktextarea
         Qt::TestPrivate
     TESTDATA ${test_data}
 )
+
+if(TEST tst_qquicktextarea)
+    set_tests_properties(tst_qquicktextarea PROPERTIES COST -5) # slow, run before the stable tests
+endif()

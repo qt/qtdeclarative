@@ -17,6 +17,10 @@ qt_internal_add_test(tst_sslconfiguration_qml
         Qt::QmlNetwork
 )
 
+if(TEST tst_sslconfiguration_qml)
+    set_tests_properties(tst_sslconfiguration_qml PROPERTIES COST -30) # stable for 12 months
+endif()
+
 qt_policy(SET QTP0001 NEW)
 
 qt_add_qml_module(tst_sslconfiguration_qml

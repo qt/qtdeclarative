@@ -35,6 +35,10 @@ qt_internal_add_test(tst_qquicktext
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquicktext)
+    set_tests_properties(tst_qquicktext PROPERTIES COST -5) # slow, run before the stable tests
+endif()
+
 # Resources:
 set(resources_resource_files
     "data/green-16x16.png"

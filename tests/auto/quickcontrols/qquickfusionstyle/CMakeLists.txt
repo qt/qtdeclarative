@@ -29,6 +29,10 @@ qt_internal_add_test(tst_qquickfusionstyle
     TESTDATA ${test_data}
 )
 
+if(TEST tst_qquickfusionstyle)
+    set_tests_properties(tst_qquickfusionstyle PROPERTIES COST -20) # stable for 6 months
+endif()
+
 # Make the QML files available to Creator's locator.
 target_sources(tst_qquickfusionstyle
     PRIVATE
