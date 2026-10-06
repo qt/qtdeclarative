@@ -3578,6 +3578,12 @@ public:
         hasAttributes = false;
     }
 
+    SourceLocation typeToken() const
+    {
+        Q_ASSERT(type == Property);
+        return memberType->firstSourceLocation();
+    }
+
 // attributes
     enum : bool { Signal, Property } type;
     bool hasAttributes = false;
@@ -3589,7 +3595,6 @@ public:
     UiParameterList *parameters;
     // TODO: merge source locations
     SourceLocation typeModifierToken;
-    SourceLocation typeToken;
     SourceLocation identifierToken;
     SourceLocation colonToken;
     SourceLocation semicolonToken;

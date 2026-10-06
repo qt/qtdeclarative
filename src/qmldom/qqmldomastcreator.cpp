@@ -507,7 +507,7 @@ bool QQmlDomAstCreatorBase::visit(AST::UiPublicMember *el)
         FileLocations::addRegion(nodeStack.last().fileLocations, IdentifierRegion,
                                  el->identifierToken);
         FileLocations::addRegion(nodeStack.last().fileLocations, TypeIdentifierRegion,
-                                 el->typeToken);
+                                 el->typeToken());
         FileLocations::addRegion(nodeStack.last().fileLocations, ColonTokenRegion, el->colonToken);
         if (el->typeModifierToken.isValid())
             FileLocations::addRegion(nodeStack.last().fileLocations, TypeModifierRegion, el->typeModifierToken);

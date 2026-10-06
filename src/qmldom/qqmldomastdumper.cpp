@@ -175,7 +175,7 @@ public:
                            boolStr(el->isReadonly()), boolStr(el->isRequired()),
                            loc(el->defaultToken()), loc(el->readonlyToken()),
                            loc(el->propertyToken()), loc(el->requiredToken()),
-                           loc(el->finalToken()), loc(el->typeModifierToken), loc(el->typeToken),
+                           loc(el->finalToken()), loc(el->typeModifierToken), loc(el->typeToken()),
                            loc(el->identifierToken), loc(el->colonToken),
                            semicolonToken(el->semicolonToken)));
         if (!noAnnotations()) // put annotations inside the node they refer to

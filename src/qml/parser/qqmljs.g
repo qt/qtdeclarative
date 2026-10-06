@@ -1386,7 +1386,6 @@ UiObjectMember: T_SIGNAL T_IDENTIFIER T_LPAREN UiParameterListOpt T_RPAREN Semic
         AST::UiPublicMember *node = new (pool) AST::UiPublicMember(nullptr, stringRef(2));
         node->type = AST::UiPublicMember::Signal;
         node->setPropertyToken(loc(1));
-        node->typeToken = loc(2);
         node->identifierToken = loc(2);
         node->lparenToken = loc(3);
         node->parameters = sym(4).UiParameterList;
@@ -1402,7 +1401,6 @@ UiObjectMember: T_SIGNAL T_IDENTIFIER Semicolon;
         AST::UiPublicMember *node = new (pool) AST::UiPublicMember(nullptr, stringRef(2));
         node->type = AST::UiPublicMember::Signal;
         node->setPropertyToken(loc(1));
-        node->typeToken = loc(2);
         node->identifierToken = loc(2);
         node->semicolonToken = loc(3);
         sym(1).Node = node;
@@ -1532,7 +1530,6 @@ UiObjectMemberListPropertyNoInitialiser: UiPropertyAttributes T_IDENTIFIER T_LT 
             diagnostic_messages.append(compileError(attributes->readonlyToken(), QLatin1String("Read-only properties require an initializer."), QtWarningMsg));
         node->typeModifier = stringRef(2);
         node->typeModifierToken = loc(2);
-        node->typeToken = loc(4);
         node->identifierToken = loc(6);
         node->semicolonToken = loc(7);
         sym(1).Node = node;
@@ -1549,7 +1546,6 @@ UiObjectMemberPropertyNoInitialiser: UiPropertyAttributes UiPropertyType QmlIden
         if (attributes->isReadonly())
             diagnostic_messages.append(compileError(attributes->readonlyToken(), QLatin1String("Read-only properties require an initializer."), QtCriticalMsg));
         node->setAttributes(attributes);
-        node->typeToken = loc(2);
         node->identifierToken = loc(3);
         node->semicolonToken = loc(4);
         sym(1).Node = node;
@@ -1585,7 +1581,6 @@ UiObjectMemberWithScriptStatement: UiPropertyAttributes UiPropertyType QmlIdenti
         if (attributes->isRequired())
             diagnostic_messages.append(compileError(attributes->requiredToken(), QLatin1String("Required properties with initializer do not make sense."), QtCriticalMsg));
         node->setAttributes(attributes);
-        node->typeToken = loc(2);
         node->identifierToken = loc(3);
         node->colonToken = loc(4);
         sym(1).Node = node;
@@ -1602,7 +1597,6 @@ UiObjectMemberWithScriptStatement: UiPropertyAttributes T_IDENTIFIER T_LT UiProp
             diagnostic_messages.append(compileError(attributes->requiredToken(), QLatin1String("Required properties with initializer do not make sense."), QtCriticalMsg));
         node->setAttributes(attributes);
         node->typeModifierToken = loc(2);
-        node->typeToken = loc(4);
         node->identifierToken = loc(6);
         node->colonToken = loc(7);
         sym(1).Node = node;
@@ -1621,7 +1615,6 @@ UiObjectMemberWithArray: UiPropertyAttributes T_IDENTIFIER T_LT UiPropertyType T
         node->setAttributes(attributes);
         node->typeModifier = stringRef(2);
         node->typeModifierToken = loc(2);
-        node->typeToken = loc(4);
         node->identifierToken = loc(6);
         node->semicolonToken = loc(7); // insert a fake ';' before ':'
         node->colonToken = loc(7);
@@ -1651,7 +1644,6 @@ UiObjectMemberExpressionStatementLookahead: UiPropertyAttributes UiPropertyType 
         if (attributes->isRequired())
             diagnostic_messages.append(compileError(attributes->requiredToken(), QLatin1String("Required properties with initializer do not make sense."), QtWarningMsg));
         node->setAttributes(attributes);
-        node->typeToken = loc(2);
         node->identifierToken = loc(3);
         node->semicolonToken = loc(4); // insert a fake ';' before ':'
         node->colonToken = loc(4);

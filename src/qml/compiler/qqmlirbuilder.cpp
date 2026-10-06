@@ -1166,7 +1166,7 @@ bool IRBuilder::visit(QQmlJS::AST::UiPublicMember *node)
         const QString signalName = node->name.toString();
         signal->nameIndex = registerString(signalName);
 
-        QQmlJS::SourceLocation loc = node->typeToken;
+        QQmlJS::SourceLocation loc = node->identifierToken;
         signal->location.set(loc.startLine, loc.startColumn);
 
         signal->parameters = New<PoolList<Parameter> >();
@@ -1174,7 +1174,8 @@ bool IRBuilder::visit(QQmlJS::AST::UiPublicMember *node)
         QQmlJS::AST::UiParameterList *p = node->parameters;
         while (p) {
             if (!p->type) {
-                recordError(node->typeToken, QCoreApplication::translate("QQmlParser","Expected parameter type"));
+                recordError(node->identifierToken,
+                            QCoreApplication::translate("QQmlParser", "Expected parameter type"));
                 if (!shouldContinue())
                     return false;
                 isValid = false;
@@ -1189,7 +1190,7 @@ bool IRBuilder::visit(QQmlJS::AST::UiPublicMember *node)
                         p->type)) {
                 QString errStr = QCoreApplication::translate("QQmlParser","Invalid signal parameter type: ");
                 errStr.append(p->type->toString());
-                recordError(node->typeToken, errStr);
+                recordError(node->identifierToken, errStr);
                 if (!shouldContinue())
                     return false;
                 isValid = false;

@@ -2046,7 +2046,7 @@ bool QQmlJSImportVisitor::visit(UiPublicMember *publicMember)
         const QString propertyName = publicMember->name.toString();
         QString typeName = buildName(publicMember->memberType);
         if (typeName.contains(u'.') && typeName.front().isLower()) {
-            logLowerCaseImport(typeName, publicMember->typeToken, m_logger);
+            logLowerCaseImport(typeName, publicMember->typeToken(), m_logger);
         }
 
         QString aliasExpr;
