@@ -4926,7 +4926,6 @@ ImportsList: ImportSpecifier;
 /.
     case $rule_number: {
         auto importsList = new (pool) AST::ImportsList(sym(1).ImportSpecifier);
-        importsList->importSpecifierToken = loc(1);
         sym(1).ImportsList = importsList;
     } break;
 ./
@@ -4934,7 +4933,6 @@ ImportsList: ImportsList T_COMMA ImportSpecifier;
 /.
     case $rule_number: {
         auto importsList = new (pool) AST::ImportsList(sym(1).ImportsList, sym(3).ImportSpecifier);
-        importsList->importSpecifierToken = loc(3);
         sym(1).ImportsList = importsList;
     } break;
 ./

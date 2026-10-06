@@ -2699,15 +2699,16 @@ public:
     void accept0(BaseVisitor *visitor) override;
 
     SourceLocation firstSourceLocation() const override
-    { return importSpecifierToken; }
+    {
+        return importSpecifier->firstSourceLocation();
+    }
 
     SourceLocation lastSourceLocation() const override
     {
-        return lastListElement(this)->importSpecifierToken;
+        return lastListElement(this)->importSpecifier->lastSourceLocation();
     }
 
 // attributes
-    SourceLocation importSpecifierToken;
     ImportSpecifier *importSpecifier;
     ImportsList *next = this;
 };

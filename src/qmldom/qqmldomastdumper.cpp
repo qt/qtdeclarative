@@ -915,9 +915,9 @@ public:
     }
     void endVisit(AST::ImportSpecifier *) override { stop(u"ImportSpecifier"); }
 
-    bool visit(AST::ImportsList *el) override {
-        start(QLatin1String("ImportsList importSpecifierToken=%1")
-              .arg(loc(el->importSpecifierToken)));
+    bool visit(AST::ImportsList *) override
+    {
+        start(u"ImportsList");
         return true;
     }
     void endVisit(AST::ImportsList *) override { stop(u"ImportsList"); }
