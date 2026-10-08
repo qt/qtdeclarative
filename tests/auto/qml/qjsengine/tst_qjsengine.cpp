@@ -10,6 +10,7 @@
 #include <qjsvalueiterator.h>
 #include <qstandarditemmodel.h>
 #include <QtCore/qnumeric.h>
+#include <memory>
 #include <qqmlengine.h>
 #include <qqmlcomponent.h>
 #include <stdlib.h>
@@ -106,6 +107,21 @@ private:
     }
 
     QVariant m_blob;
+};
+
+class MethodOwner : public QObject
+{
+    Q_OBJECT
+public:
+    Q_INVOKABLE int owned() const { return 1; }
+};
+
+// Declares a method at the same index as MethodOwner::owned().
+class MethodImpostor : public QObject
+{
+    Q_OBJECT
+public:
+    Q_INVOKABLE int impostor() const { return 2; }
 };
 
 class tst_QJSEngine : public QObject
@@ -427,6 +443,7 @@ private slots:
     void truncateArrayData();
     void rebuildInternalClassIndexOnResurrectedMember();
     void metaTypeFromJSEnumWidth();
+    void methodOfDeletedObjectWithIncompatibleThis();
 
 public:
     Q_INVOKABLE QJSValue throwingCppMethod1();
@@ -7889,6 +7906,22 @@ void tst_QJSEngine::metaTypeFromJSEnumWidth()
         if (QTest::currentTestFailed())
             return;
     }
+}
+
+void tst_QJSEngine::methodOfDeletedObjectWithIncompatibleThis()
+{
+    QJSEngine engine;
+
+    auto *owner = new MethodOwner;
+    const QJSValue method = engine.newQObject(owner).property(u"owned"_s);
+    QVERIFY(method.isCallable());
+    delete owner;
+
+    // The method must not invoke its index on an unrelated object. It was attached to the deleted
+    // object, so there is nothing to call it on.
+    MethodImpostor impostor;
+    const QJSValue result = method.callWithInstance(engine.newQObject(&impostor));
+    QVERIFY(result.isUndefined());
 }
 
 QTEST_MAIN(tst_QJSEngine)

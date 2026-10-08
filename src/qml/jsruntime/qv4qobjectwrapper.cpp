@@ -2500,6 +2500,11 @@ Heap::QObjectMethod::ThisObjectMode Heap::QObjectMethod::checkThisObject(
     if (const QMetaObject *meta = metaObject())
         return check(meta);
 
+    // An attached method whose object is gone doesn't know what type to check against anymore.
+    // Don't accept any other object then. Calling it falls through to the null object check.
+    if (!isDetached())
+        return Included;
+
     // If the QObjectMethod is detached, we can only have gotten here via a lookup.
     // The lookup checks that the QQmlPropertyCache matches.
     return Explicit;
