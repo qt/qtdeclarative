@@ -140,8 +140,6 @@ public:
         QStack<int> outerTemplateBraceCount;
         int bracesCount = -1;
 
-        int stackToken = -1;
-
         int patternFlags = 0;
         int tokenKind = 0;
         ImportState importState = ImportState::NoQmlImport;
@@ -171,8 +169,6 @@ public:
             if (s1.outerTemplateBraceCount != s2.outerTemplateBraceCount)
                 return false;
             if (s1.bracesCount != s2.bracesCount)
-                return false;
-            if (s1.stackToken != s2.stackToken)
                 return false;
             if (s1.patternFlags != s2.patternFlags)
                 return false;

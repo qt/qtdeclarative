@@ -46,6 +46,7 @@ private slots:
     void disallowedTypeAnnotations_data();
     void disallowedTypeAnnotations();
     void semicolonPartOfExpressionStatement();
+    void automaticSemicolonBeforeIncrementOrDecrement();
     void typeAssertion_data();
     void typeAssertion();
     void annotations_data();
@@ -756,6 +757,25 @@ void tst_qqmlparser::semicolonPartOfExpressionStatement()
 
     QCOMPARE(observer.expressionsSeen, 4);
     QVERIFY(observer.endsWithSemicolon);
+}
+
+void tst_qqmlparser::automaticSemicolonBeforeIncrementOrDecrement()
+{
+    using namespace QQmlJS;
+
+    const QString code = QStringLiteral("a.b = 1\n--a.c");
+    Engine engine;
+    Lexer lexer(&engine);
+    lexer.setCode(code, 1);
+
+    while (lexer.lex() != Lexer::T_SEMICOLON) { }
+
+    QCOMPARE(lexer.tokenOffset(), code.indexOf(u"--"));
+    QCOMPARE(lexer.tokenLength(), 0);
+
+    QCOMPARE(lexer.lex(), Lexer::T_MINUS_MINUS);
+    QCOMPARE(lexer.tokenOffset(), code.indexOf(u"--"));
+    QCOMPARE(lexer.tokenLength(), 2);
 }
 
 void tst_qqmlparser::typeAssertion_data()

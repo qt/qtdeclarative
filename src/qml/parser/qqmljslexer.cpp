@@ -223,7 +223,7 @@ int Lexer::lex()
       tokenKind = T_ERROR;
       _tokenSpell = QStringView();
       _rawString = QStringView();
-      if (firstPass && _state.stackToken == -1) {
+      if (firstPass) {
           firstPass = false;
           if (_codePtr > _endPtr && _lexMode == LexMode::LineByLine && !_code.isEmpty())
               return T_EOL;
@@ -548,12 +548,6 @@ static bool isIdentifierPart(uint ch)
 
 int Lexer::scanToken()
 {
-    if (_state.stackToken != -1) {
-        int tk = _state.stackToken;
-        _state.stackToken = -1;
-        return tk;
-    }
-
     if (_state.bracesCount == 0) {
         // we're inside a Template string
         return scanString(TemplateContinuation);
@@ -581,6 +575,17 @@ again:
         }
 
         scanChar();
+    }
+
+    // ASI before ++ or --, which requires looking ahead.
+    bool isPrefixOp = (_state.currentChar == u'+' || _state.currentChar == u'-')
+            && peekChar() == _state.currentChar;
+    if (isPrefixOp && _state.terminator && !_state.delimited && !_state.prohibitAutomaticSemicolon
+        && _state.tokenKind != T_LPAREN) {
+        _tokenLine = _currentLineNumber;
+        _tokenColumn = _currentColumnNumber;
+        _tokenStartPtr = _codePtr - 1;
+        return T_SEMICOLON;
     }
 
     _tokenStartPtr = _codePtr - 1;
@@ -762,13 +767,6 @@ again:
             return T_MINUS_EQ;
         } else if (_state.currentChar == u'-') {
             scanChar();
-
-            if (_state.terminator && !_state.delimited && !_state.prohibitAutomaticSemicolon
-                && _state.tokenKind != T_LPAREN) {
-                _state.stackToken = T_MINUS_MINUS;
-                return T_SEMICOLON;
-            }
-
             return T_MINUS_MINUS;
         }
         return T_MINUS;
@@ -781,13 +779,6 @@ again:
             return T_PLUS_EQ;
         } else if (_state.currentChar == u'+') {
             scanChar();
-
-            if (_state.terminator && !_state.delimited && !_state.prohibitAutomaticSemicolon
-                && _state.tokenKind != T_LPAREN) {
-                _state.stackToken = T_PLUS_PLUS;
-                return T_SEMICOLON;
-            }
-
             return T_PLUS_PLUS;
         }
         return T_PLUS;
@@ -1855,7 +1846,6 @@ QDebug operator<<(QDebug dbg, const Lexer::State &s)
         << "   parenthesesCount:" << s.parenthesesCount << ",\n"
         << "   outerTemplateBraceCount:" << s.outerTemplateBraceCount << ",\n"
         << "   bracesCount:" << s.bracesCount << ",\n"
-        << "   stackToken:" << s.stackToken << ",\n"
         << "   patternFlags:" << s.patternFlags << ",\n"
         << "   tokenKind:" << s.tokenKind << ",\n"
         << "   importState:" << int(s.importState) << ",\n"
