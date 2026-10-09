@@ -2603,6 +2603,15 @@ public:
         next = this;
     }
 
+    // A lone semicolon between class members, which names no property.
+    explicit ClassElementList(SourceLocation semicolonToken)
+        : property(nullptr)
+    {
+        kind = K;
+        next = this;
+        this->semicolonToken = semicolonToken;
+    }
+
     ClassElementList *append(ClassElementList *n) {
         n->next = next;
         next = n;
@@ -2612,13 +2621,17 @@ public:
     void accept0(BaseVisitor *visitor) override;
 
     SourceLocation firstSourceLocation() const override
-    { return staticToken.isValid() ? staticToken : property->firstSourceLocation(); }
+    {
+        if (staticToken.isValid())
+            return staticToken;
+        return property ? property->firstSourceLocation() : semicolonToken;
+    }
 
     SourceLocation lastSourceLocation() const override
     {
         if (next)
             return next->lastSourceLocation();
-        return property->lastSourceLocation();
+        return property ? property->lastSourceLocation() : semicolonToken;
     }
 
     ClassElementList *finish();
@@ -2626,6 +2639,7 @@ public:
     SourceLocation staticToken;
     ClassElementList *next;
     PatternProperty *property;
+    SourceLocation semicolonToken;
 };
 
 class QML_PARSER_EXPORT Program: public Node

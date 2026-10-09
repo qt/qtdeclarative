@@ -1037,11 +1037,16 @@ bool ScriptFormatter::visit(ClassDeclaration *ast)
     int baseIndent = lw.increaseIndent();
     for (ClassElementList *it = ast->elements; it; it = it->next) {
         lw.newline();
-        if (it->staticToken.isValid()) {
-            out("static");
-            ensureSpaceIfNoComment();
+        if (!it->property) {
+            // A lone semicolon between members.
+            outWithComments(it->semicolonToken, ast);
+        } else {
+            if (it->staticToken.isValid()) {
+                out("static");
+                ensureSpaceIfNoComment();
+            }
+            accept(it->property);
         }
-        accept(it->property);
         lw.newline();
     }
     lw.decreaseIndent(1, baseIndent);

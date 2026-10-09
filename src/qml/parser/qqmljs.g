@@ -4824,7 +4824,7 @@ ClassElement: T_STATIC MethodDefinition;
 ClassElement: T_SEMICOLON;
 /.
     case $rule_number: {
-        sym(1).Node = nullptr;
+        sym(1).Node = new (pool) AST::ClassElementList(loc(1));
     } break;
 ./
 

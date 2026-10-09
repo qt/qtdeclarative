@@ -1096,6 +1096,9 @@ bool Codegen::visit(ClassExpression *ast)
     ControlFlowBlock controlFlow(this, ast);
 
     for (auto *member = ast->elements; member; member = member->next) {
+        // A lone semicolon between members names no property.
+        if (!member->property)
+            continue;
         PatternProperty *p = member->property;
         FunctionExpression *f = p->initializer->asFunctionDefinition();
         Q_ASSERT(f);
@@ -1159,6 +1162,8 @@ bool Codegen::visit(ClassExpression *ast)
     int currentNonStaticName = computedNames + nStaticComputedNames;
 
     for (auto *member = ast->elements; member; member = member->next) {
+        if (!member->property)
+            continue;
         AST::ComputedPropertyName *cname = AST::cast<AST::ComputedPropertyName *>(member->property->name);
         if (!cname)
             continue;
