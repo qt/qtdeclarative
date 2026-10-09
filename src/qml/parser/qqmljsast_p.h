@@ -3551,7 +3551,7 @@ public:
       if (binding)
           return binding->lastSourceLocation();
       if (statement)
-          return statement->lastSourceLocation();
+          return semicolonToken.isValid() ? semicolonToken : statement->lastSourceLocation();
 
       return semicolonToken;
     }

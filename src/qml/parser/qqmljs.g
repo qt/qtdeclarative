@@ -1576,11 +1576,21 @@ UiObjectMemberPropertyNoInitialiser: UiPropertyAttributes UiPropertyType QmlIden
 
 UiObjectMember: UiObjectMemberPropertyNoInitialiser;
 
-OptionalSemicolon: | Semicolon;
+-- we need OptionalSemicolon because UiScriptStatement might already parse the last semicolon
+-- and then we would miss a semicolon (see tests/auto/quick/qquickvisualdatamodel/data/objectlist.qml)
+OptionalSemicolon: ;
 /.
-/* we need OptionalSemicolon because UiScriptStatement might already parse the last semicolon
-  and then we would miss a semicolon (see tests/auto/quick/qquickvisualdatamodel/data/objectlist.qml)*/
- ./
+    case $rule_number: {
+        sym(1).ival = 0; // No semicolon present
+    } break;
+./
+
+OptionalSemicolon: Semicolon;
+/.
+    case $rule_number: {
+        sym(1).ival = 1; // Semicolon present
+    } break;
+./
 
 UiRequired: T_REQUIRED QmlIdentifier Semicolon;
 /.
@@ -1605,6 +1615,8 @@ UiObjectMemberWithScriptStatement: UiPropertyAttributes UiPropertyType QmlIdenti
         node->setAttributes(attributes);
         node->identifierToken = loc(3);
         node->colonToken = loc(4);
+        if (sym(6).ival)
+            node->semicolonToken = loc(6);
         sym(1).Node = node;
     } break;
 ./
@@ -1623,6 +1635,8 @@ UiObjectMemberWithScriptStatement: UiPropertyAttributes T_IDENTIFIER T_LT UiProp
         node->rAngleBracketToken = loc(5);
         node->identifierToken = loc(6);
         node->colonToken = loc(7);
+        if (sym(9).ival)
+            node->semicolonToken = loc(9);
         sym(1).Node = node;
     } break;
 ./
@@ -1642,8 +1656,8 @@ UiObjectMemberWithArray: UiPropertyAttributes T_IDENTIFIER T_LT UiPropertyType T
         node->lAngleBracketToken = loc(3);
         node->rAngleBracketToken = loc(5);
         node->identifierToken = loc(6);
-        node->semicolonToken = loc(7); // insert a fake ';' before ':'
         node->colonToken = loc(7);
+        node->semicolonToken = loc(13);
 
         AST::UiQualifiedId *propertyName = new (pool) AST::UiQualifiedId(stringRef(6));
         propertyName->identifierToken = loc(6);
@@ -1673,8 +1687,8 @@ UiObjectMemberExpressionStatementLookahead: UiPropertyAttributes UiPropertyType 
             diagnostic_messages.append(compileError(attributes->requiredToken(), QLatin1String("Required properties with initializer do not make sense."), QtWarningMsg));
         node->setAttributes(attributes);
         node->identifierToken = loc(3);
-        node->semicolonToken = loc(4); // insert a fake ';' before ':'
         node->colonToken = loc(4);
+        node->semicolonToken = loc(8);
 
         AST::UiQualifiedId *propertyName = new (pool) AST::UiQualifiedId(stringRef(3));
         propertyName->identifierToken = loc(3);
