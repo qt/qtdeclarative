@@ -2243,8 +2243,6 @@ ElementList: AssignmentExpression_In;
         auto *expression = sym(1).Expression;
         AST::PatternElement *e = new (pool) AST::PatternElement(expression);
         sym(1).Node = new (pool) AST::PatternElementList(nullptr, e);
-        if (auto *be = expression->binaryExpressionCast(); be && be->op == QSOperator::Assign)
-            e->equalToken = be->operatorToken;
     } break;
 ./
 
@@ -2254,8 +2252,6 @@ ElementList: Elision AssignmentExpression_In;
         auto *expression = sym(2).Expression;
         AST::PatternElement *e = new (pool) AST::PatternElement(expression);
         sym(1).Node = new (pool) AST::PatternElementList(sym(1).Elision->finish(), e);
-        if (auto *be = expression->binaryExpressionCast(); be && be->op == QSOperator::Assign)
-            e->equalToken = be->operatorToken;
     } break;
 ./
 
@@ -2275,8 +2271,6 @@ ElementList: ElementList T_COMMA ElisionOpt AssignmentExpression_In;
         AST::PatternElementList *node = new (pool) AST::PatternElementList(sym(3).Elision, e);
         node->commaToken = loc(2);
         sym(1).Node = sym(1).PatternElementList->append(node);
-        if (auto *be = expression->binaryExpressionCast(); be && be->op == QSOperator::Assign)
-            e->equalToken = be->operatorToken;
     } break;
 ./
 
@@ -2328,8 +2322,6 @@ SpreadElement: T_ELLIPSIS AssignmentExpression;
         AST::PatternElement *node = new (pool) AST::PatternElement(expression, AST::PatternElement::SpreadElement);
         node->spreadToken = loc(1);
         sym(1).Node = node;
-        if (auto *be = expression->binaryExpressionCast(); be && be->op == QSOperator::Assign)
-            node->equalToken = be->operatorToken;
     } break;
 ./
 
