@@ -2410,8 +2410,9 @@ CoverInitializedName: IdentifierReference Initializer_In;
             f->name = stringRef(1);
         if (auto *c = asAnonymousClassDefinition(sym(2).Expression))
             c->name = stringRef(1);
-        AST::BinaryExpression *assignment = new (pool) AST::BinaryExpression(left, QSOperator::Assign, sym(2).Expression);
-        assignment->operatorToken = loc(2);
+        AST::InitializerExpression *init = AST::cast<AST::InitializerExpression *>(sym(2).Expression);
+        AST::BinaryExpression *assignment = new (pool) AST::BinaryExpression(left, QSOperator::Assign, init->expression);
+        assignment->operatorToken = init->equalToken;
         AST::PatternProperty *node = new (pool) AST::PatternProperty(name, assignment);
         sym(1).Node = node;
 
