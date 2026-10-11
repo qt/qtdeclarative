@@ -2251,10 +2251,10 @@ void QQmlJSImportVisitor::visitFunctionExpressionHelper(QQmlJS::AST::FunctionExp
                 QQmlJSMetaMethod::RelativeFunctionIndex(m_currentScope->ownMethods().size()));
 
         if (m_currentScope->scopeType() != QQmlSA::ScopeType::QMLScope) {
-            // note: lambda methods have no identifier token
+            // note: lambda methods and object-literal methods have no identifier token
             const QQmlJS::SourceLocation functionLocation = fexpr->identifierToken.isValid()
                     ? fexpr->identifierToken
-                    : fexpr->functionToken;
+                    : fexpr->firstSourceLocation();
             safeInsertJSIdentifier(m_currentScope, name,
                                    { QQmlJSScope::JavaScriptIdentifier::LexicalScoped,
                                      functionLocation, method.returnTypeName(),

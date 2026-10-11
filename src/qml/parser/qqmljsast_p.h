@@ -1076,8 +1076,7 @@ public:
 
     void accept0(BaseVisitor *visitor) override;
 
-    SourceLocation firstSourceLocation() const override
-    { return getSetToken.isValid() ? getSetToken : name->firstSourceLocation(); }
+    SourceLocation firstSourceLocation() const override;
     SourceLocation lastSourceLocation() const override
     {
         SourceLocation loc = PatternElement::lastSourceLocation();
@@ -2425,8 +2424,7 @@ public:
 
     void accept0(BaseVisitor *visitor) override;
 
-    SourceLocation firstSourceLocation() const override
-    { return functionToken; }
+    SourceLocation firstSourceLocation() const override;
 
     SourceLocation lastSourceLocation() const override
     { return rbraceToken; }

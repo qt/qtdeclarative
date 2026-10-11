@@ -513,6 +513,17 @@ QList<DiagnosticMessage> PatternElement::warningsForAssignments() const
     return { };
 }
 
+SourceLocation PatternProperty::firstSourceLocation() const
+{
+    if (getSetToken.isValid())
+        return getSetToken;
+    if (auto *f = AST::cast<FunctionExpression *>(initializer);
+        f && f->isGenerator && !f->functionToken.isValid()) {
+        return f->starToken;
+    }
+    return name->firstSourceLocation();
+}
+
 bool PatternProperty::convertLiteralToAssignmentPattern(SourceLocation *errorLocation, QString *errorMessage)
 {
     Q_ASSERT(type != SpreadElement);
@@ -1068,6 +1079,15 @@ void FunctionExpression::accept0(BaseVisitor *visitor)
     }
 
     visitor->endVisit(this);
+}
+
+SourceLocation FunctionExpression::firstSourceLocation() const
+{
+    if (functionToken.isValid())
+        return functionToken;
+    if (starToken.isValid())
+        return starToken;
+    return lparenToken;
 }
 
 FunctionExpression *FunctionExpression::asFunctionDefinition()
