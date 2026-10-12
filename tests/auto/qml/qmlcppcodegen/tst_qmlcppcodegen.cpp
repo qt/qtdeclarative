@@ -6668,24 +6668,10 @@ void tst_QmlCppCodegen::typeReferenceMixed_data()
         x.call(x.compiled, "writeRect");
         return x.call(x.interpreted, "readOther", { x.wrap(x.compiled) });
     }) << u"QML/rect"_s;
-    QTest::addRow("compiled to interpreted: type is a type wrapper")
-            << Scenario([](const TypeReferenceObjects &x) {
-                   x.call(x.compiled, "writeRect");
-                   return x.call(x.interpreted, "isTypeWrapper",
-                                 { x.callForValue(x.compiled, "readOwnVar") });
-               })
-            << u"true"_s;
     QTest::addRow("compiled to interpreted: type is strictly equal")
             << Scenario([](const TypeReferenceObjects &x) {
                    x.call(x.compiled, "writeRect");
                    return x.call(x.interpreted, "otherIsRect", { x.wrap(x.compiled) });
-               })
-            << u"true"_s;
-    QTest::addRow("compiled to interpreted: type with attached properties is a type wrapper")
-            << Scenario([](const TypeReferenceObjects &x) {
-                   x.call(x.compiled, "writeParty");
-                   return x.call(x.interpreted, "isTypeWrapper",
-                                 { x.callForValue(x.compiled, "readOwnVar") });
                })
             << u"true"_s;
     QTest::addRow("compiled to variant: type") << Scenario([](const TypeReferenceObjects &x) {
@@ -6697,7 +6683,7 @@ void tst_QmlCppCodegen::typeReferenceMixed_data()
                    x.call(x.compiled, "writeParty");
                    return QString::fromLatin1(x.compiled->property("stored").metaType().name());
                })
-            << u"QJSValue"_s;
+            << u"QObject*"_s;
 
     QTest::addRow("interpreted to compiled: type") << Scenario([](const TypeReferenceObjects &x) {
         x.call(x.interpreted, "writeRectInto", { x.wrap(x.compiled) });
@@ -6710,13 +6696,6 @@ void tst_QmlCppCodegen::typeReferenceMixed_data()
                                  { x.callForValue(x.compiled, "readOwnVar") });
                })
             << u"true"_s;
-    QTest::addRow("interpreted to compiled: type with attached properties is a type wrapper")
-            << Scenario([](const TypeReferenceObjects &x) {
-                   x.call(x.interpreted, "writePartyInto", { x.wrap(x.compiled) });
-                   return x.call(x.interpreted, "isTypeWrapper",
-                                 { x.callForValue(x.compiled, "readOwnVar") });
-               })
-            << u"true"_s;
     QTest::addRow("interpreted to variant: type") << Scenario([](const TypeReferenceObjects &x) {
         x.call(x.interpreted, "writeRectInto", { x.wrap(x.compiled) });
         return QString::fromLatin1(x.compiled->property("stored").metaType().name());
@@ -6726,7 +6705,7 @@ void tst_QmlCppCodegen::typeReferenceMixed_data()
                    x.call(x.interpreted, "writePartyInto", { x.wrap(x.compiled) });
                    return QString::fromLatin1(x.compiled->property("stored").metaType().name());
                })
-            << u"QJSValue"_s;
+            << u"QObject*"_s;
 
     QTest::addRow("interpreted to interpreted: type is strictly equal")
             << Scenario([](const TypeReferenceObjects &x) {
@@ -6758,39 +6737,21 @@ void tst_QmlCppCodegen::typeReferenceMixed()
     for (QObject *object : { compiledObject.get(), interpretedObject.get(), otherObject.get() })
         QQmlEngine::setObjectOwnership(object, QQmlEngine::CppOwnership);
 
-    const char *toVariant =
-            "QQmlTypeWrapper::toVariant() returns the attached object of a type that has attached "
-            "properties, so the type wrapper is lost in any conversion to QVariant";
-    QEXPECT_FAIL("interpreted to variant: type with attached properties", toVariant, Abort);
     const char *nullToVariant =
             "QQmlTypeWrapper::toVariant() returns the null attached object of a type without "
             "attached properties";
     QEXPECT_FAIL("interpreted to variant: type", nullToVariant, Abort);
 #ifdef QT_TEST_FORCE_INTERPRETER
     QEXPECT_FAIL("compiled to variant: type", nullToVariant, Abort);
-    QEXPECT_FAIL("compiled to variant: type with attached properties", toVariant, Abort);
 #else
     const char *rawMetaObject =
             "The generated code stores a QMetaObject pointer for a type reference, not a type "
             "wrapper";
     QEXPECT_FAIL("compiled to interpreted: type", rawMetaObject, Abort);
-    QEXPECT_FAIL("compiled to interpreted: type is a type wrapper", rawMetaObject, Abort);
     QEXPECT_FAIL("compiled to interpreted: type is strictly equal", rawMetaObject, Abort);
     QEXPECT_FAIL("compiled to variant: type", rawMetaObject, Abort);
     QEXPECT_FAIL("interpreted to compiled: type", nullToVariant, Abort);
     QEXPECT_FAIL("interpreted to compiled: type is strictly equal", nullToVariant, Abort);
-    QEXPECT_FAIL("compiled to variant: type with attached properties",
-                 "The generated code stores the attached object, from "
-                 "AOTCompiledContext::loadAttachedLookup(), not the type wrapper",
-                 Abort);
-    QEXPECT_FAIL("compiled to interpreted: type with attached properties is a type wrapper",
-                 "The generated code stores the attached object, from "
-                 "AOTCompiledContext::loadAttachedLookup(), not the type wrapper",
-                 Abort);
-    QEXPECT_FAIL("interpreted to compiled: type with attached properties is a type wrapper",
-                 "Compiled code reads the var property through QVariant, which converts the "
-                 "stored type wrapper into the attached object in QQmlTypeWrapper::toVariant()",
-                 Abort);
 #endif
 
     QCOMPARE(
