@@ -239,6 +239,11 @@ QT_BEGIN_NAMESPACE
 
     \snippet ControlStateStyle_properties.qml color and gradient
 
+    A color can also be bound to the control palette:
+    \code
+    indicator.foreground.color: palette.accent
+    \endcode
+
     \sa gradient, opacity
 */
 
