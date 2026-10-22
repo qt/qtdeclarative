@@ -858,6 +858,13 @@ void QQuickItemViewPrivate::positionViewAtIndex(int index, int mode)
         return;
     if (mode < QQuickItemView::Beginning || mode > QQuickItemView::SnapPosition)
         return;
+    // Item positions are stale until layout(), which then applies the request.
+    if (layoutAnchorPending && !inLayout) {
+        layoutAnchor.index = -1;
+        layoutAnchor.positionIndex = index;
+        layoutAnchor.positionMode = mode;
+        return;
+    }
 
     Q_Q(QQuickItemView);
     q->cancelFlick();
@@ -1390,6 +1397,8 @@ void QQuickItemView::modelUpdated(const QQmlChangeSet &changeSet, bool reset)
             d->bufferedChanges.prepare(d->currentIndex, d->itemCount);
             d->bufferedChanges.applyChanges(changeSet);
         } else {
+            if (d->layoutAnchorPending)
+                d->updateLayoutAnchor(changeSet);
             if (d->bufferedChanges.hasPendingChanges()) {
                 d->currentChanges.applyBufferedChanges(d->bufferedChanges);
                 d->bufferedChanges.reset();
@@ -1417,7 +1426,7 @@ void QQuickItemView::trackedPositionChanged()
     if (!d->trackedItem || !d->currentItem)
         return;
 
-    if (d->inLayout) {
+    if (d->inLayout || d->layoutAnchorPending) {
         polish();
         return;
     }
@@ -1567,16 +1576,20 @@ qreal QQuickItemView::maxXExtent() const
 void QQuickItemView::setContentX(qreal pos)
 {
     Q_D(QQuickItemView);
-    // Positioning the view manually should override any current movement state
+    // Positioning the view manually should override any current movement state,
+    // and the position kept for a pending resize.
     d->moveReason = QQuickItemViewPrivate::Other;
+    d->dropLayoutAnchorPosition();
     QQuickFlickable::setContentX(pos);
 }
 
 void QQuickItemView::setContentY(qreal pos)
 {
     Q_D(QQuickItemView);
-    // Positioning the view manually should override any current movement state
+    // Positioning the view manually should override any current movement state,
+    // and the position kept for a pending resize.
     d->moveReason = QQuickItemViewPrivate::Other;
+    d->dropLayoutAnchorPosition();
     QQuickFlickable::setContentY(pos);
 }
 
@@ -1889,6 +1902,8 @@ void QQuickItemViewPrivate::clear(bool onDestruction)
 
     markExtentsDirty();
     itemCount = 0;
+    layoutAnchor = {};
+    layoutAnchorPending = false;
 }
 
 
@@ -2014,6 +2029,125 @@ void QQuickItemViewPrivate::updateViewport()
         q->setContentWidth(contentSize + extra);
 }
 
+bool QQuickItemViewPrivate::deferFixupToLayout() const
+{
+    return layoutAnchorPending && !inLayout;
+}
+
+// View-sized delegates are resized now but repositioned only in layout():
+// remember the item at the view start, so that layout() can restore it.
+void QQuickItemViewPrivate::prepareLayoutAnchor(qreal oldSize, qreal newSize)
+{
+    Q_Q(QQuickItemView);
+    // Without a window, no layout() would follow.
+    if (!q->isComponentComplete() || !q->window() || visibleItems.isEmpty()
+        || oldSize == newSize || !keepsLayoutAnchor() || pressed || hData.moving
+        || vData.moving) {
+        return;
+    }
+
+    // Further resizes before layout() would capture stale positions.
+    if (layoutAnchorPending)
+        return;
+    layoutAnchorPending = true;
+
+    const qreal viewPos = isContentFlowReversed() ? -position() - oldSize : position();
+    layoutAnchor = {};
+    layoutAnchor.originPosition = estimatedOriginPosition();
+    // A resize doesn't change why the view moves (e.g. following the highlight),
+    // except that a finished drag must not bias the next fixup.
+    layoutAnchor.moveReason = moveReason == Mouse ? Other : moveReason;
+    layoutAnchor.currentIndex = currentIndex;
+    if (!followingHighlight())
+        layoutAnchor.highlightIndex = currentIndex;
+
+    FxViewItem *anchor = nullptr;
+    if (haveHighlightRange && highlightRange == QQuickItemView::StrictlyEnforceRange)
+        anchor = visibleItem(currentIndex);
+    if (!anchor) {
+        const qreal point = layoutAnchorPoint(viewPos);
+        for (FxViewItem *item : std::as_const(visibleItems)) {
+            if (item->index < 0)
+                continue;
+            if (item->position() > point + 0.5)
+                break;
+            anchor = item;
+        }
+    }
+    if (anchor) {
+        layoutAnchor.index = anchor->index;
+        layoutAnchor.offset = viewPos - anchor->position();
+        layoutAnchor.size = anchor->size();
+    }
+    // The visible items don't reflect the model changes yet.
+    if (currentChanges.hasPendingChanges())
+        updateLayoutAnchor(currentChanges.pendingChanges);
+    layoutAnchorCaptured(viewPos);
+}
+
+// Where the item at index is after the changes. A removed item, or a moved one
+// unless followMoves, is replaced by the next one.
+static int indexAfterChanges(int index, const QQmlChangeSet &changes, bool followMoves)
+{
+    if (index < 0)
+        return index;
+    int moveId = -1;
+    int moveOffset = 0;
+    for (const QQmlChangeSet::Change &r : changes.removes()) {
+        if (index >= r.index + r.count) {
+            index -= r.count;
+        } else if (moveId == -1 && index >= r.index) {
+            if (followMoves && r.isMove()) {
+                moveId = r.moveId;
+                moveOffset = index - r.index;
+            }
+            index = r.index;
+        }
+    }
+    for (const QQmlChangeSet::Change &i : changes.inserts()) {
+        if (moveId != -1) {
+            if (i.moveId == moveId) {
+                index = i.index + moveOffset;
+                moveId = -1;
+            }
+        } else if (index >= i.index) {
+            index += i.count;
+        }
+    }
+    return index;
+}
+
+void QQuickItemViewPrivate::updateLayoutAnchor(const QQmlChangeSet &changes)
+{
+    // The view keeps its place, the highlight and the current index follow their item.
+    layoutAnchor.index = indexAfterChanges(layoutAnchor.index, changes, false);
+    layoutAnchor.highlightIndex = indexAfterChanges(layoutAnchor.highlightIndex, changes, true);
+    layoutAnchor.currentIndex = indexAfterChanges(layoutAnchor.currentIndex, changes, true);
+}
+
+void QQuickItemViewPrivate::restoreLayoutAnchor()
+{
+    FxViewItem *anchor = layoutAnchor.index >= 0 ? visibleItem(layoutAnchor.index) : nullptr;
+    layoutAnchor.index = -1;
+    if (!anchor)
+        return;
+
+    const qreal viewPos = anchor->position() + layoutAnchor.offset;
+    const qreal currentViewPos = isContentFlowReversed() ? -position() - size() : position();
+    if (!qFuzzyCompare(viewPos, currentViewPos)) {
+        // Don't let viewportMoved() change currentIndex.
+        moveReason = SetIndex;
+        setPosition(viewPos);
+    }
+    // Otherwise the view would follow the highlight animating to the moved item.
+    FxViewItem *highlighted = layoutAnchor.highlightIndex == currentIndex
+            ? currentItem
+            : visibleItem(layoutAnchor.highlightIndex);
+    if (highlight && autoHighlight && highlighted)
+        snapHighlightTo(highlighted);
+    layoutAnchorRestored(viewPos);
+}
+
 void QQuickItemViewPrivate::layout()
 {
     Q_Q(QQuickItemView);
@@ -2085,7 +2219,23 @@ void QQuickItemViewPrivate::layout()
 #endif
 
     updateSections();
+    const bool restoreAnchor = layoutAnchorPending;
+    layoutAnchorPending = false;
+    if (restoreAnchor) {
+        // The origin is only an estimate; keep the real positions unless items resized.
+        FxViewItem *anchor = visibleItem(layoutAnchor.index);
+        if (!anchor || !qFuzzyCompare(anchor->size(), layoutAnchor.size))
+            positionFirstItemFromOrigin(layoutAnchor.originPosition);
+    }
     layoutVisibleItems();
+    if (restoreAnchor) {
+        restoreLayoutAnchor();
+        // Setters called during the resize (e.g. by bindings) may have reset it.
+        if (currentIndex == layoutAnchor.currentIndex)
+            moveReason = layoutAnchor.moveReason;
+        else
+            trackAfterLayout = true;
+    }
     storeFirstVisibleItemPosition();
 
 #if QT_CONFIG(quick_viewtransitions)
@@ -2155,6 +2305,14 @@ void QQuickItemViewPrivate::layout()
     runDelayedRemoveTransition = false;
 #endif
     inLayout = false;
+
+    if (const int index = std::exchange(layoutAnchor.positionIndex, -2); index != -2) {
+        positionViewAtIndex(index, layoutAnchor.positionMode);
+    } else if (trackAfterLayout) {
+        // The view didn't follow the highlight to the new current item during the resize.
+        updateTrackedItem();
+    }
+    trackAfterLayout = false;
 }
 
 bool QQuickItemViewPrivate::applyModelChanges(ChangeResult *totalInsertionResult, ChangeResult *totalRemovalResult)

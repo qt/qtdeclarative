@@ -182,6 +182,11 @@ public:
     void updateViewport() override;
     void fixupPosition() override;
     void fixup(AxisData &data, qreal minExtent, qreal maxExtent) override;
+
+    bool keepsLayoutAnchor() const override;
+    void positionFirstItemFromOrigin(qreal origin) override;
+    bool followingHighlight() const override;
+    void snapHighlightTo(FxViewItem *item) override;
     bool flick(QQuickItemViewPrivate::AxisData &data, qreal minExtent, qreal maxExtent, qreal vSize,
                QQuickTimeLineCallback::Callback fixupCallback, QEvent::Type eventType, qreal velocity) override;
 
@@ -903,6 +908,35 @@ void QQuickGridViewPrivate::initializeCurrentItem()
     }
 }
 
+bool QQuickGridViewPrivate::keepsLayoutAnchor() const
+{
+    return snapMode != QQuickGridView::NoSnap
+            || (haveHighlightRange && highlightRange == QQuickGridView::StrictlyEnforceRange);
+}
+
+void QQuickGridViewPrivate::positionFirstItemFromOrigin(qreal origin)
+{
+    if (!visibleItems.isEmpty()) {
+        auto *first = static_cast<FxGridItemSG *>(visibleItems.constFirst());
+        first->setPosition(first->colPos(), origin + visibleIndex / columns * rowSize(), true);
+    }
+}
+
+bool QQuickGridViewPrivate::followingHighlight() const
+{
+    if (!haveHighlightRange || !highlight || !currentItem)
+        return false;
+    return !qFuzzyCompare(highlight->position(), currentItem->position());
+}
+
+void QQuickGridViewPrivate::snapHighlightTo(FxViewItem *item)
+{
+    highlightXAnimator->stop();
+    highlightYAnimator->stop();
+    const auto *cell = static_cast<FxGridItemSG *>(item);
+    static_cast<FxGridItemSG *>(highlight.get())->setPosition(cell->colPos(), cell->rowPos());
+}
+
 void QQuickGridViewPrivate::fixupPosition()
 {
     if (flow == QQuickGridView::FlowLeftToRight)
@@ -915,6 +949,9 @@ void QQuickGridViewPrivate::fixup(AxisData &data, qreal minExtent, qreal maxExte
 {
     if ((flow == QQuickGridView::FlowTopToBottom && &data == &vData)
         || (flow == QQuickGridView::FlowLeftToRight && &data == &hData))
+        return;
+
+    if (deferFixupToLayout())
         return;
 
     fixupMode = moveReason == Mouse ? fixupMode : Immediate;
@@ -1726,7 +1763,9 @@ void QQuickGridView::setCellWidth(qreal cellWidth)
         d->updateViewport();
         emit cellWidthChanged();
         d->forceLayoutPolish();
-        QQuickFlickable::setContentX(d->contentXForPosition(d->position()));
+        // While a resize is pending, layout() restores the position along the flow.
+        if (!d->layoutAnchorPending || d->flow == FlowLeftToRight)
+            QQuickFlickable::setContentX(d->contentXForPosition(d->position()));
     }
 }
 
@@ -1744,7 +1783,8 @@ void QQuickGridView::setCellHeight(qreal cellHeight)
         d->updateViewport();
         emit cellHeightChanged();
         d->forceLayoutPolish();
-        QQuickFlickable::setContentY(d->contentYForPosition(d->position()));
+        if (!d->layoutAnchorPending || d->flow == FlowTopToBottom)
+            QQuickFlickable::setContentY(d->contentYForPosition(d->position()));
     }
 }
 /*!
@@ -2233,9 +2273,20 @@ void QQuickGridView::keyPressEvent(QKeyEvent *event)
 void QQuickGridView::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
 {
     Q_D(QQuickGridView);
+    if (d->flow == FlowLeftToRight)
+        d->prepareLayoutAnchor(oldGeometry.height(), newGeometry.height());
+    else
+        d->prepareLayoutAnchor(oldGeometry.width(), newGeometry.width());
+
     d->resetColumns();
 
-    if (newGeometry.width() != oldGeometry.width()
+    if (d->layoutAnchorPending) {
+        // layout() restores the flow axis, the cross axis depends only on the size.
+        if (d->flow == FlowLeftToRight)
+            QQuickFlickable::setContentX(d->contentXForPosition(d->position()));
+        else
+            QQuickFlickable::setContentY(d->contentYForPosition(d->position()));
+    } else if (newGeometry.width() != oldGeometry.width()
             && newGeometry.height() != oldGeometry.height()) {
         d->setPosition(d->position());
     } else if (newGeometry.width() != oldGeometry.width()) {

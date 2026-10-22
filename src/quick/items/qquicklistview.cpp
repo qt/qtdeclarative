@@ -156,7 +156,17 @@ public:
     bool inFlickCorrection : 1;
     bool wantedMousePress : 1;
 
-    int snapResizeTargetIndex = -1;
+    qreal pullBackHeaderVisible = -1;
+
+    bool keepsLayoutAnchor() const override;
+    qreal layoutAnchorPoint(qreal viewPos) const override;
+    qreal estimatedOriginPosition() const override;
+    void positionFirstItemFromOrigin(qreal origin) override;
+    void layoutAnchorCaptured(qreal viewPos) override;
+    void layoutAnchorRestored(qreal viewPos) override;
+    bool followingHighlight() const override;
+    void snapHighlightTo(FxViewItem *item) override;
+    qreal visibleItemsAverageSize() const;
 
     QQuickListViewPrivate()
         : orient(QQuickListView::Vertical)
@@ -627,7 +637,9 @@ FxViewItem *QQuickListViewPrivate::snapItemAt(qreal pos)
         // Middle of item and spacing (i.e. the middle of the distance between this item and the next
         qreal halfwayToNextItem = itemTop + (itemSize+spacing) / 2;
         qreal halfwayToPrevItem = itemTop - (prevItemSize+spacing) / 2;
-        if (halfwayToNextItem >= pos && halfwayToPrevItem < pos)
+        // pos exactly at the start of the first item still hits it.
+        if (halfwayToNextItem >= pos
+            && (prevItem ? halfwayToPrevItem < pos : halfwayToPrevItem <= pos))
             snapItem = item;
 
         prevItemSize = listItem->itemSize();
@@ -1703,13 +1715,90 @@ void QQuickListViewPrivate::itemGeometryChanged(QQuickItem *item, QQuickGeometry
     }
 }
 
+bool QQuickListViewPrivate::keepsLayoutAnchor() const
+{
+    return snapMode != QQuickListView::NoSnap
+            || (haveHighlightRange && highlightRange == QQuickListView::StrictlyEnforceRange);
+}
+
+qreal QQuickListViewPrivate::layoutAnchorPoint(qreal viewPos) const
+{
+    // Like fixup(): below the visible part of the header.
+    qreal point = viewPos + highlightRangeStart;
+    if (header && headerPositioning != QQuickListView::InlineHeader)
+        point += qMax(qreal(0), header->position() + header->size() - viewPos);
+    return point;
+}
+
+qreal QQuickListViewPrivate::visibleItemsAverageSize() const
+{
+    if (visibleItems.isEmpty())
+        return 0;
+    qreal sum = 0;
+    for (FxViewItem *item : std::as_const(visibleItems))
+        sum += item->size();
+    return sum / visibleItems.size();
+}
+
+qreal QQuickListViewPrivate::estimatedOriginPosition() const
+{
+    // averageSize may be outdated.
+    return visibleItems.constFirst()->position()
+            - visibleIndex * (visibleItemsAverageSize() + spacing);
+}
+
+void QQuickListViewPrivate::positionFirstItemFromOrigin(qreal origin)
+{
+    if (!visibleItems.isEmpty()) {
+        static_cast<FxListItemSG *>(visibleItems.constFirst())->setPosition(
+                origin + visibleIndex * (visibleItemsAverageSize() + spacing), true);
+    }
+}
+
+void QQuickListViewPrivate::layoutAnchorCaptured(qreal viewPos)
+{
+    pullBackHeaderVisible = -1;
+    if (header && headerPositioning == QQuickListView::PullBackHeader) {
+        pullBackHeaderVisible = qBound(qreal(0), header->position() + header->size() - viewPos,
+                                       header->size());
+    }
+}
+
+void QQuickListViewPrivate::layoutAnchorRestored(qreal viewPos)
+{
+    // The pull-back header has its own position.
+    if (header && pullBackHeaderVisible >= 0) {
+        static_cast<FxListItemSG *>(header)->setPosition(
+                viewPos - header->size() + pullBackHeaderVisible, false, false);
+    }
+}
+
+bool QQuickListViewPrivate::followingHighlight() const
+{
+    if (!haveHighlightRange || !highlight || !currentItem)
+        return false;
+    const auto *from = static_cast<const FxListItemSG *>(highlight.get());
+    const auto *to = static_cast<const FxListItemSG *>(currentItem);
+    return !qFuzzyCompare(from->itemPosition(), to->itemPosition())
+            || !qFuzzyCompare(from->itemSize(), to->itemSize());
+}
+
+void QQuickListViewPrivate::snapHighlightTo(FxViewItem *item)
+{
+    highlightPosAnimator->stop();
+    highlightWidthAnimator->stop();
+    highlightHeightAnimator->stop();
+    highlight->item->setSize(item->item->size());
+    static_cast<FxListItemSG *>(highlight.get())
+            ->setPosition(static_cast<FxListItemSG *>(item)->itemPosition(), true);
+}
+
 void QQuickListViewPrivate::fixupPosition()
 {
     if (orient == QQuickListView::Vertical)
         fixupY();
     else
         fixupX();
-    snapResizeTargetIndex = -1;
 }
 
 void QQuickListViewPrivate::fixup(AxisData &data, qreal minExtent, qreal maxExtent)
@@ -1723,6 +1812,9 @@ void QQuickListViewPrivate::fixup(AxisData &data, qreal minExtent, qreal maxExte
             QQuickItemViewPrivate::fixup(data, minExtent, maxExtent);
         return;
     }
+
+    if (deferFixupToLayout())
+        return;
 
     // update footer if all visible items have been removed
     if (visibleItems.size() == 0)
@@ -1804,16 +1896,8 @@ void QQuickListViewPrivate::fixup(AxisData &data, qreal minExtent, qreal maxExte
         if (strictHighlightRange)
             updateHighlight();
 
-        FxViewItem *topItem = nullptr;
-        FxViewItem *bottomItem = nullptr;
-        if (snapResizeTargetIndex >= 0) {
-            topItem = visibleItem(snapResizeTargetIndex);
-            bottomItem = topItem;
-        }
-        if (!topItem)
-            topItem = snapItemAt(tempPosition + snapOffset + highlightRangeStart);
-        if (!bottomItem)
-            bottomItem = snapItemAt(tempPosition + snapOffset + highlightRangeEnd);
+        FxViewItem *topItem = snapItemAt(tempPosition + snapOffset + highlightRangeStart);
+        FxViewItem *bottomItem = snapItemAt(tempPosition + snapOffset + highlightRangeEnd);
         if (strictHighlightRange && currentItem) {
             // StrictlyEnforceRange always keeps an item in range
             if (!topItem || (topItem->index != currentIndex && fixupMode == Immediate))
@@ -3756,7 +3840,14 @@ void QQuickListView::geometryChange(const QRectF &newGeometry, const QRectF &old
         d->model->drainReusableItemsPool(0);
     }
 
-    if (d->isRightToLeft()) {
+    if (d->orient == QQuickListView::Vertical)
+        d->prepareLayoutAnchor(oldGeometry.height(), newGeometry.height());
+    else
+        d->prepareLayoutAnchor(oldGeometry.width(), newGeometry.width());
+
+    if (d->layoutAnchorPending) {
+        // layout() restores the position from the anchor.
+    } else if (d->isRightToLeft()) {
         // maintain position relative to the right edge
         qreal dx = newGeometry.width() - oldGeometry.width();
         setContentX(contentX() - dx);
@@ -3764,25 +3855,6 @@ void QQuickListView::geometryChange(const QRectF &newGeometry, const QRectF &old
         // maintain position relative to the bottom edge
         qreal dy = newGeometry.height() - oldGeometry.height();
         setContentY(contentY() - dy);
-    }
-
-    // When view-relative delegates resize, the content position becomes
-    // stale and fixup() snaps to the wrong item. Record the current snap
-    // target here; fixup() will use it instead of snapItemAt().
-    // StrictlyEnforceRange is excluded — its fixup() path already forces
-    // currentItem as the snap target.
-    const bool vertical = (d->orient == QQuickListView::Vertical);
-    const qreal oldSize = vertical ? oldGeometry.height() : oldGeometry.width();
-    const qreal newSize = vertical ? newGeometry.height() : newGeometry.width();
-
-    if (d->snapMode == QQuickListView::SnapOneItem
-        && !(d->haveHighlightRange && d->highlightRange == QQuickListView::StrictlyEnforceRange)
-        && !d->visibleItems.isEmpty() && !qFuzzyCompare(oldSize, newSize) && oldSize > 0) {
-        qreal viewPos = d->isContentFlowReversed() ? -d->position() - d->size() : d->position();
-        if (FxViewItem *snapped = d->snapItemAt(viewPos)) {
-            if (snapped->index >= 0)
-                d->snapResizeTargetIndex = snapped->index;
-        }
     }
 
     QQuickItemView::geometryChange(newGeometry, oldGeometry);
