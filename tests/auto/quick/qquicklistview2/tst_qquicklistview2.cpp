@@ -89,6 +89,18 @@ private slots:
 
     void snapOneItemResize_data();
     void snapOneItemResize();
+    void snapOneItemResizeKeepsItem_data();
+    void snapOneItemResizeKeepsItem();
+    void snapResizeKeepsPosition_data();
+    void snapResizeKeepsPosition();
+    void snapResizeDuringHighlightMove_data();
+    void snapResizeDuringHighlightMove();
+    void snapResizeThenChangeCurrentIndex_data();
+    void snapResizeThenChangeCurrentIndex();
+    void snapResizeWithModelChange_data();
+    void snapResizeWithModelChange();
+    void snapResizeThenPositionView_data();
+    void snapResizeThenPositionView();
     void resetModelDuringDelegateCreation();
     void onAddReleasedItem();
 
@@ -1732,6 +1744,738 @@ void tst_QQuickListView2::snapOneItemResize()
                                         .arg(contentBefore)));
         }
     }
+}
+
+// Animations and polish wait for frames, which can be delayed for a while:
+// wait for their end state rather than for the view to stop changing.
+static bool viewSettled(QQuickListView *listview)
+{
+    if (listview->isMoving() || QQuickItemPrivate::get(listview)->polishScheduled
+        || QQuickItemViewPrivate::get(listview)->timeline.isActive()) {
+        return false;
+    }
+    QQuickItem *highlight = listview->highlightItem();
+    QQuickItem *current = listview->currentItem();
+    return !highlight || !current
+            || (highlight->position() == current->position()
+                && highlight->size() == current->size());
+}
+
+static QString snapOneItemCheck(QQuickListView *listview, int index)
+{
+    const bool horizontal = listview->orientation() == QQuickListView::Horizontal;
+    QQuickItem *item = listview->itemAtIndex(index);
+    if (!item)
+        return QStringLiteral("no item at index %1").arg(index);
+
+    const qreal viewSize = horizontal ? listview->width() : listview->height();
+    const qreal itemSize = horizontal ? item->width() : item->height();
+    if (!qFuzzyCompare(viewSize, itemSize))
+        return QStringLiteral("delegate %1 size %2 != view size %3")
+                .arg(index).arg(itemSize).arg(viewSize);
+
+    const qreal itemPos = horizontal ? item->x() : item->y();
+    const qreal contentPos = horizontal ? listview->contentX() : listview->contentY();
+    if (qAbs(itemPos - contentPos) > 0.5) {
+        return QStringLiteral("delegate %1 at %2, but content position is %3 (currentIndex %4)")
+                .arg(index).arg(itemPos).arg(contentPos).arg(listview->currentIndex());
+    }
+
+    if (listview->highlightRangeMode() != QQuickListView::NoHighlightRange
+            && listview->currentIndex() != index) {
+        return QStringLiteral("currentIndex is %1, expected %2")
+                .arg(listview->currentIndex()).arg(index);
+    }
+    return {};
+}
+
+void tst_QQuickListView2::snapOneItemResizeKeepsItem_data()
+{
+    QTest::addColumn<QQuickListView::Orientation>("orientation");
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QQuickItemView::VerticalLayoutDirection>("verticalLayoutDirection");
+    QTest::addColumn<QQuickListView::HighlightRangeMode>("rangeMode");
+    QTest::addColumn<int>("index");
+    QTest::addColumn<QSize>("initialSize");
+    QTest::addColumn<QSize>("resizedSize");
+
+    const struct {
+        const char *name;
+        QQuickListView::Orientation orientation;
+        Qt::LayoutDirection layoutDirection;
+        QQuickItemView::VerticalLayoutDirection verticalLayoutDirection;
+    } layouts[] = {
+        { "ltr", QQuickListView::Horizontal, Qt::LeftToRight, QQuickItemView::TopToBottom },
+        { "rtl", QQuickListView::Horizontal, Qt::RightToLeft, QQuickItemView::TopToBottom },
+        { "ttb", QQuickListView::Vertical, Qt::LeftToRight, QQuickItemView::TopToBottom },
+        { "btt", QQuickListView::Vertical, Qt::LeftToRight, QQuickItemView::BottomToTop },
+    };
+    const struct {
+        const char *name;
+        QQuickListView::HighlightRangeMode mode;
+    } ranges[] = {
+        { "noRange", QQuickListView::NoHighlightRange },
+        { "applyRange", QQuickListView::ApplyRange },
+        { "strictRange", QQuickListView::StrictlyEnforceRange },
+    };
+
+    for (const auto &layout : layouts) {
+        const bool horizontal = layout.orientation == QQuickListView::Horizontal;
+        for (const auto &range : ranges) {
+            QTest::addRow("%s-%s-grow", layout.name, range.name)
+                    << layout.orientation << layout.layoutDirection
+                    << layout.verticalLayoutDirection << range.mode << 2
+                    << (horizontal ? QSize(400, 300) : QSize(300, 300))
+                    << (horizontal ? QSize(800, 300) : QSize(300, 600));
+            QTest::addRow("%s-%s-shrink", layout.name, range.name)
+                    << layout.orientation << layout.layoutDirection
+                    << layout.verticalLayoutDirection << range.mode << 3
+                    << (horizontal ? QSize(800, 300) : QSize(300, 600))
+                    << (horizontal ? QSize(500, 300) : QSize(300, 350));
+        }
+    }
+}
+
+// QTBUG-146973
+void tst_QQuickListView2::snapOneItemResizeKeepsItem()
+{
+    QFETCH(QQuickListView::Orientation, orientation);
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QQuickItemView::VerticalLayoutDirection, verticalLayoutDirection);
+    QFETCH(QQuickListView::HighlightRangeMode, rangeMode);
+    QFETCH(int, index);
+    QFETCH(QSize, initialSize);
+    QFETCH(QSize, resizedSize);
+
+    QScopedPointer<QQuickView> window(createView());
+    window->setResizeMode(QQuickView::SizeRootObjectToView);
+    window->resize(initialSize);
+    QQuickVisualTestUtils::moveMouseAway(window.data());
+    window->setSource(testFileUrl("snapOneItemResizeReversed.qml"));
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+
+    QQuickListView *listview = qobject_cast<QQuickListView *>(window->rootObject());
+    QVERIFY(listview);
+    listview->setOrientation(orientation);
+    listview->setLayoutDirection(layoutDirection);
+    listview->setVerticalLayoutDirection(verticalLayoutDirection);
+    listview->setHighlightRangeMode(rangeMode);
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+
+    const bool horizontal = orientation == QQuickListView::Horizontal;
+    auto resizeTo = [&](const QSize &size) {
+        window->resize(size);
+        QTRY_COMPARE(listview->size().toSize(), size);
+        QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+        QVERIFY(QQuickTest::qWaitForPolish(listview));
+        QTRY_VERIFY_WITH_TIMEOUT(viewSettled(listview), 5000);
+    };
+    auto viewSize = [&]() { return horizontal ? listview->width() : listview->height(); };
+
+    listview->setCurrentIndex(index - 1);
+    QTRY_VERIFY_WITH_TIMEOUT(viewSettled(listview), 5000);
+    listview->incrementCurrentIndex();
+    if (rangeMode == QQuickListView::NoHighlightRange)
+        listview->positionViewAtIndex(index, QQuickListView::Beginning);
+    QTRY_VERIFY_WITH_TIMEOUT(viewSettled(listview), 5000);
+    QCOMPARE(snapOneItemCheck(listview, index), QString());
+    QCOMPARE(viewSize(), horizontal ? initialSize.width() : initialSize.height());
+
+    resizeTo(resizedSize);
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(snapOneItemCheck(listview, index), QString());
+
+    resizeTo(initialSize);
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(snapOneItemCheck(listview, index), QString());
+
+    listview->incrementCurrentIndex();
+    if (rangeMode == QQuickListView::NoHighlightRange)
+        listview->positionViewAtIndex(index + 1, QQuickListView::Beginning);
+    QTRY_VERIFY_WITH_TIMEOUT(viewSettled(listview), 5000);
+    QCOMPARE(snapOneItemCheck(listview, index + 1), QString());
+    resizeTo(resizedSize);
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(snapOneItemCheck(listview, index + 1), QString());
+    resizeTo(initialSize);
+    if (QTest::currentTestFailed())
+        return;
+    QCOMPARE(snapOneItemCheck(listview, index + 1), QString());
+
+    {
+        QQuickItem *item = listview->itemAtIndex(index + 1);
+        QVERIFY(item);
+        const qreal size = viewSize();
+        const qreal expected = (index + 1) * size;
+        const bool reversed = horizontal ? layoutDirection == Qt::RightToLeft
+                                         : verticalLayoutDirection == QQuickItemView::BottomToTop;
+        const qreal actual = horizontal ? item->x() : item->y();
+        QCOMPARE(actual, reversed ? -expected - size : expected);
+    }
+
+    listview->setCurrentIndex(0);
+    if (rangeMode == QQuickListView::NoHighlightRange)
+        listview->positionViewAtBeginning();
+    QTRY_VERIFY_WITH_TIMEOUT(viewSettled(listview), 5000);
+    QCOMPARE(snapOneItemCheck(listview, 0), QString());
+    const bool reversed = horizontal ? layoutDirection == Qt::RightToLeft
+                                     : verticalLayoutDirection == QQuickItemView::BottomToTop;
+    if (horizontal)
+        QTRY_VERIFY(reversed ? listview->isAtXEnd() : listview->isAtXBeginning());
+    else
+        QTRY_VERIFY(reversed ? listview->isAtYEnd() : listview->isAtYBeginning());
+}
+
+enum class ResizeFeature {
+    None, Spacing, InlineHeader, OverlayHeader, PullBackHeader, Footer, AnimatedHighlight,
+    RangeOffset, ViewRelativeSizes, FixedSizes
+};
+
+void tst_QQuickListView2::snapResizeKeepsPosition_data()
+{
+    QTest::addColumn<QQuickListView::SnapMode>("snapMode");
+    QTest::addColumn<QQuickListView::HighlightRangeMode>("rangeMode");
+    QTest::addColumn<QQuickListView::Orientation>("orientation");
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QQuickItemView::VerticalLayoutDirection>("verticalLayoutDirection");
+    QTest::addColumn<ResizeFeature>("feature");
+    QTest::addColumn<int>("index");
+
+    const struct {
+        const char *name;
+        QQuickListView::Orientation orientation;
+        Qt::LayoutDirection layoutDirection;
+        QQuickItemView::VerticalLayoutDirection verticalLayoutDirection;
+    } layouts[] = {
+        { "ltr", QQuickListView::Horizontal, Qt::LeftToRight, QQuickItemView::TopToBottom },
+        { "rtl", QQuickListView::Horizontal, Qt::RightToLeft, QQuickItemView::TopToBottom },
+        { "ttb", QQuickListView::Vertical, Qt::LeftToRight, QQuickItemView::TopToBottom },
+        { "btt", QQuickListView::Vertical, Qt::LeftToRight, QQuickItemView::BottomToTop },
+    };
+    const struct {
+        const char *name;
+        QQuickListView::SnapMode snapMode;
+        QQuickListView::HighlightRangeMode rangeMode;
+    } modes[] = {
+        { "snapOne", QQuickListView::SnapOneItem, QQuickListView::NoHighlightRange },
+        { "snapOne-strict", QQuickListView::SnapOneItem, QQuickListView::StrictlyEnforceRange },
+        { "snapToItem", QQuickListView::SnapToItem, QQuickListView::NoHighlightRange },
+        { "snapToItem-apply", QQuickListView::SnapToItem, QQuickListView::ApplyRange },
+        { "noSnap-strict", QQuickListView::NoSnap, QQuickListView::StrictlyEnforceRange },
+    };
+    const struct {
+        const char *name;
+        ResizeFeature feature;
+        QList<int> indexes;
+    } features[] = {
+        { "plain", ResizeFeature::None, { 0, 5 } },
+        { "spacing", ResizeFeature::Spacing, { 5 } },
+        { "inlineHeader", ResizeFeature::InlineHeader, { 0 } },
+        { "overlayHeader", ResizeFeature::OverlayHeader, { 5 } },
+        { "pullBackHeader", ResizeFeature::PullBackHeader, { 5 } },
+        { "footer", ResizeFeature::Footer, { 29 } },
+        { "animatedHighlight", ResizeFeature::AnimatedHighlight, { 5 } },
+        { "rangeOffset", ResizeFeature::RangeOffset, { 5 } },
+        { "viewRelativeSizes", ResizeFeature::ViewRelativeSizes, { 13 } },
+        { "fixedSizes", ResizeFeature::FixedSizes, { 5 } },
+    };
+
+    for (const auto &layout : layouts) {
+        for (const auto &mode : modes) {
+            for (const auto &feature : features) {
+                for (int index : feature.indexes) {
+                    QTest::addRow("%s-%s-%s-%d", layout.name, mode.name, feature.name, index)
+                            << mode.snapMode << mode.rangeMode << layout.orientation
+                            << layout.layoutDirection << layout.verticalLayoutDirection
+                            << feature.feature << index;
+                }
+            }
+        }
+    }
+}
+
+// QTBUG-146973
+void tst_QQuickListView2::snapResizeKeepsPosition()
+{
+    QFETCH(QQuickListView::SnapMode, snapMode);
+    QFETCH(QQuickListView::HighlightRangeMode, rangeMode);
+    QFETCH(QQuickListView::Orientation, orientation);
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QQuickItemView::VerticalLayoutDirection, verticalLayoutDirection);
+    QFETCH(ResizeFeature, feature);
+    QFETCH(int, index);
+
+    const bool horizontal = orientation == QQuickListView::Horizontal;
+    const bool reversed = horizontal ? layoutDirection == Qt::RightToLeft
+                                     : verticalLayoutDirection == QQuickItemView::BottomToTop;
+    const QSize small = horizontal ? QSize(400, 300) : QSize(300, 400);
+    const QSize big = horizontal ? QSize(640, 300) : QSize(300, 640);
+
+    QScopedPointer<QQuickView> window(createView());
+    window->setResizeMode(QQuickView::SizeRootObjectToView);
+    window->resize(small);
+    QQuickVisualTestUtils::moveMouseAway(window.data());
+    window->setSource(testFileUrl("snapResizeKeepsPosition.qml"));
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+
+    QQuickListView *listview = qobject_cast<QQuickListView *>(window->rootObject());
+    QVERIFY(listview);
+    listview->setOrientation(orientation);
+    listview->setLayoutDirection(layoutDirection);
+    listview->setVerticalLayoutDirection(verticalLayoutDirection);
+    listview->setSnapMode(snapMode);
+    listview->setHighlightRangeMode(rangeMode);
+    switch (feature) {
+    case ResizeFeature::Spacing:
+        listview->setSpacing(10);
+        break;
+    case ResizeFeature::InlineHeader:
+        listview->setProperty("headerMode", int(QQuickListView::InlineHeader));
+        break;
+    case ResizeFeature::OverlayHeader:
+        listview->setProperty("headerMode", int(QQuickListView::OverlayHeader));
+        break;
+    case ResizeFeature::PullBackHeader:
+        listview->setProperty("headerMode", int(QQuickListView::PullBackHeader));
+        break;
+    case ResizeFeature::Footer:
+        listview->setProperty("hasFooter", true);
+        break;
+    case ResizeFeature::AnimatedHighlight:
+        listview->setHighlightMoveDuration(200);
+        break;
+    case ResizeFeature::RangeOffset:
+        listview->setProperty("inset", 100);
+        listview->setProperty("rangeBegin", 50);
+        break;
+    case ResizeFeature::ViewRelativeSizes:
+        listview->setProperty("sizeMode", 1);
+        break;
+    case ResizeFeature::FixedSizes:
+        listview->setProperty("sizeMode", 2);
+        break;
+    case ResizeFeature::None:
+        break;
+    }
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+
+    auto settle = [&]() {
+        // The window may get unexposed after a resize.
+        QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+        QTRY_VERIFY_WITH_TIMEOUT(viewSettled(listview), 5000);
+    };
+    auto offset = [&](int anchorIndex) -> std::optional<qreal> {
+        QQuickItem *item = listview->itemAtIndex(anchorIndex);
+        if (!item)
+            return std::nullopt;
+        const qreal content = horizontal ? listview->contentX() : listview->contentY();
+        const qreal viewSize = horizontal ? listview->width() : listview->height();
+        const qreal itemPos = horizontal ? item->x() : item->y();
+        const qreal itemSize = horizontal ? item->width() : item->height();
+        return reversed ? (-content - viewSize) - (-itemPos - itemSize) : content - itemPos;
+    };
+
+    listview->setCurrentIndex(index);
+    if (rangeMode == QQuickListView::NoHighlightRange)
+        listview->positionViewAtIndex(index, QQuickListView::Beginning);
+    settle();
+    if (QTest::currentTestFailed())
+        return;
+    // Navigation may leave the view where a fixup would not.
+    if (rangeMode != QQuickListView::StrictlyEnforceRange) {
+        if (horizontal)
+            listview->setContentX(listview->contentX());
+        else
+            listview->setContentY(listview->contentY());
+        listview->returnToBounds();
+        settle();
+        if (QTest::currentTestFailed())
+            return;
+    }
+    QCOMPARE(listview->currentIndex(), index);
+    // StrictlyEnforceRange keeps the current item in place, otherwise the item
+    // at the snap point stays there: below a header covering the content, and
+    // at preferredHighlightBegin.
+    int anchorIndex = index;
+    if (rangeMode != QQuickListView::StrictlyEnforceRange) {
+        qreal snapOffset = listview->preferredHighlightBegin();
+        QQuickItem *header = listview->headerItem();
+        if (header && listview->headerPositioning() != QQuickListView::InlineHeader) {
+            const qreal content = horizontal ? listview->contentX() : listview->contentY();
+            const qreal viewSize = horizontal ? listview->width() : listview->height();
+            const qreal viewStart = reversed ? -content - viewSize : content;
+            const qreal headerPos = horizontal ? header->x() : header->y();
+            const qreal headerSize = horizontal ? header->width() : header->height();
+            const qreal headerEnd = reversed ? -headerPos : headerPos + headerSize;
+            snapOffset += qMax(qreal(0), headerEnd - viewStart);
+        }
+        for (int i = 0; i < listview->count(); ++i) {
+            const auto itemOffset = offset(i);
+            if (itemOffset && *itemOffset >= -snapOffset - 0.5)
+                anchorIndex = i;
+        }
+    }
+    const auto expected = offset(anchorIndex);
+    QVERIFY2(expected,
+             qPrintable(QStringLiteral("item %1 not created; content %2, %3, current %4")
+                                .arg(anchorIndex).arg(listview->contentX())
+                                .arg(listview->contentY()).arg(listview->currentIndex())));
+
+    for (const QSize &size : { big, small }) {
+        window->resize(size);
+        QTRY_COMPARE(listview->size().toSize(), size);
+        QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+        QVERIFY(QQuickTest::qWaitForPolish(listview));
+        // The highlight must not animate to the moved current item, the view would follow it.
+        QQuickItem *highlight = listview->highlightItem();
+        QQuickItem *current = listview->currentItem();
+        QVERIFY(highlight && current);
+        QCOMPARE(horizontal ? highlight->x() : highlight->y(),
+                 horizontal ? current->x() : current->y());
+        settle();
+        if (QTest::currentTestFailed())
+            return;
+        const auto actual = offset(anchorIndex);
+        QVERIFY2(actual, qPrintable(QStringLiteral("item %1 not created after resize to %2x%3")
+                                            .arg(anchorIndex).arg(size.width())
+                                            .arg(size.height())));
+        // Positions may be rounded to whole pixels.
+        QVERIFY2(qAbs(*actual - *expected) <= 1,
+                 qPrintable(QStringLiteral("offset %1, expected %2 after resize to %3x%4")
+                                    .arg(*actual).arg(*expected)
+                                    .arg(size.width()).arg(size.height())));
+        QCOMPARE(listview->currentIndex(), index);
+    }
+
+    // Items must stay contiguous, and going back must not reveal a gap or an overlap.
+    const qreal spacing = listview->spacing();
+    auto start = [&](QQuickItem *item) {
+        const qreal pos = horizontal ? item->x() : item->y();
+        return reversed ? -pos - (horizontal ? item->width() : item->height()) : pos;
+    };
+    auto checkContiguous = [&]() {
+        QQuickItem *prev = nullptr;
+        for (int i = 0; i < listview->count(); ++i) {
+            QQuickItem *item = listview->itemAtIndex(i);
+            if (item && prev) {
+                const qreal prevEnd = start(prev) + (horizontal ? prev->width() : prev->height());
+                QVERIFY2(qAbs(start(item) - prevEnd - spacing) < 0.5,
+                         qPrintable(QStringLiteral("item %1 at %2, previous ends at %3")
+                                            .arg(i).arg(start(item)).arg(prevEnd)));
+            }
+            prev = item;
+        }
+    };
+    checkContiguous();
+    if (QTest::currentTestFailed())
+        return;
+    // With StrictlyEnforceRange, the first item may stay anywhere in the range.
+    if ((feature == ResizeFeature::ViewRelativeSizes || feature == ResizeFeature::FixedSizes)
+        && rangeMode != QQuickListView::StrictlyEnforceRange) {
+        listview->setCurrentIndex(0);
+        listview->positionViewAtBeginning();
+        settle();
+        if (QTest::currentTestFailed())
+            return;
+        checkContiguous();
+        if (QTest::currentTestFailed())
+            return;
+        QQuickItem *first = listview->itemAtIndex(0);
+        QVERIFY(first);
+        const qreal content = horizontal ? listview->contentX() : listview->contentY();
+        const qreal viewSize = horizontal ? listview->width() : listview->height();
+        QCOMPARE(start(first), reversed ? -content - viewSize : content);
+        if (horizontal)
+            QVERIFY(reversed ? listview->isAtXEnd() : listview->isAtXBeginning());
+        else
+            QVERIFY(reversed ? listview->isAtYEnd() : listview->isAtYBeginning());
+    }
+}
+
+void tst_QQuickListView2::snapResizeDuringHighlightMove_data()
+{
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QQuickListView::HighlightRangeMode>("rangeMode");
+    QTest::addColumn<qreal>("progress");
+    QTest::addColumn<int>("newWidth");
+
+    for (auto range : { QQuickListView::StrictlyEnforceRange, QQuickListView::ApplyRange }) {
+        const char *rangeName = range == QQuickListView::ApplyRange ? "apply" : "strict";
+        for (auto dir : { Qt::LeftToRight, Qt::RightToLeft }) {
+            const char *name = dir == Qt::LeftToRight ? "ltr" : "rtl";
+            for (qreal progress : { 0.5, 0.7 }) {
+                for (int width : { 300, 500 }) {
+                    QTest::addRow("%s-%s-%d%%-%s", rangeName, name, int(progress * 100),
+                                  width < 400 ? "shrink" : "grow")
+                            << dir << range << progress << width;
+                }
+            }
+        }
+    }
+}
+
+// QTBUG-146973: a resize while the highlight still moves to the new current
+// item must not stop the view halfway.
+void tst_QQuickListView2::snapResizeDuringHighlightMove()
+{
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QQuickListView::HighlightRangeMode, rangeMode);
+    QFETCH(qreal, progress);
+    QFETCH(int, newWidth);
+
+    QScopedPointer<QQuickView> window(createView());
+    window->setResizeMode(QQuickView::SizeRootObjectToView);
+    window->resize(400, 300);
+    QQuickVisualTestUtils::moveMouseAway(window.data());
+    window->setSource(testFileUrl("snapResizeDuringHighlightMove.qml"));
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+
+    QQuickListView *listview = qobject_cast<QQuickListView *>(window->rootObject());
+    QVERIFY(listview);
+    listview->setLayoutDirection(layoutDirection);
+    listview->setHighlightRangeMode(rangeMode);
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+    QQuickItem *highlight = listview->highlightItem();
+    QVERIFY(highlight);
+
+    const int index = 5;
+    const bool rtl = layoutDirection == Qt::RightToLeft;
+    const qreal start = highlight->x();
+    const qreal target = rtl ? -(index + 1) * 400 : index * 400;
+    listview->setCurrentIndex(index);
+    QTRY_VERIFY(qAbs(highlight->x() - start) >= qAbs(target - start) * progress);
+    QVERIFY(qAbs(highlight->x() - target) > 1);
+
+    // Resize the view itself: a window resize may take longer than the rest of the move.
+    listview->setWidth(newWidth);
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+    // The resize must not stop the highlight on its way.
+    QVERIFY(qAbs(highlight->x() - listview->currentItem()->x()) > 1);
+
+    QQuickItem *item = nullptr;
+    QTRY_VERIFY((item = listview->itemAtIndex(index)));
+    QTRY_COMPARE(listview->contentX(), item->x());
+    QCOMPARE(listview->currentIndex(), index);
+    QTRY_COMPARE(highlight->x(), item->x());
+}
+
+void tst_QQuickListView2::snapResizeThenChangeCurrentIndex_data()
+{
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QQuickListView::HighlightRangeMode>("rangeMode");
+    QTest::addColumn<int>("duration");
+    QTest::addColumn<bool>("fromWidthChanged");
+
+    for (bool fromWidthChanged : { false, true }) {
+        const char *when = fromWidthChanged ? "-inHandler" : "";
+        for (int duration : { 600, 0 }) {
+            const char *speed = duration ? "animated" : "instant";
+            QTest::addRow("strict-ltr-%s%s", speed, when)
+                    << Qt::LeftToRight << QQuickListView::StrictlyEnforceRange << duration
+                    << fromWidthChanged;
+            QTest::addRow("strict-rtl-%s%s", speed, when)
+                    << Qt::RightToLeft << QQuickListView::StrictlyEnforceRange << duration
+                    << fromWidthChanged;
+            QTest::addRow("apply-ltr-%s%s", speed, when)
+                    << Qt::LeftToRight << QQuickListView::ApplyRange << duration
+                    << fromWidthChanged;
+            QTest::addRow("apply-rtl-%s%s", speed, when)
+                    << Qt::RightToLeft << QQuickListView::ApplyRange << duration
+                    << fromWidthChanged;
+        }
+    }
+}
+
+// The current index changes after a resize, before the next layout().
+void tst_QQuickListView2::snapResizeThenChangeCurrentIndex()
+{
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QQuickListView::HighlightRangeMode, rangeMode);
+    QFETCH(int, duration);
+    QFETCH(bool, fromWidthChanged);
+
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("snapResizeThenChangeCurrentIndex.qml")));
+    auto *listview = window.rootObject()->findChild<QQuickListView *>("list");
+    QVERIFY(listview);
+    listview->setLayoutDirection(layoutDirection);
+    listview->setHighlightRangeMode(rangeMode);
+    listview->setHighlightMoveDuration(duration);
+    listview->setCurrentIndex(3);
+    QQuickItem *highlight = listview->highlightItem();
+    QVERIFY(highlight);
+    QTRY_VERIFY(listview->currentItem() && highlight->x() == listview->currentItem()->x());
+    QTRY_COMPARE(listview->contentX(), listview->currentItem()->x());
+    // The view must still follow the highlight after it was positioned directly.
+    listview->setContentX(listview->contentX());
+
+    // Change the current item before the view gets laid out for the new size,
+    // either right after the resize or from a handler during it.
+    QMetaObject::Connection connection;
+    if (fromWidthChanged) {
+        connection = QObject::connect(listview, &QQuickItem::widthChanged, listview,
+                                      [listview] { listview->setCurrentIndex(7); });
+    }
+    listview->setWidth(300);
+    QObject::disconnect(connection);
+    if (!fromWidthChanged)
+        listview->setCurrentIndex(7);
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+    // The highlight moves on from where the resize left it.
+    if (duration > 0)
+        QVERIFY(highlight->x() != listview->currentItem()->x());
+
+    QTRY_VERIFY(highlight->x() == listview->currentItem()->x());
+    QQuickItem *item = listview->itemAtIndex(7);
+    QVERIFY(item);
+    QCOMPARE(item->width(), 300.);
+    QTRY_COMPARE(listview->contentX(), item->x());
+    QCOMPARE(listview->currentIndex(), 7);
+}
+
+void tst_QQuickListView2::snapResizeWithModelChange_data()
+{
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QString>("change");
+    QTest::addColumn<bool>("changeFirst");
+    QTest::addColumn<QString>("expected");
+
+    const struct
+    {
+        const char *name;
+        const char *expected;
+    } changes[] = {
+        { "insertBefore", "item13" },
+        { "removeBefore", "item13" },
+        // The next item takes the place of the shown one.
+        { "removeShown", "item14" },
+        { "moveShown", "item14" },
+    };
+    for (auto dir : { Qt::LeftToRight, Qt::RightToLeft }) {
+        for (const auto &change : changes) {
+            for (bool changeFirst : { false, true }) {
+                QTest::addRow("%s-%s-%s", dir == Qt::LeftToRight ? "ltr" : "rtl", change.name,
+                              changeFirst ? "changeFirst" : "resizeFirst")
+                        << dir << QString::fromLatin1(change.name) << changeFirst
+                        << QString::fromLatin1(change.expected);
+            }
+        }
+    }
+}
+
+// The model changes after a resize, or before it, but before the next layout().
+void tst_QQuickListView2::snapResizeWithModelChange()
+{
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QString, change);
+    QFETCH(bool, changeFirst);
+    QFETCH(QString, expected);
+
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("snapResizeWithModelChange.qml")));
+    auto *listview = qobject_cast<QQuickListView *>(window.rootObject());
+    QVERIFY(listview);
+    listview->setLayoutDirection(layoutDirection);
+    listview->positionViewAtIndex(13, QQuickListView::Beginning);
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+
+    auto changeModel = [&] {
+        QVERIFY(QMetaObject::invokeMethod(listview, "changeModel", Q_ARG(QString, change)));
+    };
+    if (changeFirst)
+        changeModel();
+    listview->setWidth(300);
+    if (!changeFirst)
+        changeModel();
+    if (QTest::currentTestFailed())
+        return;
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+
+    QQuickItem *shown = listview->itemAt(listview->contentX() + 1, 1);
+    QVERIFY(shown);
+    QCOMPARE(shown->objectName(), expected);
+    QTRY_COMPARE(listview->contentX(), shown->x());
+}
+
+void tst_QQuickListView2::snapResizeThenPositionView_data()
+{
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QString>("action");
+    QTest::addColumn<bool>("fromWidthChanged");
+    QTest::addColumn<QString>("expected");
+
+    const struct
+    {
+        const char *name;
+        const char *expected;
+    } actions[] = {
+        { "positionViewAtIndex", "item7" },
+        { "positionViewAtEnd", "item29" },
+        { "setContentX", "item7" },
+        // The later request wins.
+        { "positionViewAtIndexThenSetContentX", "item7" },
+    };
+    for (auto dir : { Qt::LeftToRight, Qt::RightToLeft }) {
+        for (const auto &action : actions) {
+            for (bool fromWidthChanged : { false, true }) {
+                QTest::addRow("%s-%s%s", dir == Qt::LeftToRight ? "ltr" : "rtl", action.name,
+                              fromWidthChanged ? "-inHandler" : "")
+                        << dir << QString::fromLatin1(action.name) << fromWidthChanged
+                        << QString::fromLatin1(action.expected);
+            }
+        }
+    }
+}
+
+// Positioning the view explicitly after a resize, but before the next layout(),
+// wins over the position kept for the resize.
+void tst_QQuickListView2::snapResizeThenPositionView()
+{
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QString, action);
+    QFETCH(bool, fromWidthChanged);
+    QFETCH(QString, expected);
+
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("snapResizeWithModelChange.qml")));
+    auto *listview = qobject_cast<QQuickListView *>(window.rootObject());
+    QVERIFY(listview);
+    listview->setLayoutDirection(layoutDirection);
+    listview->positionViewAtIndex(5, QQuickListView::Beginning);
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+
+    const qreal newWidth = 300;
+    auto position = [&] {
+        if (action == "positionViewAtIndex") {
+            listview->positionViewAtIndex(7, QQuickListView::Beginning);
+        } else if (action == "positionViewAtEnd") {
+            listview->positionViewAtEnd();
+        } else {
+            if (action == "positionViewAtIndexThenSetContentX")
+                listview->positionViewAtIndex(3, QQuickListView::Beginning);
+            const qreal x = 7 * newWidth;
+            listview->setContentX(layoutDirection == Qt::RightToLeft ? -x - newWidth : x);
+        }
+    };
+    QMetaObject::Connection connection;
+    if (fromWidthChanged)
+        connection = QObject::connect(listview, &QQuickItem::widthChanged, listview, position);
+    listview->setWidth(newWidth);
+    QObject::disconnect(connection);
+    if (!fromWidthChanged)
+        position();
+    QVERIFY(QQuickTest::qWaitForPolish(listview));
+
+    QQuickItem *shown = listview->itemAt(listview->contentX() + 1, 1);
+    QVERIFY(shown);
+    QCOMPARE(shown->objectName(), expected);
+    QTRY_COMPARE(listview->contentX(), shown->x());
 }
 
 void tst_QQuickListView2::resetModelDuringDelegateCreation()

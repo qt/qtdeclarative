@@ -200,6 +200,12 @@ private slots:
 #if QT_CONFIG(accessibility)
     void removeAccessibleChildrenEvenIfReusingItems();
 #endif
+    void snapResizeKeepsPosition_data();
+    void snapResizeKeepsPosition();
+    void snapResizeThenChangeCurrentIndex_data();
+    void snapResizeThenChangeCurrentIndex();
+    void snapResizeCrossAxis_data();
+    void snapResizeCrossAxis();
 
 private:
     QList<int> toIntList(const QVariantList &list);
@@ -6915,6 +6921,304 @@ void tst_QQuickGridView::removeAccessibleChildrenEvenIfReusingItems()
     QTRY_COMPARE(gridView->child(3)->text(QAccessible::Text::Name), "item24");
 }
 #endif
+
+// Animations and polish wait for frames, which can be delayed for a while:
+// wait for their end state rather than for the view to stop changing.
+static bool viewSettled(QQuickGridView *gridview)
+{
+    if (gridview->isMoving() || QQuickItemPrivate::get(gridview)->polishScheduled
+        || QQuickItemViewPrivate::get(gridview)->timeline.isActive()) {
+        return false;
+    }
+    QQuickItem *highlight = gridview->highlightItem();
+    QQuickItem *current = gridview->currentItem();
+    return !highlight || !current || highlight->position() == current->position();
+}
+
+void tst_QQuickGridView::snapResizeKeepsPosition_data()
+{
+    QTest::addColumn<QQuickGridView::Flow>("flow");
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QQuickItemView::VerticalLayoutDirection>("verticalLayoutDirection");
+    QTest::addColumn<QQuickGridView::SnapMode>("snapMode");
+    QTest::addColumn<QQuickGridView::HighlightRangeMode>("rangeMode");
+    QTest::addColumn<bool>("header");
+    QTest::addColumn<int>("highlightMoveDuration");
+
+    using G = QQuickGridView;
+    using V = QQuickItemView;
+    const struct {
+        const char *name;
+        QQuickGridView::Flow flow;
+        Qt::LayoutDirection layoutDirection;
+        QQuickItemView::VerticalLayoutDirection verticalLayoutDirection;
+    } layouts[] = {
+        { "ttb", G::FlowLeftToRight, Qt::LeftToRight, V::TopToBottom },
+        { "btt", G::FlowLeftToRight, Qt::LeftToRight, V::BottomToTop },
+        { "ttb-rtl", G::FlowLeftToRight, Qt::RightToLeft, V::TopToBottom },
+        { "btt-rtl", G::FlowLeftToRight, Qt::RightToLeft, V::BottomToTop },
+        { "ltr", G::FlowTopToBottom, Qt::LeftToRight, V::TopToBottom },
+        { "rtl", G::FlowTopToBottom, Qt::RightToLeft, V::TopToBottom },
+        { "ltr-btt", G::FlowTopToBottom, Qt::LeftToRight, V::BottomToTop },
+        { "rtl-btt", G::FlowTopToBottom, Qt::RightToLeft, V::BottomToTop },
+    };
+    const struct {
+        const char *name;
+        QQuickGridView::SnapMode snapMode;
+        QQuickGridView::HighlightRangeMode rangeMode;
+    } modes[] = {
+        { "snapToRow", QQuickGridView::SnapToRow, QQuickGridView::NoHighlightRange },
+        { "snapOneRow", QQuickGridView::SnapOneRow, QQuickGridView::NoHighlightRange },
+        { "snapOneRow-apply", QQuickGridView::SnapOneRow, QQuickGridView::ApplyRange },
+        { "snapOneRow-strict", QQuickGridView::SnapOneRow, QQuickGridView::StrictlyEnforceRange },
+        { "noSnap-strict", QQuickGridView::NoSnap, QQuickGridView::StrictlyEnforceRange },
+    };
+    for (const auto &layout : layouts) {
+        for (const auto &mode : modes) {
+            const auto add = [&](const char *feature, bool header, int duration) {
+                QTest::addRow("%s-%s-%s", layout.name, mode.name, feature)
+                        << layout.flow << layout.layoutDirection << layout.verticalLayoutDirection
+                        << mode.snapMode << mode.rangeMode << header << duration;
+            };
+            add("plain", false, 0);
+            add("header", true, 0);
+            add("animatedHighlight", false, 200);
+        }
+    }
+}
+
+// QTBUG-146973
+void tst_QQuickGridView::snapResizeKeepsPosition()
+{
+    QFETCH(QQuickGridView::Flow, flow);
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QQuickItemView::VerticalLayoutDirection, verticalLayoutDirection);
+    QFETCH(QQuickGridView::SnapMode, snapMode);
+    QFETCH(QQuickGridView::HighlightRangeMode, rangeMode);
+    QFETCH(bool, header);
+    QFETCH(int, highlightMoveDuration);
+
+    const bool horizontal = flow == QQuickGridView::FlowTopToBottom;
+    const bool reversed = horizontal ? layoutDirection == Qt::RightToLeft
+                                     : verticalLayoutDirection == QQuickItemView::BottomToTop;
+    const QSize small = horizontal ? QSize(400, 300) : QSize(300, 400);
+    const QSize big = horizontal ? QSize(640, 300) : QSize(300, 640);
+    const int index = 6;
+
+    QScopedPointer<QQuickView> window(createView());
+    window->setResizeMode(QQuickView::SizeRootObjectToView);
+    window->resize(small);
+    QQuickVisualTestUtils::moveMouseAway(window.data());
+    window->setSource(testFileUrl("snapResizeKeepsPosition.qml"));
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+
+    QQuickGridView *gridview = qobject_cast<QQuickGridView *>(window->rootObject());
+    QVERIFY(gridview);
+    gridview->setFlow(flow);
+    gridview->setLayoutDirection(layoutDirection);
+    gridview->setVerticalLayoutDirection(verticalLayoutDirection);
+    gridview->setSnapMode(snapMode);
+    gridview->setHighlightRangeMode(rangeMode);
+    gridview->setHighlightMoveDuration(highlightMoveDuration);
+    gridview->setProperty("hasHeader", header);
+    QVERIFY(QQuickTest::qWaitForPolish(gridview));
+
+    auto settle = [&]() {
+        // The window may get unexposed after a resize.
+        QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+        QTRY_VERIFY_WITH_TIMEOUT(viewSettled(gridview), 5000);
+    };
+    auto offset = [&]() -> std::optional<qreal> {
+        QQuickItem *item = gridview->itemAtIndex(index);
+        if (!item)
+            return std::nullopt;
+        const qreal content = horizontal ? gridview->contentX() : gridview->contentY();
+        const qreal viewSize = horizontal ? gridview->width() : gridview->height();
+        const qreal itemPos = horizontal ? item->x() : item->y();
+        const qreal itemSize = horizontal ? item->width() : item->height();
+        return reversed ? (-content - viewSize) - (-itemPos - itemSize) : content - itemPos;
+    };
+
+    gridview->setCurrentIndex(index);
+    if (rangeMode == QQuickGridView::NoHighlightRange)
+        gridview->positionViewAtIndex(index, QQuickGridView::Beginning);
+    settle();
+    if (QTest::currentTestFailed())
+        return;
+    if (horizontal)
+        gridview->setContentX(gridview->contentX());
+    else
+        gridview->setContentY(gridview->contentY());
+    gridview->returnToBounds();
+    settle();
+    if (QTest::currentTestFailed())
+        return;
+    const auto expected = offset();
+    QVERIFY2(expected, qPrintable(QStringLiteral("item %1 not created").arg(index)));
+
+    for (const QSize &size : { big, small }) {
+        window->resize(size);
+        QTRY_COMPARE(gridview->size().toSize(), size);
+        QVERIFY(QTest::qWaitForWindowExposed(window.data()));
+        QVERIFY(QQuickTest::qWaitForPolish(gridview));
+        // The highlight must not animate to the moved current item, the view would follow it.
+        QQuickItem *highlight = gridview->highlightItem();
+        QQuickItem *current = gridview->currentItem();
+        QVERIFY(highlight && current);
+        QCOMPARE(highlight->position(), current->position());
+        settle();
+        if (QTest::currentTestFailed())
+            return;
+        const auto actual = offset();
+        QVERIFY2(actual, qPrintable(QStringLiteral("item %1 not created after resize to %2x%3")
+                                            .arg(index).arg(size.width()).arg(size.height())));
+        QVERIFY2(qAbs(*actual - *expected) < 0.5,
+                 qPrintable(QStringLiteral("offset %1, expected %2 after resize to %3x%4")
+                                    .arg(*actual).arg(*expected)
+                                    .arg(size.width()).arg(size.height())));
+        QCOMPARE(gridview->currentIndex(), index);
+    }
+}
+
+void tst_QQuickGridView::snapResizeThenChangeCurrentIndex_data()
+{
+    QTest::addColumn<Qt::LayoutDirection>("layoutDirection");
+    QTest::addColumn<QQuickGridView::HighlightRangeMode>("rangeMode");
+    QTest::addColumn<int>("duration");
+    QTest::addColumn<bool>("fromWidthChanged");
+
+    for (bool fromWidthChanged : { false, true }) {
+        const char *when = fromWidthChanged ? "-inHandler" : "";
+        for (int duration : { 600, 0 }) {
+            const char *speed = duration ? "animated" : "instant";
+            QTest::addRow("strict-ltr-%s%s", speed, when)
+                    << Qt::LeftToRight << QQuickGridView::StrictlyEnforceRange << duration
+                    << fromWidthChanged;
+            QTest::addRow("strict-rtl-%s%s", speed, when)
+                    << Qt::RightToLeft << QQuickGridView::StrictlyEnforceRange << duration
+                    << fromWidthChanged;
+            QTest::addRow("apply-ltr-%s%s", speed, when)
+                    << Qt::LeftToRight << QQuickGridView::ApplyRange << duration
+                    << fromWidthChanged;
+            QTest::addRow("apply-rtl-%s%s", speed, when)
+                    << Qt::RightToLeft << QQuickGridView::ApplyRange << duration
+                    << fromWidthChanged;
+        }
+    }
+}
+
+// The current index changes after a resize, before the next layout().
+void tst_QQuickGridView::snapResizeThenChangeCurrentIndex()
+{
+    QFETCH(Qt::LayoutDirection, layoutDirection);
+    QFETCH(QQuickGridView::HighlightRangeMode, rangeMode);
+    QFETCH(int, duration);
+    QFETCH(bool, fromWidthChanged);
+
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("snapResizeThenChangeCurrentIndex.qml")));
+    auto *gridview = window.rootObject()->findChild<QQuickGridView *>("grid");
+    QVERIFY(gridview);
+    gridview->setLayoutDirection(layoutDirection);
+    gridview->setHighlightRangeMode(rangeMode);
+    gridview->setHighlightMoveDuration(duration);
+    gridview->setCurrentIndex(3);
+    QQuickItem *highlight = gridview->highlightItem();
+    QVERIFY(highlight);
+    QTRY_VERIFY(gridview->currentItem() && highlight->x() == gridview->currentItem()->x());
+    QTRY_COMPARE(gridview->contentX(), gridview->currentItem()->x());
+    // The view must still follow the highlight after it was positioned directly.
+    gridview->setContentX(gridview->contentX());
+
+    // Change the current item before the view gets laid out for the new size,
+    // either right after the resize or from a handler during it.
+    QMetaObject::Connection connection;
+    if (fromWidthChanged) {
+        connection = QObject::connect(gridview, &QQuickItem::widthChanged, gridview,
+                                      [gridview] { gridview->setCurrentIndex(7); });
+    }
+    gridview->setWidth(300);
+    QObject::disconnect(connection);
+    if (!fromWidthChanged)
+        gridview->setCurrentIndex(7);
+    QVERIFY(QQuickTest::qWaitForPolish(gridview));
+    // The highlight moves on from where the resize left it.
+    if (duration > 0)
+        QVERIFY(highlight->x() != gridview->currentItem()->x());
+
+    QTRY_VERIFY(highlight->x() == gridview->currentItem()->x());
+    QQuickItem *item = gridview->itemAtIndex(7);
+    QVERIFY(item);
+    QCOMPARE(item->width(), 300.);
+    QTRY_COMPARE(gridview->contentX(), item->x());
+    QCOMPARE(gridview->currentIndex(), 7);
+}
+
+void tst_QQuickGridView::snapResizeCrossAxis_data()
+{
+    QTest::addColumn<QQuickGridView::Flow>("flow");
+    QTest::addColumn<bool>("changeCellSize");
+
+    for (bool changeCellSize : { false, true }) {
+        const char *change = changeCellSize ? "cellSize" : "bothDimensions";
+        QTest::addRow("ttb-rtl-%s", change) << QQuickGridView::FlowLeftToRight << changeCellSize;
+        QTest::addRow("ltr-btt-%s", change) << QQuickGridView::FlowTopToBottom << changeCellSize;
+    }
+}
+
+// The position across the flow depends on the size in right-to-left and
+// bottom-to-top layouts, and must follow it also while the anchor is pending.
+void tst_QQuickGridView::snapResizeCrossAxis()
+{
+    QFETCH(QQuickGridView::Flow, flow);
+    QFETCH(bool, changeCellSize);
+
+    const bool flowDown = flow == QQuickGridView::FlowLeftToRight;
+    auto setUp = [&](QQuickView &window) -> QQuickGridView * {
+        if (!QQuickTest::showView(window, testFileUrl("snapResizeCrossAxis.qml")))
+            return nullptr;
+        auto *gridview = qobject_cast<QQuickGridView *>(window.rootObject());
+        if (!gridview)
+            return nullptr;
+        gridview->setFlow(flow);
+        if (flowDown)
+            gridview->setLayoutDirection(Qt::RightToLeft);
+        else
+            gridview->setVerticalLayoutDirection(QQuickItemView::BottomToTop);
+        return QQuickTest::qWaitForPolish(gridview) ? gridview : nullptr;
+    };
+
+    QQuickView window;
+    QQuickGridView *gridview = setUp(window);
+    QVERIFY(gridview);
+    // Grow along both axes at once, or along the flow and change the cell size across it.
+    const QSizeF size = changeCellSize ? (flowDown ? QSizeF(430, 500) : QSizeF(500, 400))
+                                       : (flowDown ? QSizeF(470, 500) : QSizeF(500, 470));
+    gridview->setSize(size);
+    if (changeCellSize) {
+        if (flowDown)
+            gridview->setCellWidth(90);
+        else
+            gridview->setCellHeight(90);
+    }
+    QVERIFY(QQuickTest::qWaitForPolish(gridview));
+
+    QQuickView freshWindow;
+    QQuickGridView *fresh = setUp(freshWindow);
+    QVERIFY(fresh);
+    if (changeCellSize) {
+        fresh->setCellWidth(gridview->cellWidth());
+        fresh->setCellHeight(gridview->cellHeight());
+    }
+    fresh->setSize(size);
+    fresh->positionViewAtBeginning();
+    QVERIFY(QQuickTest::qWaitForPolish(fresh));
+    if (flowDown)
+        QTRY_COMPARE(gridview->contentX(), fresh->contentX());
+    else
+        QTRY_COMPARE(gridview->contentY(), fresh->contentY());
+}
 
 QTEST_MAIN(tst_QQuickGridView)
 
