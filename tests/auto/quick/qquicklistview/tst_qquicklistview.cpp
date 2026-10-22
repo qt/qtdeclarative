@@ -5273,9 +5273,19 @@ void tst_QQuickListView::rightToLeft()
 
     QCOMPARE(listview->contentX(), -640.);
 
+    // Don't race with the highlight animation, the view follows it.
+    QQuickItem *highlight = listview->highlightItem();
+    QVERIFY(highlight);
+    QTRY_VERIFY_WITH_TIMEOUT(highlight->position() == listview->currentItem()->position()
+                                     && highlight->size() == listview->currentItem()->size()
+                                     && !QQuickItemPrivate::get(listview)->polishScheduled,
+                             5000);
+    const qreal lastContentX = listview->contentX();
+
     // Ensure resizing maintains position relative to right edge
     qobject_cast<QQuickItem*>(window->rootObject())->setWidth(600);
-    QTRY_COMPARE(listview->contentX(), -600.);
+    QTRY_COMPARE(listview->contentX(), lastContentX + 40);
+    QCOMPARE(listview->currentIndex(), 2);
 }
 
 void tst_QQuickListView::test_mirroring()

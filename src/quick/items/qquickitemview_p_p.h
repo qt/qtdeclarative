@@ -229,6 +229,17 @@ public:
         q->polish();
     }
 
+    bool deferFixupToLayout() const;
+
+    void prepareLayoutAnchor(qreal oldSize, qreal newSize);
+    void updateLayoutAnchor(const QQmlChangeSet &changes);
+    void restoreLayoutAnchor();
+    void dropLayoutAnchorPosition()
+    {
+        layoutAnchor.index = -1;
+        layoutAnchor.positionIndex = -2;
+    }
+
     void releaseVisibleItems(QQmlInstanceModel::ReusableFlag reusableFlag) {
         // make a copy and clear the visibleItems first to avoid destroyed
         // items being accessed during the loop (QTBUG-61294)
@@ -250,6 +261,21 @@ public:
     int displayMarginEnd;
     Qt::LayoutDirection layoutDirection;
     QQuickItemView::VerticalLayoutDirection verticalLayoutDirection;
+
+    struct LayoutAnchor {
+        int index = -1;
+        qreal offset = 0;
+        qreal originPosition = 0;
+        qreal size = 0;
+        MovementReason moveReason = Other;
+        int highlightIndex = -1;
+        int currentIndex = -1;
+        // positionViewAtIndex() called while the anchor was pending; -1 is a valid index.
+        int positionIndex = -2;
+        int positionMode = 0;
+    } layoutAnchor;
+    bool layoutAnchorPending = false;
+    bool trackAfterLayout = false;
 
     QList<FxViewItem *> visibleItems;
     qreal firstVisibleItemPosition = 0;
@@ -349,6 +375,15 @@ protected:
 
     virtual void setPosition(qreal pos) = 0;
     virtual void fixupPosition() = 0;
+
+    virtual bool keepsLayoutAnchor() const { return false; }
+    virtual qreal layoutAnchorPoint(qreal viewPos) const { return viewPos + highlightRangeStart; }
+    virtual qreal estimatedOriginPosition() const { return originPosition(); }
+    virtual void positionFirstItemFromOrigin(qreal origin) { Q_UNUSED(origin); }
+    virtual void layoutAnchorCaptured(qreal viewPos) { Q_UNUSED(viewPos); }
+    virtual void layoutAnchorRestored(qreal viewPos) { Q_UNUSED(viewPos); }
+    virtual bool followingHighlight() const { return false; }
+    virtual void snapHighlightTo(FxViewItem *item) { Q_UNUSED(item); }
 
     virtual bool addVisibleItems(qreal fillFrom, qreal fillTo, qreal bufferFrom, qreal bufferTo, bool doBuffer) = 0;
     virtual bool removeNonVisibleItems(qreal bufferFrom, qreal bufferTo) = 0;
