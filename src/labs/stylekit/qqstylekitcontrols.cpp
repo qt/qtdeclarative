@@ -550,6 +550,16 @@ QT_BEGIN_NAMESPACE
 */
 
 /*!
+    \qmlproperty ControlStyle StylableControls::splitView
+
+    Grouped property for styling \l [QtQuickControls]{SplitView}.
+
+    Unset properties fall back to \l container.
+
+    \snippet ControlsSnippets.qml splitView
+*/
+
+/*!
     \qmlproperty ControlStyle StylableControls::swipeDelegate
 
     Grouped property for styling \l [QtQuickControls]{SwipeDelegate}.
@@ -811,6 +821,7 @@ IMPLEMENT_ACCESSORS(scrollView, QQStyleKitReader::ControlType::ScrollView)
 IMPLEMENT_ACCESSORS(searchField, QQStyleKitReader::SearchField)
 IMPLEMENT_ACCESSORS(slider, QQStyleKitReader::ControlType::Slider)
 IMPLEMENT_ACCESSORS(spinBox, QQStyleKitReader::ControlType::SpinBox)
+IMPLEMENT_ACCESSORS(splitView, QQStyleKitReader::ControlType::SplitView)
 IMPLEMENT_ACCESSORS(swipeDelegate, QQStyleKitReader::ControlType::SwipeDelegate)
 IMPLEMENT_ACCESSORS(switchControl, QQStyleKitReader::ControlType::SwitchControl)
 IMPLEMENT_ACCESSORS(switchDelegate, QQStyleKitReader::ControlType::SwitchDelegate)

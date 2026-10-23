@@ -797,6 +797,30 @@ ApplicationWindow {
         }
         //! [spinBox]
 
+        //! [splitView]
+        splitView {
+            padding: 0
+            spacing: 0
+            handle {
+                width: 6
+                height: 6
+                radius: 0
+                color: "#c0c0c0"
+                border.width: 0
+            }
+            vertical {
+                handle {
+                    width: 6
+                    height: 6
+                    radius: 0
+                    color: "#c0c0c0"
+                    border.width: 0
+                }
+            }
+            hovered.handle.color: "#c0c0c0"
+        }
+        //! [splitView]
+
         //! [scrollView]
         scrollView {
             // Add some space between the scroll bars and the content area

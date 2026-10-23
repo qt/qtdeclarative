@@ -75,6 +75,7 @@ public:
         ScrollView,
         Slider,
         SpinBox,
+        SplitView,
         SwipeDelegate,
         SwitchControl,
         SwitchDelegate,
