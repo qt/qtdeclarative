@@ -97,6 +97,10 @@ const QList<QQStyleKitExtendableControlType> &QQStyleKitPropertyResolver::baseTy
             { QQStyleKitReader::Frame, QQStyleKitReader::Pane, QQStyleKitReader::Control };
         return t;
     }
+    case QQStyleKitReader::SplitView: {
+        static QList<QQStyleKitExtendableControlType> t =
+            { QQStyleKitReader::Container, QQStyleKitReader::Control };
+        return t; }
     case QQStyleKitReader::TextField:
     case QQStyleKitReader::TextArea: {
         static QList<QQStyleKitExtendableControlType> t =
