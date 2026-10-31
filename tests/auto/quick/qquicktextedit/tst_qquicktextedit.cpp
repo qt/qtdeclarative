@@ -96,6 +96,11 @@ private slots:
     void hAlign_RightToLeft();
     void hAlignVisual();
     void vAlign();
+    void perBlockTextDirection_data();
+    void perBlockTextDirection();
+    void blockAlignmentFormat_data();
+    void blockAlignmentFormat();
+    void neutralTextFollowsInputDirection();
     void font();
     void color();
     void textMargin();
@@ -1158,6 +1163,178 @@ void tst_qquicktextedit::vAlign()
     QVERIFY(textEditObject->cursorRectangle().bottom() > 60);
     QVERIFY(textEditObject->positionToRectangle(0).top() < 60);
     QVERIFY(textEditObject->positionToRectangle(0).bottom() > 60);
+}
+
+// Where the first line of the block sits within the available width:
+// 'L'eft, 'R'ight or 'C'entered
+static QChar blockSide(QTextBlock block)
+{
+    const int tolerance = 2;
+
+    const QTextLine line = block.layout()->lineAt(0);
+    if (!line.isValid())
+        return '?';
+
+    const QRectF rect = line.naturalTextRect();
+    if (rect.left() < tolerance)
+        return 'L';
+    else if (rect.right() > line.width() - tolerance)
+        return 'R';
+    else
+        return 'C';
+}
+
+void tst_qquicktextedit::perBlockTextDirection_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<int>("hAlign"); // -1 means implicit
+    QTest::addColumn<bool>("mirrored");
+    QTest::addColumn<QString>("expectedDirections");
+    QTest::addColumn<QString>("expectedSides");
+
+    const QString hebrew = u"שלום עולם"_s;
+    const QString ltrFirst = u"Hello world\n"_s + hebrew + u"\nGoodbye"_s;
+    const QString rtlFirst = hebrew + u"\nHello world\n"_s + hebrew;
+
+    QTest::newRow("ltr first, implicit") << ltrFirst << -1 << false << u"LRL"_s << u"LLL"_s;
+    QTest::newRow("rtl first, implicit") << rtlFirst << -1 << false << u"RLR"_s << u"RRR"_s;
+    QTest::newRow("ltr first, left")
+            << ltrFirst << int(QQuickTextEdit::AlignLeft) << false << u"LRL"_s << u"LLL"_s;
+    QTest::newRow("ltr first, right")
+            << ltrFirst << int(QQuickTextEdit::AlignRight) << false << u"LRL"_s << u"RRR"_s;
+    QTest::newRow("rtl first, left")
+            << rtlFirst << int(QQuickTextEdit::AlignLeft) << false << u"RLR"_s << u"LLL"_s;
+    QTest::newRow("rtl first, right")
+            << rtlFirst << int(QQuickTextEdit::AlignRight) << false << u"RLR"_s << u"RRR"_s;
+    QTest::newRow("ltr first, center")
+            << ltrFirst << int(QQuickTextEdit::AlignHCenter) << false << u"LRL"_s << u"CCC"_s;
+
+    // Mirroring should affect alignment only, direction is still based on content
+    QTest::newRow("ltr first, left, mirrored")
+            << ltrFirst << int(QQuickTextEdit::AlignLeft) << true << u"LRL"_s << u"RRR"_s;
+    QTest::newRow("rtl first, implicit, mirrored")
+            << rtlFirst << -1 << true << u"RLR"_s << u"RRR"_s;
+
+    QTest::newRow("neutral block")
+            << (u"Hello\n12345\n"_s + hebrew) << -1 << false << u"LLR"_s << u"LLL"_s;
+}
+
+void tst_qquicktextedit::perBlockTextDirection()
+{
+    QFETCH(QString, text);
+    QFETCH(int, hAlign);
+    QFETCH(bool, mirrored);
+    QFETCH(QString, expectedDirections);
+    QFETCH(QString, expectedSides);
+
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nTextEdit { width: 400 }", QUrl());
+    std::unique_ptr<QQuickTextEdit> textEdit(qobject_cast<QQuickTextEdit *>(component.create()));
+    QVERIFY(textEdit);
+
+    textEdit->setText(text);
+    if (hAlign >= 0)
+        textEdit->setHAlign(QQuickTextEdit::HAlignment(hAlign));
+    if (mirrored)
+        QQuickItemPrivate::get(textEdit.get())->setLayoutMirror(true);
+
+    QTextDocument *doc = textEdit->textDocument()->textDocument();
+
+    // This has the side effect of forcing document layout to finish
+    doc->documentLayout()->documentSize();
+
+    // Check that the direction is dictated by the text, and not by the
+    // document's default text option
+    QCOMPARE(doc->defaultTextOption().textDirection(), Qt::LayoutDirectionAuto);
+
+    QString directions, sides;
+    for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+        directions += block.textDirection() == Qt::RightToLeft ? u'R' : u'L';
+        sides += blockSide(block);
+    }
+
+    QCOMPARE(directions, expectedDirections);
+    QCOMPARE(sides, expectedSides);
+}
+
+void tst_qquicktextedit::blockAlignmentFormat_data()
+{
+    QTest::addColumn<int>("alignment");
+    QTest::addColumn<QString>("expectedSides");
+
+    // Without Qt::AlignAbsolute, a block format's alignment is interpreted
+    // according to that block's own direction, so Right means "line end"
+    QTest::newRow("relative") << int(Qt::AlignRight) << u"LLL"_s;
+    // With Qt::AlignAbsolute it always refers to the visual side
+    QTest::newRow("absolute") << int(Qt::AlignRight | Qt::AlignAbsolute) << u"LRL"_s;
+}
+
+void tst_qquicktextedit::blockAlignmentFormat()
+{
+    QFETCH(int, alignment);
+    QFETCH(QString, expectedSides);
+
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nTextEdit { width: 400 }", QUrl());
+    std::unique_ptr<QQuickTextEdit> textEdit(qobject_cast<QQuickTextEdit *>(component.create()));
+    QVERIFY(textEdit);
+
+    textEdit->setText(u"Hello world\nשלום עולם\nGoodbye"_s);
+    QTextDocument *doc = textEdit->textDocument()->textDocument();
+
+    // Set the alignment on the RTL block only
+    const int pos = doc->findBlockByNumber(1).position();
+    textEdit->select(pos, pos + 1);
+    textEdit->cursorSelection()->setAlignment(Qt::Alignment(alignment));
+
+    // This has the side effect of forcing document layout to finish
+    doc->documentLayout()->documentSize();
+
+    QString sides;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+        sides += blockSide(b);
+    QCOMPARE(sides, expectedSides);
+}
+
+void tst_qquicktextedit::neutralTextFollowsInputDirection()
+{
+    PlatformInputContext platformInputContext;
+    QInputMethodPrivate::get(qApp->inputMethod())->testContext = &platformInputContext;
+
+    QQuickWindow window;
+    window.resize(400, 400);
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nTextEdit { width: 400 }", QUrl());
+    std::unique_ptr<QQuickTextEdit> textEdit(qobject_cast<QQuickTextEdit *>(component.create()));
+    QVERIFY(textEdit);
+    textEdit->setParentItem(window.contentItem());
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    textEdit->forceActiveFocus();
+    QVERIFY(textEdit->hasActiveFocus());
+
+    QTextDocument *doc = textEdit->textDocument()->textDocument();
+    auto directions = [doc] {
+        doc->documentLayout()->documentSize();
+        QString result;
+        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+            result += b.textDirection() == Qt::RightToLeft ? u'R' : u'L';
+        return result;
+    };
+
+    // While there are no strong characters anywhere, every paragraph follows
+    // the keyboard input direction
+    textEdit->setText(u" ()((=<>\n123"_s);
+    platformInputContext.setInputDirection(Qt::RightToLeft);
+    QCOMPARE(directions(), u"RR"_s);
+    platformInputContext.setInputDirection(Qt::LeftToRight);
+    QCOMPARE(directions(), u"LL"_s);
+
+    // Once there is one, the paragraphs are decided by their own content
+    textEdit->setText(u"Hello\nשלום עולם\n123"_s);
+    platformInputContext.setInputDirection(Qt::RightToLeft);
+    QCOMPARE(directions(), u"LRL"_s);
+    QCOMPARE(doc->defaultTextOption().textDirection(), Qt::LayoutDirectionAuto);
 }
 
 void tst_qquicktextedit::font()

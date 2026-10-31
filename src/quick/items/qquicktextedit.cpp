@@ -3197,26 +3197,15 @@ void QQuickTextEditPrivate::updateDefaultTextOption()
     const Qt::Alignment oldAlignment = opt.alignment();
     Qt::LayoutDirection oldTextDirection = opt.textDirection();
 
-    QQuickTextEdit::HAlignment horizontalAlignment = q->effectiveHAlign();
-    if (contentDirection == Qt::RightToLeft) {
-        if (horizontalAlignment == QQuickTextEdit::AlignLeft)
-            horizontalAlignment = QQuickTextEdit::AlignRight;
-        else if (horizontalAlignment == QQuickTextEdit::AlignRight)
-            horizontalAlignment = QQuickTextEdit::AlignLeft;
-    }
-    if (!hAlignImplicit)
-        opt.setAlignment((Qt::Alignment)(int)(horizontalAlignment | vAlign));
-    else
-        opt.setAlignment(Qt::Alignment(vAlign));
+    // Use AlignAbsolute to prevent QTextDocumentLayout from changing
+    // per-block alignment based on its text direction
+    opt.setAlignment(Qt::Alignment(q->effectiveHAlign() | vAlign) | Qt::AlignAbsolute);
 
 #if QT_CONFIG(im)
-    if (contentDirection == Qt::LayoutDirectionAuto) {
-        opt.setTextDirection(qGuiApp->inputMethod()->inputDirection());
-    } else
+    opt.setTextDirection(contentDirection == Qt::LayoutDirectionAuto
+                                 ? qGuiApp->inputMethod()->inputDirection()
+                                 : Qt::LayoutDirectionAuto);
 #endif
-    {
-        opt.setTextDirection(contentDirection);
-    }
 
     QTextOption::WrapMode oldWrapMode = opt.wrapMode();
     opt.setWrapMode(QTextOption::WrapMode(wrapMode));
