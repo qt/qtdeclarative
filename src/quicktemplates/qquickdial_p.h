@@ -154,11 +154,17 @@ protected:
 #if QT_CONFIG(accessibility)
     void accessibilityActiveChanged(bool active) override;
     QAccessible::Role accessibleRole() const override;
+    void accessibilityIncrease();
+    void accessibilityDecrease();
+    void accessibilitySetValue(qreal value);
 #endif
 
 private:
     Q_DISABLE_COPY(QQuickDial)
     Q_DECLARE_PRIVATE(QQuickDial)
+#if QT_CONFIG(accessibility)
+    friend class QAccessibleQuickDial;
+#endif
 };
 
 QT_END_NAMESPACE
