@@ -62,6 +62,50 @@ static bool matchesPropertyCache(const QObject *object, const QQmlPropertyCache 
     return ddata ? ddata->propertyCache == propertyCache : !propertyCache;
 }
 
+/*!
+    \internal
+    Returns whether lookups that skip the immediate \a context can be cached for \a function.
+
+    The immediate context's ids and bound component contexts come before the scope object, the
+    context object, and the parent contexts. They are given by the component the context belongs
+    to. Matching types of scope object and context object don't imply the same component: The
+    root object of an explicit Component that declares nothing has the property cache of its
+    base type, and so do all other such component roots.
+
+    A context created by the user can gain properties at any time. Only an internal context has
+    a fixed set of names. It is created for a component in a compilation unit, or for a
+    JavaScript file. Contexts for JavaScript files have no compilation unit, no ids, and a
+    component object index of -1. Since code doesn't run in contexts of other compilation units
+    unless a QQmlExpression is asked to, we don't cache lookups in such contexts. Then the
+    component object index identifies the component.
+*/
+static bool canCacheBeyondImmediateContext(const QQmlContextData *context, const Function *function)
+{
+    if (!context->isInternal())
+        return false;
+
+    if (const auto *unit = context->typeCompilationUnit().data();
+        unit && unit != function->executableCompilationUnit()) {
+        return false;
+    }
+
+    const int componentObjectIndex = context->componentObjectIndex();
+    return componentObjectIndex >= std::numeric_limits<qint16>::min()
+            && componentObjectIndex <= std::numeric_limits<qint16>::max();
+}
+
+/*!
+    \internal
+    Returns whether \a context belongs to the same component as the one \a lookup was populated
+    in. See canCacheBeyondImmediateContext().
+*/
+static bool isSameComponentContext(const Lookup *lookup, const QQmlContextData *context,
+                                   const ExecutionEngine *engine)
+{
+    return canCacheBeyondImmediateContext(context, engine->currentStackFrame->v4Function)
+            && context->componentObjectIndex() == lookup->qmlContextComponentObjectIndex;
+}
+
 static void setupParentContextHierarchyLookup(Lookup *lookup, ExecutionEngine *engine)
 {
     Scope scope(engine);
@@ -555,9 +599,17 @@ ReturnedValue QQmlContextWrapper::getPropertyAndBase(const QQmlContextWrapper *r
         return *imported;
 
     // The types cannot change, so they can be cached. Everything else is not predictable if the
-    // scope object is dynamic, so don't try to optimize any lookups.
-    if (scopeObjectIsDynamic)
-        lookup = nullptr;
+    // scope object is dynamic, so don't try to optimize any lookups. The same goes for a context
+    // whose names we can't recognize again. See canCacheBeyondImmediateContext().
+    if (lookup) {
+        if (scopeObjectIsDynamic
+            || !canCacheBeyondImmediateContext(expressionContext.data(),
+                                               v4->currentStackFrame->v4Function)) {
+            lookup = nullptr;
+        } else {
+            lookup->qmlContextComponentObjectIndex = expressionContext->componentObjectIndex();
+        }
+    }
 
     Lookup * const originalLookup = lookup;
 
@@ -909,6 +961,13 @@ ReturnedValue callWithScopeObject(Lookup *l, ExecutionEngine *engine, Value *bas
     if (!qmlContext)
         return QV4::Encode::undefined();
 
+    const QQmlRefPointer<QQmlContextData> context = qmlContext->qmlContext();
+    if (!context)
+        return QV4::Encode::undefined();
+
+    if (!isSameComponentContext(l, context.data(), engine))
+        return revertToGenericLookup(l, engine, base);
+
     QObject *scopeObject = qmlContext->qmlScope();
     if (!scopeObject || QQmlData::wasDeleted(scopeObject))
         return throwLostObjectReferenceError(l, engine);
@@ -955,6 +1014,9 @@ ReturnedValue callWithContextObject(Lookup *l, Data &data, ExecutionEngine *engi
     QQmlRefPointer<QQmlContextData> context = qmlContext->qmlContext();
     if (!context)
         return QV4::Encode::undefined();
+
+    if (!isSameComponentContext(l, context.data(), engine))
+        return revertToGenericLookup(l, engine, base);
 
     QObject *contextObject = context->contextObject();
     if (!contextObject || QQmlData::wasDeleted(contextObject))
@@ -1032,7 +1094,9 @@ ReturnedValue QQmlContextWrapper::lookupInParentContextHierarchy(Lookup *l, Exec
         return QV4::Encode::undefined();
 
     const auto &data = l->qmlParentContextLookup;
-    if (!matchesPropertyCache(qmlContext->qmlScope(), data.scopeObjectPropertyCache)
+    // The immediate context's names come first. See canCacheBeyondImmediateContext().
+    if (!isSameComponentContext(l, context.data(), engine)
+            || !matchesPropertyCache(qmlContext->qmlScope(), data.scopeObjectPropertyCache)
             || !matchesPropertyCache(context->contextObject(), data.contextObjectPropertyCache)) {
         return revertToGenericLookup(l, engine, base);
     }

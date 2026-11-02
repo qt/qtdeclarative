@@ -618,9 +618,16 @@ HelloWorld::HelloWorld(QQmlEngine *e, QObject *parent)
 
 QUrl HelloWorld::url = QUrl(); // workaround
 
-ANON_signalHandlers::ANON_signalHandlers(QQmlEngine *e, QObject *parent)
-    : QObject(parent), ContextRegistrator(e, this)
+ANON_signalHandlers::ANON_signalHandlers(QQmlEngine *e, QObject *parent) : QObject(parent)
 {
+    // This is a document root. Create its context like qmltc does. AOT-compiled code requires an
+    // internal context.
+    constexpr int subComponentIndex = 0;
+    const auto context = ContextRegistrator::create(
+            e, url, QQmlContextData::get(e->rootContext()), subComponentIndex);
+    ContextRegistrator::set(this, context, QQmlContextData::DocumentRoot);
+    context->setContextObject(this);
+
     signal1P = 0;
     signal2P1 = QStringLiteral("");
     signal2P2 = 0;

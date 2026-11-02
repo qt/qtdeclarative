@@ -240,7 +240,10 @@ struct Q_QML_EXPORT Lookup {
     };
 
     Call call;
-    quint16 padding;
+
+    // The QML context lookups that skip the immediate context remember which component's
+    // context they were populated in.
+    qint16 qmlContextComponentObjectIndex;
 
     uint nameIndex: 28; // Same number of bits we store in the compilation unit for name indices
     uint forCall: 1;    // Whether we are looking up a value in order to call it right away
