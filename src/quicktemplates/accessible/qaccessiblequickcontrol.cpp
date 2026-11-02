@@ -5,11 +5,22 @@
 #include "qaccessiblequickcontrol_p.h"
 #include "qquickcontrol_p.h"
 
+#include <QtQuick/private/qquickaccessibleattached_p.h>
+
 QT_BEGIN_NAMESPACE
 
 QAccessibleQuickControl::QAccessibleQuickControl(QQuickControl *control)
     : QAccessibleQuickItem(control)
 {
+}
+
+// Offers the action to the Accessible attached object and returns true
+// if a handler took it. Subclasses an use this function to support 
+// attached object installed handlers overriding the default action.
+bool QAccessibleQuickControl::doAttachedAction(const QString &actionName)
+{
+    QQuickAccessibleAttached *attached = QQuickAccessibleAttached::attachedProperties(item());
+    return attached && attached->doAction(actionName);
 }
 
 QList<QAccessible::Attribute> QAccessibleQuickControl::attributeKeys() const

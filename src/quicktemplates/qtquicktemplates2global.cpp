@@ -17,6 +17,7 @@
 #include "accessible/qaccessiblequickpopupitem_p.h"
 #include "accessible/qaccessiblequickscrollbar_p.h"
 #include "accessible/qaccessiblequickslider_p.h"
+#include "accessible/qaccessiblequickspinbox_p.h"
 #endif
 
 QT_BEGIN_NAMESPACE
@@ -30,6 +31,8 @@ static QAccessibleInterface *qQuickAccessibleFactory(const QString &classname, Q
         return new QAccessibleQuickScrollBar(qobject_cast<QQuickScrollBar *>(object));
     if (classname == u"QQuickSlider")
         return new QAccessibleQuickSlider(qobject_cast<QQuickSlider *>(object));
+    if (classname == u"QQuickSpinBox" || classname == u"QQuickDoubleSpinBox")
+        return new QAccessibleQuickSpinBox(qobject_cast<QQuickControl *>(object));
     if (classname == u"QQuickControl")
         return new QAccessibleQuickControl(qobject_cast<QQuickControl *>(object));
     if (classname == u"QQuickPopupItem")

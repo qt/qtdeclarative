@@ -35,6 +35,9 @@ public:
     QList<QAccessible::Attribute> attributeKeys() const override;
     QVariant attributeValue(QAccessible::Attribute key) const override;
 
+protected:
+    bool doAttachedAction(const QString &actionName);
+
 private:
     QQuickControl *control() const;
 };
