@@ -54,6 +54,80 @@ void Heap::QQmlContextWrapper::destroy()
     Object::destroy();
 }
 
+static bool matchesPropertyCache(const QObject *object, const QQmlPropertyCache *propertyCache)
+{
+    if (!object)
+        return !propertyCache;
+    const QQmlData *ddata = QQmlData::get(object);
+    return ddata ? ddata->propertyCache == propertyCache : !propertyCache;
+}
+
+static void setupParentContextHierarchyLookup(Lookup *lookup, ExecutionEngine *engine)
+{
+    Scope scope(engine);
+    Scoped<QmlContext> qmlContext(scope, engine->qmlContext());
+    Q_ASSERT(qmlContext && qmlContext->qmlContext());
+
+    const QObject *scopeObject = qmlContext->qmlScope();
+    if (!scopeObject)
+        return;
+
+    const QObject *contextObject = qmlContext->qmlContext()->contextObject();
+    if (!contextObject)
+        return;
+
+    const QQmlData *scopeObjectDdata = QQmlData::get(scopeObject);
+    if (!scopeObjectDdata || !scopeObjectDdata->propertyCache)
+        return;
+
+    const QQmlData *contextObjectDdata = QQmlData::get(contextObject);
+    if (!contextObjectDdata || !contextObjectDdata->propertyCache)
+        return;
+
+    lookup->releasePropertyCache();
+    lookup->qmlParentContextLookup.scopeObjectPropertyCache =
+            QQmlPropertyCache::ConstPtr(scopeObjectDdata->propertyCache).take();
+    lookup->qmlParentContextLookup.contextObjectPropertyCache =
+            QQmlPropertyCache::ConstPtr(contextObjectDdata->propertyCache).take();
+    lookup->call = Lookup::Call::ContextGetterInParentContextHierarchy;
+}
+
+template<typename Data>
+void assignScopeObjectPropertyCache(Data &data, const QQmlData *ddata)
+{
+    Q_ASSERT(ddata);
+    Q_ASSERT(ddata->propertyCache);
+    data.scopeObjectPropertyCache =
+            Lookup::tagPropertyCache(QQmlPropertyCache::ConstPtr(ddata->propertyCache).take());
+}
+
+static void setupContextObjectLookup(
+        Lookup *lookup, ExecutionEngine *engine, const QQmlData *contextObjectDdata,
+        const QQmlPropertyData *propertyData, const Value &value, const QObject *scopeObject)
+{
+    if (!scopeObject)
+        return;
+
+    const QQmlData *scopeObjectDdata = QQmlData::get(scopeObject);
+    if (!scopeObjectDdata || !scopeObjectDdata->propertyCache)
+        return;
+
+    lookup->releasePropertyCache();
+
+    if (const QObjectMethod *method = value.as<QObjectMethod>()) {
+        auto &data = lookup->qmlContextObjectMethodLookup;
+        setupQObjectMethodLookupData(
+                data, engine, contextObjectDdata->propertyCache, propertyData, method->d());
+        assignScopeObjectPropertyCache(data, scopeObjectDdata);
+        lookup->call = Lookup::Call::ContextGetterContextObjectMethod;
+    } else {
+        auto &data = lookup->qmlContextObjectPropertyLookup;
+        setupQObjectLookupData(data, contextObjectDdata, propertyData);
+        assignScopeObjectPropertyCache(data, scopeObjectDdata);
+        lookup->call = Lookup::Call::ContextGetterContextObjectProperty;
+    }
+}
+
 static OptionalReturnedValue searchContextProperties(
         QV4::ExecutionEngine *v4, const QQmlRefPointer<QQmlContextData> &context, String *name,
         bool *hasProperty, Value *base, QV4::Lookup *lookup, QV4::Lookup *originalLookup,
@@ -80,7 +154,7 @@ static OptionalReturnedValue searchContextProperties(
             lookup->call = Lookup::Call::ContextGetterIdObject;
             return OptionalReturnedValue(lookup->contextGetter(v4, base));
         } else if (originalLookup && !lookup) {
-            originalLookup->call = Lookup::Call::ContextGetterInParentContextHierarchy;
+            setupParentContextHierarchyLookup(originalLookup, v4);
         }
 
         if (ep->propertyCapture)
@@ -311,10 +385,12 @@ static OptionalReturnedValue searchScopeObject(
     prepares \a lookup if it can accelerate the next access. \a contextGetterCall is the getter
     to use for properties. It is the scope object getter if scope and context object are the same.
 */
-static OptionalReturnedValue searchContextObject(
-        QV4::ExecutionEngine *v4, const QQmlRefPointer<QQmlContextData> &context, String *name,
-        bool *hasProperty, Value *base, Lookup *lookup, Lookup *originalLookup,
-        Lookup::Call contextGetterCall)
+static OptionalReturnedValue searchContextObject(QV4::ExecutionEngine *v4,
+                                                 const QQmlRefPointer<QQmlContextData> &context,
+                                                 const QQmlContextWrapper *resource, String *name,
+                                                 bool *hasProperty, Value *base, Lookup *lookup,
+                                                 Lookup *originalLookup,
+                                                 Lookup::Call contextGetterCall)
 {
     QObject *contextObject = context->contextObject();
     if (!contextObject)
@@ -338,23 +414,26 @@ static OptionalReturnedValue searchContextObject(
     if (lookup) {
         QQmlData *ddata = QQmlData::get(contextObject, false);
         if (ddata && ddata->propertyCache && lookup->call != contextGetterCall) {
-            ScopedValue val(scope, base ? *base : Value::fromReturnedValue(
-                                           QV4::QObjectWrapper::wrap(v4, contextObject)));
-            if (QObjectMethod *method = result->as<QObjectMethod>()) {
-                setupQObjectMethodLookup(
-                        lookup, ddata->propertyCache, propertyData, val->objectValue(),
-                        method->d());
-                if (contextGetterCall == Lookup::Call::ContextGetterScopeObjectProperty)
-                    lookup->call = Lookup::Call::ContextGetterScopeObjectMethod;
-                else
-                    lookup->call = Lookup::Call::ContextGetterContextObjectMethod;
+            if (contextGetterCall == Lookup::Call::ContextGetterContextObjectProperty) {
+                setupContextObjectLookup(lookup, v4, ddata, propertyData, result,
+                                         resource->getScopeObject());
             } else {
-                setupQObjectLookup(lookup, ddata, propertyData, val->objectValue());
-                lookup->call = contextGetterCall;
+                ScopedValue val(scope,
+                                base ? *base
+                                     : Value::fromReturnedValue(
+                                               QV4::QObjectWrapper::wrap(v4, contextObject)));
+                if (QObjectMethod *method = result->as<QObjectMethod>()) {
+                    setupQObjectMethodLookup(lookup, ddata->propertyCache, propertyData,
+                                             val->objectValue(), method->d());
+                    lookup->call = Lookup::Call::ContextGetterScopeObjectMethod;
+                } else {
+                    setupQObjectLookup(lookup, ddata, propertyData, val->objectValue());
+                    lookup->call = contextGetterCall;
+                }
             }
         }
     } else if (originalLookup) {
-        originalLookup->call = Lookup::Call::ContextGetterInParentContextHierarchy;
+        setupParentContextHierarchyLookup(originalLookup, v4);
     }
 
     return OptionalReturnedValue(result->asReturnedValue());
@@ -559,7 +638,7 @@ ReturnedValue QQmlContextWrapper::getPropertyAndBase(const QQmlContextWrapper *r
         }
 
         if (auto property = searchContextObject(
-                    v4, context, name, hasProperty, base, lookup, originalLookup,
+                    v4, context, resource, name, hasProperty, base, lookup, originalLookup,
                     contextGetterCall)) {
             return *property;
         }
@@ -806,18 +885,9 @@ ReturnedValue QQmlContextWrapper::lookupIdObjectInParentContext(
     return QQmlContextWrapper::resolveQmlContextPropertyLookupGetter(l, engine, base);
 }
 
-static ReturnedValue revertObjectPropertyLookup(Lookup *l, ExecutionEngine *engine, Value *base)
+static ReturnedValue revertToGenericLookup(Lookup *l, ExecutionEngine *engine, Value *base)
 {
-    l->qobjectLookup.propertyCache->release();
-    l->qobjectLookup.propertyCache = nullptr;
-    l->call = Lookup::Call::ContextGetterGeneric;
-    return QQmlContextWrapper::resolveQmlContextPropertyLookupGetter(l, engine, base);
-}
-
-static ReturnedValue revertObjectMethodLookup(Lookup *l, ExecutionEngine *engine, Value *base)
-{
-    l->qobjectMethodLookup.propertyCache->release();
-    l->qobjectMethodLookup.propertyCache = nullptr;
+    l->releasePropertyCache();
     l->call = Lookup::Call::ContextGetterGeneric;
     return QQmlContextWrapper::resolveQmlContextPropertyLookupGetter(l, engine, base);
 }
@@ -848,35 +918,34 @@ ReturnedValue callWithScopeObject(Lookup *l, ExecutionEngine *engine, Value *bas
     if (base)
         *base = obj;
 
-    return c(obj);
+    return c(obj, l->forCall ? QObjectWrapper::NoFlag : QObjectWrapper::AttachMethods);
 }
 
-ReturnedValue QQmlContextWrapper::lookupScopeObjectProperty(Lookup *l, ExecutionEngine *engine, Value *base)
+ReturnedValue QQmlContextWrapper::lookupScopeObjectProperty(Lookup *l, ExecutionEngine *engine,
+                                                            Value *base)
 {
-    return callWithScopeObject(l, engine, base, [l, engine, base](const Value &obj) {
-        const QObjectWrapper::Flags flags = l->forCall
-                ? QObjectWrapper::NoFlag
-                : QObjectWrapper::AttachMethods;
-        return QObjectWrapper::lookupPropertyGetterImpl(l, engine, obj, flags, [l, engine, base]() {
-            return revertObjectPropertyLookup(l, engine, base);
-        });
-    });
+    return callWithScopeObject(
+            l, engine, base, [l, engine, base](const Value &obj, QObjectWrapper::Flags flags) {
+                return QObjectWrapper::lookupPropertyGetterImpl(
+                        l, engine, obj, flags,
+                        [l, engine, base]() { return revertToGenericLookup(l, engine, base); });
+            });
 }
 
-ReturnedValue QQmlContextWrapper::lookupScopeObjectMethod(Lookup *l, ExecutionEngine *engine, Value *base)
+ReturnedValue QQmlContextWrapper::lookupScopeObjectMethod(Lookup *l, ExecutionEngine *engine,
+                                                          Value *base)
 {
-    return callWithScopeObject(l, engine, base, [l, engine, base](const Value &obj) {
-        const QObjectWrapper::Flags flags = l->forCall
-                ? QObjectWrapper::NoFlag
-                : QObjectWrapper::AttachMethods;
-        return QObjectWrapper::lookupMethodGetterImpl(l, engine, obj, flags, [l, engine, base]() {
-            return revertObjectMethodLookup(l, engine, base);
-        });
-    });
+    return callWithScopeObject(
+            l, engine, base, [l, engine, base](const Value &obj, QObjectWrapper::Flags flags) {
+                return QObjectWrapper::lookupMethodGetterImpl(
+                        l, engine, obj, flags,
+                        [l, engine, base]() { return revertToGenericLookup(l, engine, base); });
+            });
 }
 
-template<typename Call>
-ReturnedValue callWithContextObject(Lookup *l, ExecutionEngine *engine, Value *base, Call c)
+template <typename Data, typename Call>
+ReturnedValue callWithContextObject(Lookup *l, Data &data, ExecutionEngine *engine, Value *base,
+                                    Call c)
 {
     Scope scope(engine);
     Scoped<QmlContext> qmlContext(scope, engine->qmlContext());
@@ -891,23 +960,30 @@ ReturnedValue callWithContextObject(Lookup *l, ExecutionEngine *engine, Value *b
     if (!contextObject || QQmlData::wasDeleted(contextObject))
         return throwLostObjectReferenceError(l, engine);
 
-    ScopedValue obj(scope, QV4::QObjectWrapper::wrap(engine, contextObject));
+    if (!matchesPropertyCache(qmlContext->qmlScope(),
+                              Lookup::untagPropertyCache(data.scopeObjectPropertyCache))) {
+        return revertToGenericLookup(l, engine, base);
+    }
+
+    Scoped<QObjectWrapper> obj(scope, QV4::QObjectWrapper::wrap(engine, contextObject));
+    Q_ASSERT(obj);
 
     if (base)
         *base = obj;
 
-    return c(obj);
+    return c(obj->d(), l->forCall ? QObjectWrapper::NoFlag : QObjectWrapper::AttachMethods);
 }
 
 ReturnedValue QQmlContextWrapper::lookupContextObjectProperty(
         Lookup *l, ExecutionEngine *engine, Value *base)
 {
-    return callWithContextObject(l, engine, base, [l, engine, base](const Value &obj) {
-        const QObjectWrapper::Flags flags = l->forCall
-                ? QObjectWrapper::NoFlag
-                : QObjectWrapper::AttachMethods;
-        return QObjectWrapper::lookupPropertyGetterImpl(l, engine, obj, flags, [l, engine, base]() {
-            return revertObjectPropertyLookup(l, engine, base);
+    auto &data = l->qmlContextObjectPropertyLookup;
+    return callWithContextObject(
+            l, data, engine, base,
+            [l, &data, engine, base](Heap::QObjectWrapper *obj, QObjectWrapper::Flags flags) {
+        return QObjectWrapper::lookupPropertyGetterImpl(
+                data, engine, obj, flags, [l, engine, base]() {
+            return revertToGenericLookup(l, engine, base);
         });
     });
 }
@@ -915,12 +991,13 @@ ReturnedValue QQmlContextWrapper::lookupContextObjectProperty(
 ReturnedValue QQmlContextWrapper::lookupContextObjectMethod(
         Lookup *l, ExecutionEngine *engine, Value *base)
 {
-    return callWithContextObject(l, engine, base, [l, engine, base](const Value &obj) {
-        const QObjectWrapper::Flags flags = l->forCall
-                ? QObjectWrapper::NoFlag
-                : QObjectWrapper::AttachMethods;
-        return QObjectWrapper::lookupMethodGetterImpl(l, engine, obj, flags, [l, engine, base]() {
-            return revertObjectMethodLookup(l, engine, base);
+    auto &data = l->qmlContextObjectMethodLookup;
+    return callWithContextObject(
+            l, data, engine, base,
+            [l, &data, engine, base](Heap::QObjectWrapper *obj, QObjectWrapper::Flags flags) {
+        return QObjectWrapper::lookupMethodGetterImpl(
+                data, engine, obj, flags, [l, engine, base]() {
+            return revertToGenericLookup(l, engine, base);
         });
     });
 }
@@ -953,6 +1030,12 @@ ReturnedValue QQmlContextWrapper::lookupInParentContextHierarchy(Lookup *l, Exec
     QQmlRefPointer<QQmlContextData> context = qmlContext->qmlContext();
     if (!context)
         return QV4::Encode::undefined();
+
+    const auto &data = l->qmlParentContextLookup;
+    if (!matchesPropertyCache(qmlContext->qmlScope(), data.scopeObjectPropertyCache)
+            || !matchesPropertyCache(context->contextObject(), data.contextObjectPropertyCache)) {
+        return revertToGenericLookup(l, engine, base);
+    }
 
     QQmlRefPointer<QQmlContextData> expressionContext = context;
 

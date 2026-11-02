@@ -185,8 +185,16 @@ struct Q_QML_EXPORT QObjectWrapper : public Object
     template <typename ReversalFunctor> static ReturnedValue lookupPropertyGetterImpl(
             Lookup *l, ExecutionEngine *engine, const Value &object,
             Flags flags, ReversalFunctor revert);
+    template <typename LookupData, typename ReversalFunctor>
+    static ReturnedValue lookupPropertyGetterImpl(
+            LookupData &data, ExecutionEngine *engine, Heap::QObjectWrapper *wrapper,
+            Flags flags, ReversalFunctor revert);
     template <typename ReversalFunctor> static ReturnedValue lookupMethodGetterImpl(
             Lookup *l, ExecutionEngine *engine, const Value &object,
+            Flags flags, ReversalFunctor revert);
+    template <typename LookupData, typename ReversalFunctor>
+    static ReturnedValue lookupMethodGetterImpl(
+            LookupData &data, ExecutionEngine *engine, Heap::QObjectWrapper *wrapper,
             Flags flags, ReversalFunctor revert);
     static bool virtualResolveLookupSetter(
             Object *object, ExecutionEngine *engine, Lookup *lookup, const Value &value);
@@ -287,7 +295,16 @@ inline ReturnedValue QObjectWrapper::lookupPropertyGetterImpl(
     if (!o || o->internalClass != lookup->qobjectLookup.ic)
         return revertLookup();
 
-    Heap::QObjectWrapper *This = static_cast<Heap::QObjectWrapper *>(o);
+    return lookupPropertyGetterImpl(
+            lookup->qobjectLookup, engine, static_cast<Heap::QObjectWrapper *>(o), flags,
+            revertLookup);
+}
+
+template <typename LookupData, typename ReversalFunctor>
+inline ReturnedValue QObjectWrapper::lookupPropertyGetterImpl(
+        LookupData &data, ExecutionEngine *engine, Heap::QObjectWrapper *This,
+        QObjectWrapper::Flags flags, ReversalFunctor revertLookup)
+{
     QObject *qobj = This->object();
     if (QQmlData::wasDeleted(qobj))
         return QV4::Encode::undefined();
@@ -296,8 +313,8 @@ inline ReturnedValue QObjectWrapper::lookupPropertyGetterImpl(
     if (!ddata)
         return revertLookup();
 
-    const QQmlPropertyData *property = lookup->qobjectLookup.propertyData;
-    if (ddata->propertyCache.data() != lookup->qobjectLookup.propertyCache) {
+    const QQmlPropertyData *property = data.propertyData;
+    if (ddata->propertyCache.data() != data.propertyCache) {
         // If the property is overridden and the lookup allows overrides to be considered,
         // we have to revert here and redo the lookup from scratch.
         if (property->isOverridden()
@@ -307,7 +324,7 @@ inline ReturnedValue QObjectWrapper::lookupPropertyGetterImpl(
             return revertLookup();
         }
 
-        if (!canConvert(ddata->propertyCache.data(), lookup->qobjectLookup.propertyCache))
+        if (!canConvert(ddata->propertyCache.data(), data.propertyCache))
             return revertLookup();
     }
 
@@ -325,7 +342,16 @@ inline ReturnedValue QObjectWrapper::lookupMethodGetterImpl(
     if (!o || o->internalClass != lookup->qobjectMethodLookup.ic)
         return revertLookup();
 
-    Heap::QObjectWrapper *This = static_cast<Heap::QObjectWrapper *>(o);
+    return lookupMethodGetterImpl(
+            lookup->qobjectMethodLookup, engine, static_cast<Heap::QObjectWrapper *>(o), flags,
+            revertLookup);
+}
+
+template <typename LookupData, typename ReversalFunctor>
+inline ReturnedValue QObjectWrapper::lookupMethodGetterImpl(
+        LookupData &data, ExecutionEngine *engine, Heap::QObjectWrapper *This,
+        QObjectWrapper::Flags flags, ReversalFunctor revertLookup)
+{
     QObject *qobj = This->object();
     if (QQmlData::wasDeleted(qobj))
         return QV4::Encode::undefined();
@@ -334,16 +360,16 @@ inline ReturnedValue QObjectWrapper::lookupMethodGetterImpl(
     if (!ddata)
         return revertLookup();
 
-    const QQmlPropertyData *property = lookup->qobjectMethodLookup.propertyData;
-    if (ddata->propertyCache.data() != lookup->qobjectMethodLookup.propertyCache) {
+    const QQmlPropertyData *property = data.propertyData;
+    if (ddata->propertyCache.data() != data.propertyCache) {
         if (property && property->isOverridden())
             return revertLookup();
 
-        if (!canConvert(ddata->propertyCache.data(), lookup->qobjectMethodLookup.propertyCache))
+        if (!canConvert(ddata->propertyCache.data(), data.propertyCache))
             return revertLookup();
     }
 
-    if (Heap::QObjectMethod *method = lookup->qobjectMethodLookup.method) {
+    if (Heap::QObjectMethod *method = data.method) {
         if (method->isDetached())
             return method->asReturnedValue();
     }
@@ -356,7 +382,7 @@ inline ReturnedValue QObjectWrapper::lookupMethodGetterImpl(
     if (!v->as<QObjectMethod>())
         return revertLookup();
 
-    lookup->qobjectMethodLookup.method.set(engine, static_cast<Heap::QObjectMethod *>(v->heapObject()));
+    data.method.set(engine, static_cast<Heap::QObjectMethod *>(v->heapObject()));
     return v->asReturnedValue();
 }
 

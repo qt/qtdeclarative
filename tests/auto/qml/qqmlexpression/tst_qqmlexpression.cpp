@@ -248,7 +248,6 @@ void tst_qqmlexpression::changingScopeObject()
     // different scope object or context object.
     const QByteArray scopes[] = { firstScope, secondScope };
     const QByteArray contextObjects[] = { firstContextObject, secondContextObject };
-    const QByteArray tag = QTest::currentDataTag();
     for (qsizetype run = 0; run < 2; ++run) {
         evaluationContext.setContextObject(objectNamed(contextObjects[run]));
         QObject *scope = objectNamed(scopes[run]);
@@ -264,21 +263,6 @@ void tst_qqmlexpression::changingScopeObject()
         const QVariant result = expression.evaluate();
         QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
 
-        if (run == 1) {
-            if (tag.endsWith("scope object gains the name")) {
-                QEXPECT_FAIL("",
-                             "The cached lookup of a context object property doesn't check the "
-                             "scope object. See QQmlContextWrapper::lookupContextObjectProperty()",
-                             Abort);
-            } else if (tag.endsWith("context object gains the name")
-                       || tag.endsWith("scope object gains the name in front of the outer context")) {
-                QEXPECT_FAIL("",
-                             "The cached lookup in the parent context hierarchy doesn't check the "
-                             "immediate scope object and context object. "
-                             "See QQmlContextWrapper::lookupInParentContextHierarchy()",
-                             Abort);
-            }
-        }
         QCOMPARE(result, (*holder)->property("foo"));
     }
 }
