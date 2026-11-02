@@ -59,7 +59,7 @@ static bool matchesPropertyCache(const QObject *object, const QQmlPropertyCache 
     if (!object)
         return !propertyCache;
     const QQmlData *ddata = QQmlData::get(object);
-    return ddata ? ddata->propertyCache == propertyCache : !propertyCache;
+    return propertyCache && ddata && ddata->propertyCache == propertyCache;
 }
 
 /*!
@@ -106,33 +106,44 @@ static bool isSameComponentContext(const Lookup *lookup, const QQmlContextData *
             && context->componentObjectIndex() == lookup->qmlContextComponentObjectIndex;
 }
 
-static void setupParentContextHierarchyLookup(Lookup *lookup, ExecutionEngine *engine)
+// Finds the objects in front of the lookup's result in the innermost context. They can only be
+// remembered if they have a property cache.
+static bool objectsInFrontCanBeRemembered(
+        ExecutionEngine *engine, const QObject **scopeObject, const QObject **contextObject)
 {
     Scope scope(engine);
     Scoped<QmlContext> qmlContext(scope, engine->qmlContext());
     Q_ASSERT(qmlContext && qmlContext->qmlContext());
 
-    const QObject *scopeObject = qmlContext->qmlScope();
-    if (!scopeObject)
-        return;
+    *scopeObject = qmlContext->qmlScope();
+    *contextObject = qmlContext->qmlContext()->contextObject();
 
-    const QObject *contextObject = qmlContext->qmlContext()->contextObject();
-    if (!contextObject)
-        return;
+    const auto canRemember = [](const QObject *object) {
+        if (!object)
+            return true;
+        const QQmlData *ddata = QQmlData::get(object);
+        return ddata && ddata->propertyCache;
+    };
+    return canRemember(*scopeObject) && canRemember(*contextObject);
+}
 
-    const QQmlData *scopeObjectDdata = QQmlData::get(scopeObject);
-    if (!scopeObjectDdata || !scopeObjectDdata->propertyCache)
-        return;
+static const QQmlPropertyCache *rememberType(const QObject *object)
+{
+    if (!object)
+        return nullptr;
+    return QQmlPropertyCache::ConstPtr(QQmlData::get(object)->propertyCache).take();
+}
 
-    const QQmlData *contextObjectDdata = QQmlData::get(contextObject);
-    if (!contextObjectDdata || !contextObjectDdata->propertyCache)
+static void setupParentContextHierarchyLookup(Lookup *lookup, ExecutionEngine *engine)
+{
+    const QObject *scopeObject;
+    const QObject *contextObject;
+    if (!objectsInFrontCanBeRemembered(engine, &scopeObject, &contextObject))
         return;
 
     lookup->releasePropertyCache();
-    lookup->qmlParentContextLookup.scopeObjectPropertyCache =
-            QQmlPropertyCache::ConstPtr(scopeObjectDdata->propertyCache).take();
-    lookup->qmlParentContextLookup.contextObjectPropertyCache =
-            QQmlPropertyCache::ConstPtr(contextObjectDdata->propertyCache).take();
+    lookup->qmlParentContextLookup.scopeObjectPropertyCache = rememberType(scopeObject);
+    lookup->qmlParentContextLookup.contextObjectPropertyCache = rememberType(contextObject);
     lookup->call = Lookup::Call::ContextGetterInParentContextHierarchy;
 }
 
@@ -488,14 +499,27 @@ static OptionalReturnedValue searchContextObject(QV4::ExecutionEngine *v4,
     Resolves the global object getter on \a lookup and turns it into a lookup that caches a
     hit in the global object. The global object cannot change, and everything searched before it
     is either stable or not covered by the lookup anyway. Returns false and leaves the generic
-    global getter in place if the hit cannot be cached.
+    global getter in place if the name is not found. If the name is found but cannot be cached,
+    the lookup becomes a generic context getter and the function still returns true.
 */
 static bool cacheGlobalLookup(QV4::ExecutionEngine *v4, Lookup *lookup, ScopedValue *result)
 {
+    const QObject *scopeObjectInFront;
+    const QObject *contextObjectInFront;
+    const bool canRemember = objectsInFrontCanBeRemembered(
+            v4, &scopeObjectInFront, &contextObjectInFront);
     *result = lookup->resolveGlobalGetter(v4);
     if (lookup->call == Lookup::Call::GlobalGetterGeneric)
         return false;
-    lookup->qmlContextGlobalLookup.getterTrampoline = lookup->call;
+    if (!canRemember) {
+        lookup->call = Lookup::Call::ContextGetterGeneric;
+        return true;
+    }
+    const Lookup::Call trampoline = lookup->call;
+    lookup->qmlContextGlobalLookup.scopeObjectPropertyCache
+            = Lookup::tagPropertyCache(rememberType(scopeObjectInFront));
+    lookup->qmlContextGlobalLookup.contextObjectPropertyCache = rememberType(contextObjectInFront);
+    lookup->setGlobalGetterTrampoline(trampoline);
     lookup->call = Lookup::Call::ContextGetterInGlobalObject;
     return true;
 }
@@ -853,7 +877,10 @@ ReturnedValue QQmlContextWrapper::resolveQmlContextPropertyLookupGetter(Lookup *
         result = l->resolveGlobalGetter(engine);
         if (l->call != Lookup::Call::GlobalGetterGeneric) {
             hasProperty = true;
-            l->qmlContextGlobalLookup.getterTrampoline = l->call;
+            const Lookup::Call trampoline = l->call;
+            l->qmlContextGlobalLookup.scopeObjectPropertyCache = Lookup::tagPropertyCache(nullptr);
+            l->qmlContextGlobalLookup.contextObjectPropertyCache = nullptr;
+            l->setGlobalGetterTrampoline(trampoline);
             l->call = Lookup::Call::ContextGetterInGlobalObject;
         } else {
             // Not found. This is still a context lookup, not a global one.
@@ -1071,13 +1098,31 @@ ReturnedValue QQmlContextWrapper::lookupScopeFallbackProperty(Lookup *l, Executi
 
 ReturnedValue QQmlContextWrapper::lookupInGlobalObject(Lookup *l, ExecutionEngine *engine, Value *base)
 {
-    Q_UNUSED(base);
-    ReturnedValue result = Lookup::doCallGlobal(
-            l->qmlContextGlobalLookup.getterTrampoline, l, engine);
+    if (Heap::QmlContext *heapContext = engine->qmlContext()) {
+        const auto &data = l->qmlContextGlobalLookup;
+        const Heap::QQmlContextWrapper *wrapper = heapContext->qml();
+        const QQmlContextData *context = wrapper->context;
+        if (!context || !isSameComponentContext(l, context, engine)
+                || !matchesPropertyCache(
+                        wrapper->scopeObject,
+                        Lookup::untagPropertyCache(data.scopeObjectPropertyCache))
+                || !matchesPropertyCache(context->contextObject(), data.contextObjectPropertyCache)) {
+            return revertToGenericLookup(l, engine, base);
+        }
+    }
+
+    ReturnedValue result = Lookup::doCallGlobal(l->globalGetterTrampoline(), l, engine);
     // In the unlikely event of mutation of the global object, update the trampoline.
     if (l->call != Lookup::Call::ContextGetterInGlobalObject) {
-        l->qmlContextGlobalLookup.getterTrampoline = l->call;
-        l->call = Lookup::Call::ContextGetterInGlobalObject;
+        if (l->call == Lookup::Call::GlobalGetterGeneric) {
+            const Lookup::Call generic = l->call;
+            l->call = Lookup::Call::ContextGetterInGlobalObject;
+            l->releasePropertyCache();
+            l->call = generic;
+        } else {
+            l->setGlobalGetterTrampoline(l->call);
+            l->call = Lookup::Call::ContextGetterInGlobalObject;
+        }
     }
     return result;
 }

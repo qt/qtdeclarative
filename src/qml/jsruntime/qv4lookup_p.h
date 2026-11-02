@@ -217,11 +217,10 @@ struct Q_QML_EXPORT Lookup {
             int componentObjectIndex;
         } qmlContextIdObjectLookup;
         struct {
-            // Same as protoLookup, as used for global lookups
-            quintptr reserved1;
-            quintptr reserved2;
-            quintptr reserved3;
-            Call getterTrampoline;
+            quintptr protoId;
+            quintptr scopeObjectPropertyCache; // a (const QQmlPropertyCache * | 1 | 2 * isAccessor)
+            const Value *data;
+            const QQmlPropertyCache *contextObjectPropertyCache;
         } qmlContextGlobalLookup;
         struct {
             HeapObjectWrapper<Heap::Base, 11> qmlTypeWrapper;
@@ -456,7 +455,22 @@ struct Q_QML_EXPORT Lookup {
 
     static const QQmlPropertyCache *untagPropertyCache(quintptr propertyCache)
     {
-        return reinterpret_cast<const QQmlPropertyCache *>(propertyCache & ~quintptr(1));
+        return reinterpret_cast<const QQmlPropertyCache *>(propertyCache & ~quintptr(3));
+    }
+
+    Call globalGetterTrampoline() const
+    {
+        return (qmlContextGlobalLookup.scopeObjectPropertyCache & 2)
+                ? Call::GlobalGetterProtoAccessor
+                : Call::GlobalGetterProto;
+    }
+
+    void setGlobalGetterTrampoline(Call trampoline)
+    {
+        Q_ASSERT(trampoline == Call::GlobalGetterProto
+                 || trampoline == Call::GlobalGetterProtoAccessor);
+        auto &tagged = qmlContextGlobalLookup.scopeObjectPropertyCache;
+        tagged = (tagged & ~quintptr(2)) | (trampoline == Call::GlobalGetterProtoAccessor ? 2 : 0);
     }
 
     static void releasePropertyCache(const QQmlPropertyCache *propertyCache)
@@ -481,6 +495,10 @@ struct Q_QML_EXPORT Lookup {
         case Call::ContextGetterInParentContextHierarchy:
             releasePropertyCache(qmlParentContextLookup.scopeObjectPropertyCache);
             releasePropertyCache(qmlParentContextLookup.contextObjectPropertyCache);
+            break;
+        case Call::ContextGetterInGlobalObject:
+            releasePropertyCache(untagPropertyCache(qmlContextGlobalLookup.scopeObjectPropertyCache));
+            releasePropertyCache(qmlContextGlobalLookup.contextObjectPropertyCache);
             break;
         case Call::ContextGetterScopeObjectProperty:
         case Call::GetterQObjectProperty:

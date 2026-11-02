@@ -363,6 +363,7 @@ private slots:
     void unqualifiedName_data();
     void unqualifiedName();
     void unqualifiedPropertyChangesTarget();
+    void unqualifiedPropertyChangesTargetShadowsGlobal();
     void unqualifiedScriptStringChangingScope_data();
     void unqualifiedScriptStringChangingScope();
     void unqualifiedScriptStringContextHierarchy_data();
@@ -7845,6 +7846,31 @@ void tst_QmlCppCodegen::unqualifiedPropertyChangesTarget()
     root->setProperty("state", u"changed"_s);
     QCOMPARE(withFoo->property("result").toInt(), 2);
     QCOMPARE(withFoo->property("callResult").toInt(), 2);
+}
+
+void tst_QmlCppCodegen::unqualifiedPropertyChangesTargetShadowsGlobal()
+{
+    QQmlEngine engine;
+    QQmlComponent c(
+            &engine,
+            QUrl(u"qrc:/qt/qml/TestTypes/unqualifiedPropertyChangesTargetShadowsGlobal.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> root(c.create());
+    QVERIFY(root);
+
+    // The first target doesn't have the name. The binding finds it in the global object.
+    QObject *withoutEscape = root->property("withoutEscape").value<QObject *>();
+    QVERIFY(withoutEscape);
+    root->setProperty("state", u"changed"_s);
+    QCOMPARE(withoutEscape->property("result").toString(), u"false"_s);
+
+    // The same binding runs again with a target that has the name. It shadows the global object.
+    root->setProperty("state", QString());
+    QObject *withEscape = root->property("withEscape").value<QObject *>();
+    QVERIFY(withEscape);
+    root->setProperty("target", QVariant::fromValue(withEscape));
+    root->setProperty("state", u"changed"_s);
+    QCOMPARE(withEscape->property("result").toString(), u"true"_s);
 }
 
 void tst_QmlCppCodegen::unqualifiedScriptStringChangingScope_data()
