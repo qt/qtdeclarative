@@ -12,6 +12,8 @@
 
 #include <private/qmlutils_p.h>
 #include <private/qqmlcontext_p.h>
+#include <private/qqmlcontextdata_p.h>
+#include <private/qqmldata_p.h>
 
 using namespace Qt::StringLiterals;
 
@@ -36,6 +38,10 @@ private slots:
     void contextPropertyNamedLikeGlobal();
     void idInDifferentContext_data();
     void idInDifferentContext();
+    void cachedLookupInUserContext_data();
+    void cachedLookupInUserContext();
+    void idInOtherComponent_data();
+    void idInOtherComponent();
 };
 
 class TestObject : public QObject
@@ -51,6 +57,8 @@ public:
 
     QQmlScriptString scriptStringError() const { return m_scriptStringError; }
     void setScriptStringError(QQmlScriptString scriptString) { m_scriptStringError = scriptString; }
+
+    Q_INVOKABLE int testMethod() const { return 1; }
 
 private:
     QQmlScriptString m_scriptString;
@@ -354,7 +362,6 @@ void tst_qqmlexpression::shadowingInContextHierarchy()
     // and context. Where the name is found must not depend on what an earlier run found in a
     // different context hierarchy. All objects with the name are of the same type, and so are
     // all objects without it.
-    const QByteArray tag = QTest::currentDataTag();
     const QByteArrayList allHolders[] = { firstHolders, secondHolders };
     for (qsizetype run = 0; run < 2; ++run) {
         const QByteArrayList &holders = allHolders[run];
@@ -400,23 +407,6 @@ void tst_qqmlexpression::shadowingInContextHierarchy()
         const QVariant result = expression.evaluate();
         QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
 
-        if (run == 1) {
-            if (tag.endsWith("innermost context property shadows the scope object")
-                    || tag.endsWith("innermost context property shadows the context object")) {
-                QEXPECT_FAIL("",
-                             "The cached lookup of a scope object or context object property "
-                             "doesn't check the properties of the immediate context. See "
-                             "QQmlContextWrapper::lookupScopeObjectProperty() and "
-                             "lookupContextObjectProperty()",
-                             Abort);
-            } else if (tag.endsWith("innermost context property shadows a parent context")) {
-                QEXPECT_FAIL("",
-                             "The cached lookup in the parent context hierarchy doesn't check "
-                             "the properties of the immediate context. See "
-                             "QQmlContextWrapper::lookupInParentContextHierarchy()",
-                             Abort);
-            }
-        }
         QCOMPARE(nameHolderOf(result), *holder);
     }
 }
@@ -494,15 +484,195 @@ void tst_qqmlexpression::idInDifferentContext()
         QQmlExpression expression(script, context, root.get());
         const QVariant result = expression.evaluate();
         QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
-        if (context == componentContext && !firstInComponentContext) {
-            QEXPECT_FAIL("",
-                         "The cached lookup in the parent context hierarchy doesn't check the "
-                         "ids of the immediate context. "
-                         "See QQmlContextWrapper::lookupInParentContextHierarchy()",
-                         Abort);
-        }
         QCOMPARE(result.value<QObject *>(), named);
     }
+}
+
+void tst_qqmlexpression::cachedLookupInUserContext_data()
+{
+    QTest::addColumn<QByteArray>("holder");
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("callable");
+
+    QTest::addRow("scope object property") << "scopeProperty"_ba << u"scopeProperty"_s << false;
+    QTest::addRow("scope object method") << "scopeMethod"_ba << u"scopeMethod"_s << true;
+    QTest::addRow("context object property")
+            << "contextObjectProperty"_ba << u"contextProperty"_s << false;
+    QTest::addRow("context object method")
+            << "contextObjectMethod"_ba << u"contextMethod"_s << true;
+    QTest::addRow("id") << "idObject"_ba << u"theId"_s << false;
+    QTest::addRow("parent context property")
+            << "parentProperty"_ba << u"contextProperty"_s << false;
+    QTest::addRow("parent context method") << "parentMethod"_ba << u"contextMethod"_s << true;
+    QTest::addRow("id in parent context") << "parentId"_ba << u"theId"_s << false;
+}
+
+void tst_qqmlexpression::cachedLookupInUserContext()
+{
+    QFETCH(QByteArray, holder);
+    QFETCH(QString, name);
+    QFETCH(bool, callable);
+
+    qmlRegisterType<TestObject>("Test", 1, 0, "TestObject");
+
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("cachedLookupInUserContext.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> root(c.create());
+    QVERIFY(root);
+
+    QObject *scope = root->property(holder).value<QObject *>();
+    QVERIFY(scope);
+    const QQmlScriptString script = scope->property("scriptString").value<QQmlScriptString>();
+
+    // First, let the lookups cache what the context the engine created provides.
+    QQmlContext *componentContext = qmlContext(scope);
+    QVERIFY(componentContext);
+    const QVariant shadow = callable
+            ? engine.evaluate(u"(function() { return 2 })"_s).toVariant(QJSValue::RetainJSObjects)
+            : QVariant(2);
+    for (int i = 0; i < 2; ++i) {
+        QQmlExpression expression(script, componentContext, scope);
+        const QVariant result = expression.evaluate();
+        QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
+        QVERIFY(result.isValid());
+        QVERIFY(result != QVariant(2));
+    }
+
+    // Then run the same function in a context the user has created. Its scope object and its
+    // context object have the same types as before, but it has a property that shadows the name.
+    QQmlContext userContext(componentContext);
+    userContext.setContextObject(componentContext->contextObject());
+    userContext.setContextProperty(name, shadow);
+
+    for (int i = 0; i < 2; ++i) {
+        QQmlExpression expression(script, &userContext, scope);
+        const QVariant result = expression.evaluate();
+        QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
+        QCOMPARE(result, QVariant(2));
+    }
+}
+
+void tst_qqmlexpression::idInOtherComponent_data()
+{
+    QTest::addColumn<QByteArray>("component");
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("otherScope");
+    QTest::addColumn<bool>("otherDocument");
+
+    const struct
+    {
+        const char *description;
+        QByteArray component;
+        QString name;
+        bool otherScope;
+    } cases[] = {
+        { "parent context", "parentContext"_ba, u"theName"_s, false },
+        { "parent context, other scope object", "parentContext"_ba, u"theName"_s, true },
+        { "scope object property", "property"_ba, u"scriptStringError"_s, false },
+        { "context object property", "property"_ba, u"scriptStringError"_s, true },
+        { "scope object method", "method"_ba, u"testMethod"_s, false },
+        { "context object method", "method"_ba, u"testMethod"_s, true },
+    };
+
+    for (const auto &c : cases) {
+        QTest::addRow("%s, sibling component", c.description)
+                << c.component << c.name << c.otherScope << false;
+        QTest::addRow("%s, other document", c.description)
+                << c.component << c.name << c.otherScope << true;
+    }
+}
+
+void tst_qqmlexpression::idInOtherComponent()
+{
+    QFETCH(QByteArray, component);
+    QFETCH(QString, name);
+    QFETCH(bool, otherScope);
+    QFETCH(bool, otherDocument);
+
+    qmlRegisterType<TestObject>("Test", 1, 0, "TestObject");
+
+    QQmlEngine engine;
+    const auto load = [&](const char *file) {
+        QQmlComponent c(&engine, testFileUrl(file));
+        if (!c.isReady())
+            qWarning().noquote() << c.errorString();
+        return std::unique_ptr<QObject>(c.create());
+    };
+
+    const std::unique_ptr<QObject> root = load("idInOtherComponent.qml");
+    QVERIFY(root);
+    const std::unique_ptr<QObject> otherRoot = load("idInOtherDocument.qml");
+    QVERIFY(otherRoot);
+
+    const auto create = [](QObject *document, const QByteArray &name) {
+        QQmlComponent *c = document->property(name).value<QQmlComponent *>();
+        return std::unique_ptr<QObject>(c ? c->create(c->creationContext()) : nullptr);
+    };
+
+    const std::unique_ptr<QObject> withoutId = create(root.get(), component);
+    QVERIFY(withoutId);
+    const std::unique_ptr<QObject> withId = otherDocument ? create(otherRoot.get(), component)
+                                                          : create(root.get(), component + "Id");
+    QVERIFY(withId);
+
+    QObject *withoutIdScope = withoutId.get();
+    QObject *withIdScope = withId.get();
+    if (otherScope) {
+        withoutIdScope = withIdScope = root->property("otherScope").value<QObject *>();
+        QVERIFY(withoutIdScope);
+    }
+
+    // Both contexts are internal, and both context objects share a property cache. Only the
+    // ids of the immediate contexts differ. Components in different documents can have the
+    // same object index.
+    QQmlContext *withoutIdContext = qmlContext(withoutId.get());
+    QQmlContext *withIdContext = qmlContext(withId.get());
+    QVERIFY(withoutIdContext);
+    QVERIFY(withIdContext);
+    const QQmlRefPointer<QQmlContextData> withoutIdContextData =
+            QQmlContextData::get(withoutIdContext);
+    const QQmlRefPointer<QQmlContextData> withIdContextData = QQmlContextData::get(withIdContext);
+    QVERIFY(withoutIdContextData->isInternal());
+    QVERIFY(withIdContextData->isInternal());
+    QCOMPARE(QQmlData::get(withoutId.get())->propertyCache,
+             QQmlData::get(withId.get())->propertyCache);
+    if (otherDocument) {
+        QCOMPARE_NE(withoutIdContextData->typeCompilationUnit(),
+                    withIdContextData->typeCompilationUnit());
+        QCOMPARE(withoutIdContextData->componentObjectIndex(),
+                 withIdContextData->componentObjectIndex());
+    } else {
+        QCOMPARE(withoutIdContextData->typeCompilationUnit(),
+                 withIdContextData->typeCompilationUnit());
+        QCOMPARE_NE(withoutIdContextData->componentObjectIndex(),
+                    withIdContextData->componentObjectIndex());
+    }
+
+    // A freshly compiled expression finds the id of the immediate context.
+    {
+        QQmlExpression expression(withIdContext, withIdScope, name);
+        const QVariant result = expression.evaluate();
+        QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
+        QCOMPARE(result.value<QObject *>(), withId.get());
+    }
+
+    const QQmlScriptString script = withoutId->property("scriptString").value<QQmlScriptString>();
+
+    // Let the lookup cache where the name is found without an id in the immediate context.
+    for (int i = 0; i < 2; ++i) {
+        QQmlExpression expression(script, withoutIdContext, withoutIdScope);
+        const QVariant result = expression.evaluate();
+        QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
+        QVERIFY(result.isValid());
+        QCOMPARE_NE(result.value<QObject *>(), withId.get());
+    }
+
+    // The same code in the other component's context has to find that component's id first.
+    QQmlExpression expression(script, withIdContext, withIdScope);
+    const QVariant result = expression.evaluate();
+    QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
+    QCOMPARE(result.value<QObject *>(), withId.get());
 }
 
 QTEST_MAIN(tst_qqmlexpression)

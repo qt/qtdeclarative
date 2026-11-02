@@ -8013,7 +8013,6 @@ void tst_QmlCppCodegen::unqualifiedScriptStringContextHierarchy()
     // and context. Where the name is found must not depend on what an earlier run found in a
     // different context hierarchy. All objects with the name are of the same type, and so are
     // all objects without it.
-    const QByteArray tag = QTest::currentDataTag();
     const QByteArrayList allHolders[] = { firstHolders, secondHolders };
     for (qsizetype run = 0; run < 2; ++run) {
         const QByteArrayList &holders = allHolders[run];
@@ -8059,23 +8058,6 @@ void tst_QmlCppCodegen::unqualifiedScriptStringContextHierarchy()
         const QVariant result = expression.evaluate();
         QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
 
-        if (run == 1) {
-            if (tag.endsWith("innermost context property shadows the scope object")
-                    || tag.endsWith("innermost context property shadows the context object")) {
-                QEXPECT_FAIL("",
-                             "The cached lookup of a scope object or context object property "
-                             "doesn't check the properties of the immediate context. See "
-                             "QQmlContextWrapper::lookupScopeObjectProperty() and "
-                             "lookupContextObjectProperty()",
-                             Abort);
-            } else if (tag.endsWith("innermost context property shadows a parent context")) {
-                QEXPECT_FAIL("",
-                             "The cached lookup in the parent context hierarchy doesn't check "
-                             "the properties of the immediate context. See "
-                             "QQmlContextWrapper::lookupInParentContextHierarchy()",
-                             Abort);
-            }
-        }
         QCOMPARE(nameHolderOf(result), *holder);
     }
 }
@@ -8172,20 +8154,15 @@ void tst_QmlCppCodegen::unqualifiedScriptStringGlobalName()
 
         const bool shadowedByObjectOrContextProperty = shadows.contains("scope")
                 || shadows.contains("contextObject") || shadows.contains("contextProperty");
-        if (run == 0 && (isTranslation || isNaN) && shadowedByObjectOrContextProperty) {
+        // The contexts are created by the user. Lookups aren't cached in those. Therefore, both
+        // runs resolve the name anew.
+        if ((isTranslation || isNaN) && shadowedByObjectOrContextProperty) {
             QEXPECT_FAIL("",
                          isNaN ? "NaN is not folded (\"Nan\" typo in the code generator) and "
                                  "QQmlContextWrapper::getPropertyAndBase() searches all scopes and "
                                  "contexts before the global object"
                                : "QQmlContextWrapper::getPropertyAndBase() searches all scopes and "
                                  "contexts before the translation functions",
-                         Abort);
-        } else if (run == 1 && (global.builtIn & Global) && firstShadows.isEmpty()
-                   && shadowedByObjectOrContextProperty) {
-            QEXPECT_FAIL("",
-                         "The cached lookup in the global object doesn't check the scope object, "
-                         "context object, and context properties. See "
-                         "QQmlContextWrapper::lookupInGlobalObject()",
                          Abort);
         }
         QCOMPARE(result.toString(),
@@ -8233,13 +8210,6 @@ void tst_QmlCppCodegen::unqualifiedScriptStringId()
         QQmlExpression expression(script, context, root.get());
         const QVariant result = expression.evaluate();
         QVERIFY2(!expression.hasError(), qPrintable(expression.error().toString()));
-        if (context == componentContext && !firstInComponentContext) {
-            QEXPECT_FAIL("",
-                         "The cached lookup in the parent context hierarchy doesn't check the "
-                         "ids of the immediate context. "
-                         "See QQmlContextWrapper::lookupInParentContextHierarchy()",
-                         Abort);
-        }
         QCOMPARE(result.value<QObject *>(), named);
     }
 }

@@ -76,7 +76,7 @@ public:
     Q_OBJECT_BINDABLE_PROPERTY(HelloWorld, QString, greeting);
 };
 
-class ANON_signalHandlers : public QObject, public ContextRegistrator
+class ANON_signalHandlers : public QObject
 {
     Q_OBJECT
     QML_ANONYMOUS
