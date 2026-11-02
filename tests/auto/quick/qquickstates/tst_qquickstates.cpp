@@ -2144,10 +2144,6 @@ void tst_qquickstates::propertyChangesTargetShadowsContextObject()
     QVERIFY(withFoo);
     root->setProperty("target", QVariant::fromValue(withFoo));
     rootPrivate->setState(QStringLiteral("changed"));
-    QEXPECT_FAIL("",
-                 "The cached lookup of a context object property doesn't check the scope object. "
-                 "See QQmlContextWrapper::lookupContextObjectProperty()",
-                 Abort);
     QCOMPARE(withFoo->property("result").toInt(), 2);
     QCOMPARE(withFoo->property("callResult").toInt(), 2);
 }
