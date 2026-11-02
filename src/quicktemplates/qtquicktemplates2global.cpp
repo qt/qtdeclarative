@@ -11,6 +11,7 @@
 #include "qquickpopupitem_p_p.h"
 #include "qquickscrollbar_p.h"
 #include "qquickslider_p.h"
+#include "qquickdial_p.h"
 #include "accessible/qaccessiblequickapplicationwindow_p.h"
 #include "accessible/qaccessiblequickcontrol_p.h"
 #include "accessible/qaccessiblequickpage_p.h"
@@ -18,6 +19,7 @@
 #include "accessible/qaccessiblequickscrollbar_p.h"
 #include "accessible/qaccessiblequickslider_p.h"
 #include "accessible/qaccessiblequickspinbox_p.h"
+#include "accessible/qaccessiblequickdial_p.h"
 #endif
 
 QT_BEGIN_NAMESPACE
@@ -33,6 +35,8 @@ static QAccessibleInterface *qQuickAccessibleFactory(const QString &classname, Q
         return new QAccessibleQuickSlider(qobject_cast<QQuickSlider *>(object));
     if (classname == u"QQuickSpinBox" || classname == u"QQuickDoubleSpinBox")
         return new QAccessibleQuickSpinBox(qobject_cast<QQuickControl *>(object));
+    if (classname == u"QQuickDial")
+        return new QAccessibleQuickDial(qobject_cast<QQuickDial *>(object));
     if (classname == u"QQuickControl")
         return new QAccessibleQuickControl(qobject_cast<QQuickControl *>(object));
     if (classname == u"QQuickPopupItem")

@@ -1022,6 +1022,33 @@ void QQuickDial::accessibilityActiveChanged(bool active)
         setAccessibleProperty("pressed", d->pressed);
 }
 
+void QQuickDial::accessibilityIncrease()
+{
+    Q_D(QQuickDial);
+    const qreal oldValue = d->value;
+    increase();
+    if (!qFuzzyCompare(d->value, oldValue))
+        emit moved();
+}
+
+void QQuickDial::accessibilityDecrease()
+{
+    Q_D(QQuickDial);
+    const qreal oldValue = d->value;
+    decrease();
+    if (!qFuzzyCompare(d->value, oldValue))
+        emit moved();
+}
+
+void QQuickDial::accessibilitySetValue(qreal value)
+{
+    Q_D(QQuickDial);
+    const qreal oldValue = d->value;
+    setValue(value);
+    if (!qFuzzyCompare(d->value, oldValue))
+        emit moved();
+}
+
 QAccessible::Role QQuickDial::accessibleRole() const
 {
     return QAccessible::Dial;

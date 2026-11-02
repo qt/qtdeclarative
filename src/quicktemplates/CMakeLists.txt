@@ -156,6 +156,7 @@ qt_internal_extend_target(QuickTemplates2 CONDITION QT_FEATURE_accessibility
         accessible/qaccessiblequickscrollbar.cpp accessible/qaccessiblequickscrollbar_p.h
         accessible/qaccessiblequickslider.cpp accessible/qaccessiblequickslider_p.h
         accessible/qaccessiblequickspinbox.cpp accessible/qaccessiblequickspinbox_p.h
+        accessible/qaccessiblequickdial.cpp accessible/qaccessiblequickdial_p.h
 )
 
 qt_internal_extend_target(QuickTemplates2 CONDITION QT_FEATURE_quicktemplates2_container
