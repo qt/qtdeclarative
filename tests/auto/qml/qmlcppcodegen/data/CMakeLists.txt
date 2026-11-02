@@ -415,6 +415,7 @@ set(qml_files
     unqualifiedName/TypeBoundRoot.qml
     unqualifiedName/TypeRoot.qml
     unqualifiedPropertyChangesTarget.qml
+    unqualifiedPropertyChangesTargetShadowsGlobal.qml
     unqualifiedScriptStringChangingScope.qml
     unqualifiedScriptStringContextHierarchy.qml
     unqualifiedScriptStringGlobalName.qml
