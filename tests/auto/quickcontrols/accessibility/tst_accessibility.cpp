@@ -24,6 +24,7 @@
 #include <QtQuick/private/qquickaccessibleattached_p.h>
 #endif
 
+
 Q_LOGGING_CATEGORY(lcNoTransparentText, "qt.quick.controls.tests.accessibility.notransparenttext")
 
 using namespace QQuickControlsTestUtils;
@@ -50,6 +51,12 @@ private slots:
     void actionAccessibilityImplicitName();
 
     void sliderTest();
+    void spinBoxStepModifies_data();
+    void spinBoxStepModifies();
+    void valueSetIsUserChange_data();
+    void valueSetIsUserChange();
+    void actionHandlerOverridesStep_data();
+    void actionHandlerOverridesStep();
 
     void accessibleName();
     void locale();
@@ -431,6 +438,133 @@ void tst_accessibility::sliderTest()
         QCOMPARE(valueIface->minimumValue(), 0);
         QCOMPARE(valueIface->maximumValue(), 100);
     }
+#endif
+}
+
+void tst_accessibility::spinBoxStepModifies_data()
+{
+    QTest::addColumn<QByteArray>("qml");
+    QTest::newRow("SpinBox") << QByteArray("SpinBox { from: 0; to: 10; value: 5 }");
+    QTest::newRow("DoubleSpinBox") << QByteArray("DoubleSpinBox { from: 0; to: 10; value: 5 }");
+}
+
+// Increase and decrease from an assistive technology are user
+// interaction and emit valueModified().
+void tst_accessibility::spinBoxStepModifies()
+{
+#if QT_CONFIG(accessibility)
+    if (!QAccessible::isActive()) {
+        QPlatformAccessibility *accessibility = platformAccessibility();
+        if (!accessibility)
+            QSKIP("No QPlatformAccessibility available.");
+        accessibility->setActive(true);
+    }
+
+    QFETCH(QByteArray, qml);
+    QQmlComponent component(engine.get());
+    component.setData("import QtQuick.Controls\n" + qml, QUrl());
+    QScopedPointer<QObject> object(component.create());
+    QVERIFY2(!object.isNull(), qPrintable(component.errorString()));
+
+    QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(object.get());
+    QVERIFY(iface);
+    QAccessibleActionInterface *actionIface = iface->actionInterface();
+    QVERIFY(actionIface);
+
+    QSignalSpy modifiedSpy(object.get(), SIGNAL(valueModified()));
+    actionIface->doAction(QAccessibleActionInterface::increaseAction());
+    QCOMPARE(object->property("value").toDouble(), 6);
+    QCOMPARE(modifiedSpy.size(), 1);
+    actionIface->doAction(QAccessibleActionInterface::decreaseAction());
+    QCOMPARE(object->property("value").toDouble(), 5);
+    QCOMPARE(modifiedSpy.size(), 2);
+
+    // Setting the value is not stepping: no valueModified()
+    object->setProperty("value", 7);
+    QCOMPARE(modifiedSpy.size(), 2);
+#endif
+}
+
+void tst_accessibility::valueSetIsUserChange_data()
+{
+    QTest::addColumn<QByteArray>("qml");
+    QTest::addColumn<QByteArray>("userSignal");
+    QTest::newRow("SpinBox") << QByteArray("SpinBox { from: 0; to: 10; value: 5 }")
+                             << QByteArray(SIGNAL(valueModified()));
+    QTest::newRow("DoubleSpinBox") << QByteArray("DoubleSpinBox { from: 0; to: 10; value: 5 }")
+                                   << QByteArray(SIGNAL(valueModified()));
+}
+
+// An assistive technology setting the value is user interaction too
+void tst_accessibility::valueSetIsUserChange()
+{
+#if QT_CONFIG(accessibility)
+    if (!QAccessible::isActive()) {
+        QPlatformAccessibility *accessibility = platformAccessibility();
+        if (!accessibility)
+            QSKIP("No QPlatformAccessibility available.");
+        accessibility->setActive(true);
+    }
+
+    QFETCH(QByteArray, qml);
+    QFETCH(QByteArray, userSignal);
+    QQmlComponent component(engine.get());
+    component.setData("import QtQuick.Controls\n" + qml, QUrl());
+    QScopedPointer<QObject> object(component.create());
+    QVERIFY2(!object.isNull(), qPrintable(component.errorString()));
+
+    QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(object.get());
+    QVERIFY(iface);
+    QAccessibleValueInterface *valueIface = iface->valueInterface();
+    QVERIFY(valueIface);
+
+    QSignalSpy userSpy(object.get(), userSignal.constData());
+    valueIface->setCurrentValue(7);
+    QCOMPARE(object->property("value").toDouble(), 7);
+    QCOMPARE(userSpy.size(), 1);
+
+    // Out of range: clamped, like the control's own setValue()
+    valueIface->setCurrentValue(20);
+    QCOMPARE(object->property("value").toDouble(), 10);
+    QCOMPARE(userSpy.size(), 2);
+#endif
+}
+
+void tst_accessibility::actionHandlerOverridesStep_data()
+{
+    QTest::addColumn<QByteArray>("control");
+    QTest::newRow("SpinBox") << QByteArray("SpinBox");
+    QTest::newRow("DoubleSpinBox") << QByteArray("DoubleSpinBox");
+}
+
+// An Accessible.onIncreaseAction handler replaces the control's own step
+void tst_accessibility::actionHandlerOverridesStep()
+{
+#if QT_CONFIG(accessibility)
+    if (!QAccessible::isActive()) {
+        QPlatformAccessibility *accessibility = platformAccessibility();
+        if (!accessibility)
+            QSKIP("No QPlatformAccessibility available.");
+        accessibility->setActive(true);
+    }
+
+    QFETCH(QByteArray, control);
+    QQmlComponent component(engine.get());
+    component.setData("import QtQuick\nimport QtQuick.Controls\n" + control
+                              + " { property int handled: 0; from: 0; to: 10; value: 5\n"
+                                "  Accessible.onIncreaseAction: handled++ }",
+                      QUrl());
+    QScopedPointer<QObject> object(component.create());
+    QVERIFY2(!object.isNull(), qPrintable(component.errorString()));
+
+    QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(object.get());
+    QVERIFY(iface);
+    QAccessibleActionInterface *actionIface = iface->actionInterface();
+    QVERIFY(actionIface);
+
+    actionIface->doAction(QAccessibleActionInterface::increaseAction());
+    QCOMPARE(object->property("handled").toInt(), 1);
+    QCOMPARE(object->property("value").toDouble(), 5);
 #endif
 }
 

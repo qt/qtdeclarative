@@ -605,6 +605,23 @@ protected:
         if (active)
             d->q_func()->setAccessibleProperty("editable", d->editable);
     }
+
+    // Changes through the accessibility API are considered user interaction and
+    // emit valueModified()
+    void accessibilityIncrease()
+    {
+        d_func()->increase(QQuickAbstractSpinBoxPrivate::ValueStatus::Modified);
+    }
+
+    void accessibilityDecrease()
+    {
+        d_func()->decrease(QQuickAbstractSpinBoxPrivate::ValueStatus::Modified);
+    }
+
+    void accessibilitySetValue(ValueType value)
+    {
+        d_func()->setValue(value, false /* wrap */, QQuickAbstractSpinBoxPrivate::ValueStatus::Modified);
+    }
 #endif
 
 protected:

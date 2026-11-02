@@ -184,6 +184,9 @@ private:
     Q_DISABLE_COPY(QQuickDoubleSpinBox)
     Q_DECLARE_PRIVATE(QQuickDoubleSpinBox)
     friend class QQuickAbstractSpinBox<QQuickDoubleSpinBox, double>;
+#if QT_CONFIG(accessibility)
+    friend class QAccessibleQuickSpinBox;
+#endif
     QQuickControlPrivate *d_base_func();
     const QQuickControlPrivate *d_base_func() const;
 };
