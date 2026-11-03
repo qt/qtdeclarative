@@ -19,6 +19,7 @@ public:
 private slots:
     void initTestCase() override;
     void basicShape();
+    void setInnerArcRatio();
     void changeSignals();
     void changeSignals_data();
     void fillItem();
@@ -59,6 +60,29 @@ void tst_QQuickEllipseShape::basicShape()
     QCOMPARE(ellipseShape->strokeColor(), QColor(Qt::black));
     QCOMPARE(ellipseShape->fillColor(), QColor(Qt::white));
     QCOMPARE(ellipseShape->fillItem(), nullptr);
+}
+
+void tst_QQuickEllipseShape::setInnerArcRatio()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("ellipseshape1.qml"));
+    QQuickEllipseShape *ellipseShape = qobject_cast<QQuickEllipseShape *>(c.create());
+    QVERIFY2(ellipseShape, qPrintable(c.errorString()));
+
+    QCOMPARE(ellipseShape->innerArcRatio(), 0);
+    QCOMPARE(ellipseShape->fillColor(), QColor(Qt::white));
+
+    ellipseShape->setFillColor(QColor(Qt::red));
+
+    // when inner acr is 1.0 => the visible fill color is transparent
+    // anyway, the ellipse maintains fill color internally
+    // and restores it if the inner arc ratio changes
+    ellipseShape->setInnerArcRatio(1.0);
+    QCOMPARE(ellipseShape->fillColor(), QColor(Qt::red));
+    ellipseShape->setInnerArcRatio(0.5);
+    QCOMPARE(ellipseShape->fillColor(), QColor(Qt::red));
+    ellipseShape->setInnerArcRatio(0);
+    QCOMPARE(ellipseShape->fillColor(), QColor(Qt::red));
 }
 
 void tst_QQuickEllipseShape::changeSignals_data()

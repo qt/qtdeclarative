@@ -133,8 +133,12 @@ public:
     void drawWithoutInnerRadius(QVector2D center, QVector2D ellipseRadius);
 
     void updatePath();
+    void updateFill();
 
     QQuickShapePath *path = nullptr;
+
+    QColor fillColor = QColorConstants::White;
+    QPointer<QQuickShapeGradient> fillGradient = nullptr;
 
     qreal startAngle = 0;
     qreal sweepAngle = 360;

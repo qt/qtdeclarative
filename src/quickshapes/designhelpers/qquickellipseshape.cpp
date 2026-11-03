@@ -413,32 +413,27 @@ void QQuickEllipseShapePrivate::drawInnerArcRounded(QVector2D center, QVector2D 
 void QQuickEllipseShapePrivate::drawOuterArc(QVector2D center, QVector2D ellipseRadius)
 {
     const qreal beginAngle = arc_angle(startAngle);
-    const qreal endAngle = arc_angle(startAngle + sweepAngle);
 
-    const qreal alpha = std::clamp(std::fabs(sweepAngle), qreal(0.0), qreal(359.9));
-    bool isFull = (alpha <= 0.0f || alpha >= 359.0f);
+    const qreal alpha = std::clamp(std::fabs(sweepAngle), qreal(0.0), qreal(360));
+    const bool isFull = alpha > 359.0;
 
-    // QQuickPathArc has some weird behavior when it starts and ends at the same point
-    // leave some gap between the start and the end points in order to avoid it
-    const auto beginPoint = arc_point(center, ellipseRadius, isFull ? 0 : beginAngle);
-    const auto endPoint = arc_point(center, ellipseRadius, isFull ? 359.9 : endAngle);
+    const auto beginPoint = arc_point(center, ellipseRadius, beginAngle);
+    const auto dir = sweepAngle > 0.0 ? QQuickPathArc::Clockwise : QQuickPathArc::Counterclockwise;
 
     path->setStartX(beginPoint.x());
     path->setStartY(beginPoint.y());
 
-    addArc(endPoint, ellipseRadius,
-           isFull ? QQuickPathArc::Clockwise
-                  : (sweepAngle > 0.0f ? QQuickPathArc::Clockwise
-                                       : QQuickPathArc::Counterclockwise),
-           isFull ? true : alpha > 180.0f);
+    if (isFull) {
+        // split the full arc in two half arcs to avoid issues of the large arc
+        const qreal midAngle = sweepAngle > 0.0 ? beginAngle + 180.0 : beginAngle - 180.0;
+        const auto midPoint = arc_point(center, ellipseRadius, midAngle);
 
-    // add reverse arc to hide fill color
-    if (qFuzzyCompare(innerArcRatio, 1)) {
-        addArc(beginPoint, ellipseRadius,
-               isFull ? QQuickPathArc::Counterclockwise
-                      : (sweepAngle > 0.0f ? QQuickPathArc::Counterclockwise
-                                           : QQuickPathArc::Clockwise),
-               isFull ? true : alpha > 180.0f);
+        addArc(midPoint, ellipseRadius, dir); // from begin to mid point
+        addArc(beginPoint, ellipseRadius, dir); // from mid point back to begin
+    } else {
+        const qreal endAngle = arc_angle(startAngle + sweepAngle);
+        const auto endPoint = arc_point(center, ellipseRadius, endAngle);
+        addArc(endPoint, ellipseRadius, dir, alpha > 180.0);
     }
 }
 
@@ -452,7 +447,7 @@ void QQuickEllipseShapePrivate::drawFullInnerArc(QVector2D center, QVector2D ell
     arc->setStartAngle(beginAngle);
     arc->setRadiusX(innerArcRatio * ellipseRadius.x());
     arc->setRadiusY(innerArcRatio * ellipseRadius.y());
-    arc->setSweepAngle(sweepAngle);
+    arc->setSweepAngle(std::copysign(qreal(360), sweepAngle));
     QQuickPathPrivate::get(path)->appendPathElement(arc);
 }
 
@@ -495,8 +490,8 @@ void QQuickEllipseShapePrivate::updatePath()
 
     QQuickPathPrivate::get(path)->clearPathElements(QQuickPathPrivate::DeleteElementPolicy::Delete);
 
-    const qreal alpha = std::clamp(std::fabs(sweepAngle), qreal(0.0), qreal(359.9));
-    const bool isFull = alpha >= 359.0;
+    const qreal alpha = std::clamp(std::fabs(sweepAngle), qreal(0.0), qreal(360));
+    const bool isFull = alpha > 359.0;
 
     if (qFuzzyCompare(alpha, 0))
         return;
@@ -525,6 +520,13 @@ void QQuickEllipseShapePrivate::updatePath()
     } else {
         drawOuterArc(center, ellipseRadius);
     }
+}
+
+void QQuickEllipseShapePrivate::updateFill()
+{
+    const bool outlineOnly = qFuzzyCompare(innerArcRatio, 1);
+    path->setFillColor(outlineOnly ? QColor(Qt::transparent) : fillColor);
+    path->setFillGradient(outlineOnly ? nullptr : fillGradient.data());
 }
 
 /*!
@@ -594,7 +596,7 @@ QQuickEllipseShape::QQuickEllipseShape(QQuickItem *parent)
     d->path->setParent(this);
     d->path->setStrokeWidth(1);
     d->path->setStrokeColor(QColorConstants::Black);
-    d->path->setFillColor(QColorConstants::White);
+    d->updateFill();
 
     d->sp.append(d->path);
     d->path->setParent(this);
@@ -602,14 +604,12 @@ QQuickEllipseShape::QQuickEllipseShape(QQuickItem *parent)
 
     connect(d->path, &QQuickShapePath::strokeColorChanged, this, &QQuickEllipseShape::strokeColorChanged);
     connect(d->path, &QQuickShapePath::strokeWidthChanged, this, &QQuickEllipseShape::strokeWidthChanged);
-    connect(d->path, &QQuickShapePath::fillColorChanged, this, &QQuickEllipseShape::fillColorChanged);
     connect(d->path, &QQuickShapePath::joinStyleChanged, this, &QQuickEllipseShape::joinStyleChanged);
     connect(d->path, &QQuickShapePath::capStyleChanged, this, &QQuickEllipseShape::capStyleChanged);
     connect(d->path, &QQuickShapePath::strokeStyleChanged, this, &QQuickEllipseShape::strokeStyleChanged);
     connect(d->path, &QQuickShapePath::dashOffsetChanged, this, &QQuickEllipseShape::dashOffsetChanged);
     connect(d->path, &QQuickShapePath::dashPatternChanged, this, &QQuickEllipseShape::dashPatternChanged);
     connect(d->path, &QQuickShapePath::fillItemChanged, this, &QQuickEllipseShape::fillItemChanged);
-    connect(d->path, &QQuickShapePath::fillGradientChanged, this, &QQuickEllipseShape::fillGradientChanged);
     connect(d->path, &QQuickShapePath::fillRuleChanged, this, &QQuickEllipseShape::fillRuleChanged);
 }
 
@@ -733,6 +733,7 @@ void QQuickEllipseShape::setInnerArcRatio(qreal innerArcRatio)
     if (qFuzzyCompare(d->innerArcRatio, innerArcRatio))
         return;
     d->innerArcRatio = innerArcRatio;
+    d->updateFill();
     d->updatePath();
     emit innerArcRatioChanged();
 }
@@ -776,13 +777,17 @@ void QQuickEllipseShape::setStrokeWidth(qreal width)
 QColor QQuickEllipseShape::fillColor() const
 {
     Q_D(const QQuickEllipseShape);
-    return d->path->fillColor();
+    return d->fillColor;
 }
 
 void QQuickEllipseShape::setFillColor(const QColor &color)
 {
     Q_D(QQuickEllipseShape);
-    d->path->setFillColor(color);
+    if (d->fillColor == color)
+        return;
+    d->fillColor = color;
+    d->updateFill();
+    emit fillColorChanged();
 }
 
 /*!
@@ -910,7 +915,11 @@ QQuickShapeGradient *QQuickEllipseShape::fillGradient() const
 void QQuickEllipseShape::setFillGradient(QQuickShapeGradient *fillGradient)
 {
     Q_D(QQuickEllipseShape);
-    d->path->setFillGradient(fillGradient);
+    if (d->fillGradient == fillGradient)
+        return;
+    d->fillGradient = fillGradient;
+    d->updateFill();
+    emit fillGradientChanged();
 }
 
 void QQuickEllipseShape::resetFillGradient()
