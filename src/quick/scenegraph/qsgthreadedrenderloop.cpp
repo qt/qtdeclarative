@@ -650,7 +650,7 @@ void QSGRenderThread::syncAndRender()
         }
 
         const QSize previousOutputSize = cd->swapchain->currentPixelSize();
-        if (previousOutputSize != effectiveOutputSize || cd->swapchainJustBecameRenderable || swapchainOutOfDate) {
+        if (!cd->hasActiveSwapchain || previousOutputSize != effectiveOutputSize || cd->swapchainJustBecameRenderable || swapchainOutOfDate) {
             if (cd->swapchainJustBecameRenderable)
                 qCDebug(QSG_LOG_RENDERLOOP, QSG_RT_PAD, "just became exposed");
             if (swapchainOutOfDate)
@@ -658,6 +658,7 @@ void QSGRenderThread::syncAndRender()
 
             cd->hasActiveSwapchain = cd->swapchain->createOrResize();
             if (!cd->hasActiveSwapchain) {
+                cd->hasRenderableSwapchain = false;
                 bool bailOut = false;
                 if (rhi->isDeviceLost()) {
                     handleDeviceLoss();
@@ -669,27 +670,25 @@ void QSGRenderThread::syncAndRender()
                     teardownGraphics();
                     bailOut = true;
                 }
-                if (bailOut) {
+                if (bailOut)
                     QCoreApplication::postEvent(window, new QEvent(QEvent::Type(QQuickWindowPrivate::FullUpdateRequest)));
-                    if (syncRequested) {
-                        // Lock like sync() would do. Note that exposeRequested always includes syncRequested.
-                        qCDebug(QSG_LOG_RENDERLOOP, QSG_RT_PAD, "- bailing out due to failed swapchain init, wake Gui");
-                        mutex.lock();
-                        waitCondition.wakeOne();
-                        mutex.unlock();
-                    }
-                    return;
+                else
+                    qWarning("Failed to build or resize swapchain");
+                if (syncRequested) {
+                    // Lock like sync() would do. Note that exposeRequested always includes syncRequested.
+                    qCDebug(QSG_LOG_RENDERLOOP, QSG_RT_PAD, "- bailing out due to failed swapchain init, wake Gui");
+                    mutex.lock();
+                    waitCondition.wakeOne();
+                    mutex.unlock();
                 }
+                return;
             }
 
             cd->swapchainJustBecameRenderable = false;
             swapchainOutOfDate = false;
             cd->hasRenderableSwapchain = cd->hasActiveSwapchain;
 
-            if (!cd->hasActiveSwapchain)
-                qWarning("Failed to build or resize swapchain");
-            else
-                qCDebug(QSG_LOG_RENDERLOOP) << "rhi swapchain size" << cd->swapchain->currentPixelSize();
+            qCDebug(QSG_LOG_RENDERLOOP) << "rhi swapchain size" << cd->swapchain->currentPixelSize();
         }
 
         emit window->beforeFrameBegin();
