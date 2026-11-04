@@ -626,7 +626,7 @@ void QSGGuiThreadRenderLoop::renderWindow(QQuickWindow *window)
         Q_ASSERT(!effectiveOutputSize.isEmpty());
         QSGRhiSupport *rhiSupport = QSGRhiSupport::instance();
         const QSize previousOutputSize = cd->swapchain->currentPixelSize();
-        if (previousOutputSize != effectiveOutputSize || cd->swapchainJustBecameRenderable || data.swapchainOutOfDate) {
+        if (!cd->hasActiveSwapchain || previousOutputSize != effectiveOutputSize || cd->swapchainJustBecameRenderable || data.swapchainOutOfDate) {
             if (cd->swapchainJustBecameRenderable)
                 qCDebug(QSG_LOG_RENDERLOOP, "just became exposed");
             if (data.swapchainOutOfDate)
@@ -634,6 +634,7 @@ void QSGGuiThreadRenderLoop::renderWindow(QQuickWindow *window)
 
             cd->hasActiveSwapchain = cd->swapchain->createOrResize();
             if (!cd->hasActiveSwapchain) {
+                cd->hasRenderableSwapchain = false;
                 if (data.rhi->isDeviceLost()) {
                     handleDeviceLoss();
                     return;
@@ -644,21 +645,19 @@ void QSGGuiThreadRenderLoop::renderWindow(QQuickWindow *window)
                     teardownGraphics();
                     return;
                 }
+                qWarning("Failed to build or resize swapchain");
+                return;
             }
 
             cd->swapchainJustBecameRenderable = false;
             data.swapchainOutOfDate = false;
             cd->hasRenderableSwapchain = cd->hasActiveSwapchain;
 
-            if (cd->hasActiveSwapchain) {
-                // surface size atomicity: now that buildOrResize() succeeded,
-                // query the size that was used in there by the swapchain, and
-                // that is the size we will use while preparing the next frame.
-                effectiveOutputSize = cd->swapchain->currentPixelSize();
-                qCDebug(QSG_LOG_RENDERLOOP) << "rhi swapchain size" << effectiveOutputSize;
-            } else {
-                qWarning("Failed to build or resize swapchain");
-            }
+            // surface size atomicity: now that createOrResize() succeeded,
+            // query the size that was used in there by the swapchain, and
+            // that is the size we will use while preparing the next frame.
+            effectiveOutputSize = cd->swapchain->currentPixelSize();
+            qCDebug(QSG_LOG_RENDERLOOP) << "rhi swapchain size" << effectiveOutputSize;
         }
 
         emit window->beforeFrameBegin();
