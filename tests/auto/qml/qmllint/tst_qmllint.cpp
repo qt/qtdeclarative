@@ -2084,6 +2084,12 @@ void TestQmllint::dirtyQmlSnippet_data()
                 << options;
     }
 
+    QTest::newRow("const") << "function f() { const x; console.log(a); }"
+                           << ResultBuilder()
+                              .addExpected("Missing initializer in const declaration", 1, 22)
+                              .build()
+                           << defaultOptions;
+
     QTest::newRow("duplicateBinding")
             << u"property int i; i: 42; i: 43;"_s
             << ResultBuilder()

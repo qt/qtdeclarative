@@ -173,7 +173,11 @@ public:
         }
     }
 
-    void reportCompileError(const QString &, const QQmlJS::DiagnosticMessage &) override { }
+    void reportCompileError(const QString &fileName, const QQmlJS::DiagnosticMessage &message) override
+    {
+        Q_ASSERT(fileName == m_logger->filePath());
+        m_logger->log(message.message, qmlSyntax, message.loc);
+    }
 
     void reportError(const QString &) override { }
 
