@@ -79,6 +79,7 @@ MenuBar {
             Text {
                 id: windowInfo
 
+                textFormat: Text.PlainText
                 width: parent.width; height: parent.height
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

@@ -62,6 +62,7 @@ Rectangle {
 
             contentItem: Text {
                 text: treeDelegate.fileName
+                textFormat: Text.PlainText
                 color: Colors.text
             }
 

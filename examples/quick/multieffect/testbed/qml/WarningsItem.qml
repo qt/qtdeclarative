@@ -61,6 +61,7 @@ Item {
         color: "#ffffff"
         font.pixelSize: 16
         text: rootItem.text
+        textFormat: Text.StyledText
     }
 
 }

@@ -120,7 +120,7 @@ public:
     QQuickText::TextElideMode elideMode;
     QQuickText::HAlignment hAlign;
     QQuickText::VAlignment vAlign;
-    QQuickText::TextFormat format;
+    std::optional<QQuickText::TextFormat> format;
     QQuickText::WrapMode wrapMode;
     QQuickText::TextStyle style;
     QQuickText::RenderType renderType;
@@ -146,6 +146,7 @@ public:
     bool polishSize:1; // Workaround for problem with polish called after updateSize (QTBUG-42636)
     bool updateSizeRecursionGuard:1;
     bool containsUnscalableGlyphs:1;
+    bool textFormatWarningDisplayed:1;
     quint8 effectiveTextFormat:3; // Holds a QQuickText::TextFormat
 
     static const QChar elideChar;

@@ -97,6 +97,7 @@ Rectangle {
                         wrapMode: Text.WordWrap
                         width: parent.width
                         opacity: recipe.detailsOpacity
+                        textFormat: Text.StyledText
                     }
                 }
             }
@@ -138,6 +139,7 @@ Rectangle {
                         text: recipe.method
                         wrapMode: Text.WordWrap
                         width: details.width
+                        textFormat: Text.StyledText
                     }
                 }
 

@@ -52,7 +52,7 @@ QQuickTextPrivate::QQuickTextPrivate()
     , color(0xFF000000), linkColor(0xFF0000FF), styleColor(0xFF000000)
     , lineCount(1), multilengthEos(-1)
     , elideMode(QQuickText::ElideNone), hAlign(QQuickText::AlignLeft), vAlign(QQuickText::AlignTop)
-    , format(QQuickText::AutoText), wrapMode(QQuickText::NoWrap)
+    , wrapMode(QQuickText::NoWrap)
     , style(QQuickText::Normal)
     , renderType(QQuickTextUtil::textRenderType<QQuickText>())
     , updateType(UpdatePaintNode)
@@ -64,6 +64,7 @@ QQuickTextPrivate::QQuickTextPrivate()
     , polishSize(false)
     , updateSizeRecursionGuard(false)
     , containsUnscalableGlyphs(false)
+    , textFormatWarningDisplayed(false)
     , effectiveTextFormat(QQuickText::AutoText)
 {
     implicitAntialiasing = true;
@@ -199,7 +200,8 @@ void QQuickTextPrivate::setBottomPadding(qreal value, bool reset)
 
 void QQuickTextPrivate::decideEffectiveTextFormat(const QString &n)
 {
-    effectiveTextFormat = format;
+    Q_Q(QQuickText);
+    effectiveTextFormat = q->textFormat();
     if (effectiveTextFormat == QQuickText::AutoText) {
         if (Qt::mightBeRichText(n))
             effectiveTextFormat = QQuickText::StyledText;
@@ -2333,14 +2335,16 @@ void QQuickText::resetMaximumLineCount()
 QQuickText::TextFormat QQuickText::textFormat() const
 {
     Q_D(const QQuickText);
-    return d->format;
+    return d->format.value_or(QQuickText::AutoText);
 }
 
 void QQuickText::setTextFormat(TextFormat format)
 {
     Q_D(QQuickText);
-    if (format == d->format)
+    if (d->format.has_value() && format == d->format)
         return;
+
+    const QQuickText::TextFormat oldFormat = textFormat();
     d->format = format;
 
     const bool wasRich = d->hasRichTextFormat();
@@ -2359,7 +2363,10 @@ void QQuickText::setTextFormat(TextFormat format)
     setAcceptHoverEvents(d->effectiveTextFormat != PlainText);
     setAcceptedMouseButtons(d->effectiveTextFormat != PlainText ? Qt::LeftButton : Qt::NoButton);
 
-    emit textFormatChanged(d->format);
+    // We may be changing the format from an implicit AutoText to an explicit one, which means
+    // we have to check whether we actually changed something before emitting.
+    if (oldFormat != format)
+        emit textFormatChanged(format);
 }
 
 /*!
@@ -2648,6 +2655,16 @@ QSGNode *QQuickText::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *data
     node->setLinkColor(QColor::fromRgba(d->linkColor));
 
     node->setDevicePixelRatio(d->effectiveDevicePixelRatio());
+
+    if (!d->format && d->effectiveTextFormat == StyledText && !d->textFormatWarningDisplayed) {
+        qCWarning(lcText)
+            << "QQuickText: Rich text support has implicitly been enabled on a component with "
+               "the default text format of AutoText. Unexpected rich text support may have "
+               "security implications. Therefore, the default text format will change to PlainText "
+               "in a future version of Qt. Please explicitly choose the appropriate text format in "
+               "your components to avoid errors in a future upgrade. Affected component:" << this;
+        d->textFormatWarningDisplayed = true;
+    }
 
     if (d->hasRichTextFormat()) {
         node->setViewport(clipRect());
