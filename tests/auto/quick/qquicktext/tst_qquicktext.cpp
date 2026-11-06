@@ -875,7 +875,7 @@ void tst_qquicktext::textFormat()
 
         QQuickTextPrivate *textPrivate = QQuickTextPrivate::get(textObject);
         QVERIFY(textPrivate != nullptr);
-        QVERIFY(textPrivate->richText);
+        QVERIFY(textPrivate->hasRichTextFormat());
     }
     {
         QQmlComponent textComponent(&engine);
@@ -888,7 +888,7 @@ void tst_qquicktext::textFormat()
 
         QQuickTextPrivate *textPrivate = QQuickTextPrivate::get(textObject);
         QVERIFY(textPrivate != nullptr);
-        QVERIFY(textPrivate->styledText);
+        QVERIFY(textPrivate->effectiveTextFormat == QQuickText::StyledText);
     }
     {
         QQmlComponent textComponent(&engine);

@@ -130,9 +130,6 @@ public:
 
     bool maximumLineCountValid:1;
     bool updateOnComponentComplete:1;
-    bool richText:1;
-    bool styledText:1;
-    bool markdownText:1;
     bool widthExceeded:1;
     bool heightExceeded:1;
     bool internalWidthUpdate:1;
@@ -149,6 +146,7 @@ public:
     bool polishSize:1; // Workaround for problem with polish called after updateSize (QTBUG-42636)
     bool updateSizeRecursionGuard:1;
     bool containsUnscalableGlyphs:1;
+    quint8 effectiveTextFormat:3; // Holds a QQuickText::TextFormat
 
     static const QChar elideChar;
     static const int largeTextSizeThreshold;
@@ -167,6 +165,7 @@ public:
 
     void ensureDoc();
     void updateDocumentText();
+    void decideEffectiveTextFormat(const QString &text);
 
     QRectF setupTextLayout(qreal * const baseline);
     void setupCustomLineGeometry(QTextLine &line, qreal &height, int fullLayoutTextLength, int lineOffset = 0);
@@ -189,6 +188,12 @@ public:
     QString anchorAt(const QPointF &pos) const;
     static QString toolTipAt(const QTextLayout *layout, const QPointF &mousePos);
     QString toolTipAt(const QPointF &pos) const;
+
+    inline bool hasRichTextFormat() const
+    {
+        return effectiveTextFormat == QQuickText::MarkdownText
+               || effectiveTextFormat == QQuickText::RichText;
+    }
 
     inline qreal lineHeight() const { return extra.isAllocated() ? extra->lineHeight : 1.0; }
     inline int maximumLineCount() const { return extra.isAllocated() ? extra->maximumLineCount : INT_MAX; }

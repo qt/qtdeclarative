@@ -56,14 +56,15 @@ QQuickTextPrivate::QQuickTextPrivate()
     , style(QQuickText::Normal)
     , renderType(QQuickTextUtil::textRenderType<QQuickText>())
     , updateType(UpdatePaintNode)
-    , maximumLineCountValid(false), updateOnComponentComplete(true), richText(false)
-    , styledText(false), widthExceeded(false), heightExceeded(false), internalWidthUpdate(false)
+    , maximumLineCountValid(false), updateOnComponentComplete(true)
+    , widthExceeded(false), heightExceeded(false), internalWidthUpdate(false)
     , requireImplicitSize(false), implicitWidthValid(false), implicitHeightValid(false)
     , truncated(false), hAlignImplicit(true), rightToLeftText(false)
     , layoutTextElided(false), textHasChanged(true), needToUpdateLayout(false), formatModifiesFontSize(false)
     , polishSize(false)
     , updateSizeRecursionGuard(false)
     , containsUnscalableGlyphs(false)
+    , effectiveTextFormat(QQuickText::AutoText)
 {
     implicitAntialiasing = true;
 }
@@ -196,6 +197,17 @@ void QQuickTextPrivate::setBottomPadding(qreal value, bool reset)
     }
 }
 
+void QQuickTextPrivate::decideEffectiveTextFormat(const QString &n)
+{
+    effectiveTextFormat = format;
+    if (effectiveTextFormat == QQuickText::AutoText) {
+        if (Qt::mightBeRichText(n))
+            effectiveTextFormat = QQuickText::StyledText;
+        else
+            effectiveTextFormat = QQuickText::PlainText;
+    }
+}
+
 /*!
     \qmlproperty bool QtQuick::Text::antialiasing
 
@@ -224,9 +236,9 @@ void QQuickTextPrivate::updateLayout()
     needToUpdateLayout = false;
 
     // Setup instance of QTextLayout for all cases other than richtext
-    if (!richText) {
+    if (!hasRichTextFormat()) {
         if (textHasChanged) {
-            if (styledText && !text.isEmpty()) {
+            if (effectiveTextFormat == QQuickText::StyledText && !text.isEmpty()) {
                 layout.setFont(font);
                 // needs temporary bool because formatModifiesFontSize is in a bit-field
                 bool fontSizeModified = false;
@@ -467,7 +479,7 @@ void QQuickTextPrivate::updateSize()
         // and position of a line is increasing.
         QFontMetricsF fm(font);
         qreal fontHeight = qCeil(fm.height());  // QScriptLine and therefore QTextLine rounds up
-        if (!richText) {                        // line height, so we will as well.
+        if (!hasRichTextFormat()) {             // line height, so we will as well.
             fontHeight = lineHeightMode() == QQuickText::FixedHeight
                     ? lineHeight()
                     : fontHeight * lineHeight();
@@ -490,7 +502,7 @@ void QQuickTextPrivate::updateSize()
     QSizeF size(0, 0);
 
     //setup instance of QTextLayout for all cases other than richtext
-    if (!richText) {
+    if (!hasRichTextFormat()) {
         qreal baseline = 0;
         QRectF textRect = setupTextLayout(&baseline);
 
@@ -1400,7 +1412,7 @@ void QQuickTextPrivate::updateDocumentText()
 {
     ensureDoc();
 #if QT_CONFIG(textmarkdownreader)
-    if (markdownText)
+    if (effectiveTextFormat == QQuickText::MarkdownText)
         extra->doc->setMarkdown(text);
     else
 #endif
@@ -1848,12 +1860,12 @@ void QQuickText::setText(const QString &n)
     if (d->text == n)
         return;
 
-    d->markdownText = d->format == MarkdownText;
-    d->richText = d->format == RichText || d->markdownText;
-    d->styledText = d->format == StyledText || (d->format == AutoText && Qt::mightBeRichText(n));
+    d->decideEffectiveTextFormat(n);
+    Q_ASSERT(d->effectiveTextFormat != AutoText);
+
     d->text = n;
     if (isComponentComplete()) {
-        if (d->richText)
+        if (d->hasRichTextFormat())
             d->updateDocumentText();
         else
             d->clearFormats();
@@ -1868,7 +1880,7 @@ void QQuickText::setText(const QString &n)
     }
     setFlag(QQuickItem::ItemObservesViewport, n.size() > QQuickTextPrivate::largeTextSizeThreshold);
     d->updateLayout();
-    setAcceptHoverEvents(d->richText || d->styledText);
+    setAcceptHoverEvents(d->effectiveTextFormat != PlainText);
     emit textChanged(d->text);
 }
 
@@ -2330,13 +2342,13 @@ void QQuickText::setTextFormat(TextFormat format)
     if (format == d->format)
         return;
     d->format = format;
-    bool wasRich = d->richText;
-    d->markdownText = format == MarkdownText;
-    d->richText = format == RichText || d->markdownText;
-    d->styledText = format == StyledText || (format == AutoText && Qt::mightBeRichText(d->text));
+
+    const bool wasRich = d->hasRichTextFormat();
+    d->decideEffectiveTextFormat(d->text);
+    Q_ASSERT(d->effectiveTextFormat != AutoText);
 
     if (isComponentComplete()) {
-        if (!wasRich && d->richText) {
+        if (!wasRich && d->hasRichTextFormat()) {
             d->updateDocumentText();
         } else {
             d->clearFormats();
@@ -2344,8 +2356,8 @@ void QQuickText::setTextFormat(TextFormat format)
         }
     }
     d->updateLayout();
-    setAcceptHoverEvents(d->richText || d->styledText);
-    setAcceptedMouseButtons(d->richText || d->styledText ? Qt::LeftButton : Qt::NoButton);
+    setAcceptHoverEvents(d->effectiveTextFormat != PlainText);
+    setAcceptedMouseButtons(d->effectiveTextFormat != PlainText ? Qt::LeftButton : Qt::NoButton);
 
     emit textFormatChanged(d->format);
 }
@@ -2437,11 +2449,10 @@ void QQuickText::setBaseUrl(const QUrl &url)
     if (baseUrl() != url) {
         d->extra.value().baseUrl = url;
 
-        if (d->richText) {
+        if (d->hasRichTextFormat()) {
             d->ensureDoc();
             d->extra->doc->setBaseUrl(url);
-        }
-        if (d->styledText) {
+        } else if (d->effectiveTextFormat == StyledText) {
             d->textHasChanged = true;
             if (d->extra.isAllocated()) {
                 qDeleteAll(d->extra->imgTags);
@@ -2638,7 +2649,7 @@ QSGNode *QQuickText::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *data
 
     node->setDevicePixelRatio(d->effectiveDevicePixelRatio());
 
-    if (d->richText) {
+    if (d->hasRichTextFormat()) {
         node->setViewport(clipRect());
         const qreal dx = QQuickTextUtil::alignedX(d->layedOutTextRect.width(), d->availableWidth(), effectiveHAlign()) + leftPadding();
         d->ensureDoc();
@@ -2907,7 +2918,7 @@ void QQuickText::setMinimumPointSize(int size)
 int QQuickText::resourcesLoading() const
 {
     Q_D(const QQuickText);
-    if (d->richText && d->extra.isAllocated())
+    if (d->hasRichTextFormat() && d->extra.isAllocated())
         return d->extra->pixmapsInProgress.size();
     return 0;
 }
@@ -2917,7 +2928,7 @@ void QQuickText::componentComplete()
 {
     Q_D(QQuickText);
     if (d->updateOnComponentComplete) {
-        if (d->richText)
+        if (d->hasRichTextFormat())
             d->updateDocumentText();
     }
     QQuickItem::componentComplete();
@@ -2951,13 +2962,13 @@ QString QQuickTextPrivate::anchorAt(const QPointF &mousePos) const
     QPointF translatedMousePos = mousePos;
     translatedMousePos.rx() -= q->leftPadding();
     translatedMousePos.ry() -= q->topPadding() + QQuickTextUtil::alignedY(layedOutTextRect.height() + lineHeightOffset(), availableHeight(), vAlign);
-    if (styledText) {
+    if (effectiveTextFormat == QQuickText::StyledText) {
         translatedMousePos.rx() -= QQuickTextUtil::alignedX(lineWidth, availableWidth(), q->effectiveHAlign());
         QString link = anchorAt(&layout, translatedMousePos);
         if (link.isEmpty() && elideLayout)
             link = anchorAt(elideLayout.get(), translatedMousePos);
         return link;
-    } else if (richText && extra.isAllocated() && extra->doc) {
+    } else if (hasRichTextFormat() && extra.isAllocated() && extra->doc) {
         translatedMousePos.rx() -= QQuickTextUtil::alignedX(layedOutTextRect.width(), availableWidth(), q->effectiveHAlign());
         return extra->doc->documentLayout()->anchorAt(translatedMousePos);
     }
@@ -2992,14 +3003,14 @@ QString QQuickTextPrivate::toolTipAt(const QPointF &mousePos) const
     translatedMousePos.ry() -= q->topPadding() +
             QQuickTextUtil::alignedY(layedOutTextRect.height() + lineHeightOffset(),
                                      availableHeight(), vAlign);
-    if (styledText) {
+    if (effectiveTextFormat == QQuickText::StyledText) {
         translatedMousePos.rx() -=
                 QQuickTextUtil::alignedX(lineWidth, availableWidth(), q->effectiveHAlign());
         QString toolTip = toolTipAt(&layout, translatedMousePos);
         if (toolTip.isEmpty() && elideLayout)
             toolTip = toolTipAt(elideLayout.get(), translatedMousePos);
         return toolTip;
-    } else if (richText && extra.isAllocated() && extra->doc) {
+    } else if (hasRichTextFormat() && extra.isAllocated() && extra->doc) {
         translatedMousePos.rx() -=
                 QQuickTextUtil::alignedX(layedOutTextRect.width(), availableWidth(), q->effectiveHAlign());
         const QTextFormat fmt = extra->doc->documentLayout()->formatAt(translatedMousePos);
@@ -3375,7 +3386,7 @@ void QQuickText::invalidateFontCaches()
 {
     Q_D(QQuickText);
 
-    if (d->richText && d->extra.isAllocated() && d->extra->doc != nullptr) {
+    if (d->hasRichTextFormat() && d->extra.isAllocated() && d->extra->doc != nullptr) {
         QTextBlock block;
         for (block = d->extra->doc->firstBlock(); block.isValid(); block = block.next()) {
             if (block.layout() != nullptr && block.layout()->engine() != nullptr)
