@@ -54,6 +54,12 @@ private slots:
     void fallbackStyleLoop();
     void changeFallbackStyleWithNoReaders();
     void changeThemeInFallbackStyle();
+    void emitControlPropertyChangedInAllRelevantStyleReaders();
+    void emitDelegatePropertyChangedInAllRelevantStyleReaders();
+    void emitControlPropertyChangedInFallbackStyle();
+    void emitDelegatePropertyChangedInFallbackStyle();
+    void emitPropertyChangedInSharedFallbackStyle();
+    void dontEmitPropertyChangedInUnrelatedStyleReaders();
     void onlyLoadTheCurrentStyle();
     void loadExplicitStyleEvenIfNotCurrent();
     void dontLoadAStyleThatIsNeitherCurrentNorExplicit();
@@ -481,6 +487,429 @@ void tst_StyleKit::changeThemeInFallbackStyle()
     const int spacingChangedCount = spacingChangedSpy.count();
     fallbackStyle->setThemeName("Dark");
     QCOMPARE(spacingChangedSpy.count(), spacingChangedCount);
+}
+
+void tst_StyleKit::emitControlPropertyChangedInAllRelevantStyleReaders()
+{
+    // Check that if a property in the Style is changed at run-time, all
+    // relevant StyleReaders are notified. This also includes writing to a base
+    // type, which should notify all readers for derived types as well.
+    // Also do a sanity check that we don't emit changed signals for unrelated
+    // properties at the same time.
+    QQStyleKitStyle style;
+    style.componentComplete();
+    QVERIFY(style.loaded());
+
+    QQStyleKit::qmlAttachedProperties()->setStyle(&style);
+    QCOMPARE(QQStyleKitStyle::current(), &style);
+
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(&style);
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy spacingChangedSpy(&reader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy paddingChangedSpy(&reader, &QQStyleKitReader::paddingChanged);
+    QVERIFY(spacingChangedSpy.isValid());
+    QVERIFY(paddingChangedSpy.isValid());
+
+    style.control()->setSpacing(3);
+    QCOMPARE(reader.spacing(), 3);
+    QCOMPARE(spacingChangedSpy.count(), 1);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    style.abstractButton()->setSpacing(6);
+    QCOMPARE(reader.spacing(), 6);
+    QCOMPARE(spacingChangedSpy.count(), 2);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    style.button()->setSpacing(9);
+    QCOMPARE(reader.spacing(), 9);
+    QCOMPARE(spacingChangedSpy.count(), 3);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    // Setting the same value again should not emit a changed signal
+    style.control()->setSpacing(3);
+    style.abstractButton()->setSpacing(6);
+    style.button()->setSpacing(9);
+    QCOMPARE(reader.spacing(), 9);
+    QCOMPARE(spacingChangedSpy.count(), 3);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+}
+
+void tst_StyleKit::emitDelegatePropertyChangedInAllRelevantStyleReaders()
+{
+    // Same as emitControlPropertyChangedInAllRelevantStyleReaders(), but for a
+    // property in a delegate (here: background.radius). Check that if the property
+    // is changed at run-time, all relevant StyleReaders are notified. This also
+    // includes writing to a base type, which should notify all readers for derived
+    // types as well. Also do a sanity check that we don't emit changed signals for
+    // unrelated properties at the same time.
+    QQStyleKitStyle style;
+    style.componentComplete();
+    QVERIFY(style.loaded());
+
+    QQStyleKit::qmlAttachedProperties()->setStyle(&style);
+    QCOMPARE(QQStyleKitStyle::current(), &style);
+
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(&style);
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    const QQStyleKitDelegateProperties *background = reader.background();
+    QVERIFY(background);
+
+    QSignalSpy radiusChangedSpy(background, &QQStyleKitDelegateProperties::radiusChanged);
+    QSignalSpy widthChangedSpy(background, &QQStyleKitDelegateProperties::widthChanged);
+    QVERIFY(radiusChangedSpy.isValid());
+    QVERIFY(widthChangedSpy.isValid());
+
+    style.control()->background()->setRadius(3);
+    QCOMPARE(background->radius(), 3);
+    QCOMPARE(radiusChangedSpy.count(), 1);
+    QCOMPARE(widthChangedSpy.count(), 0);
+
+    style.abstractButton()->background()->setRadius(6);
+    QCOMPARE(background->radius(), 6);
+    QCOMPARE(radiusChangedSpy.count(), 2);
+    QCOMPARE(widthChangedSpy.count(), 0);
+
+    style.button()->background()->setRadius(9);
+    QCOMPARE(background->radius(), 9);
+    QCOMPARE(radiusChangedSpy.count(), 3);
+    QCOMPARE(widthChangedSpy.count(), 0);
+
+    // Setting the same value again should not emit a changed signal
+    style.control()->background()->setRadius(3);
+    style.abstractButton()->background()->setRadius(6);
+    style.button()->background()->setRadius(9);
+    QCOMPARE(background->radius(), 9);
+    QCOMPARE(radiusChangedSpy.count(), 3);
+    QCOMPARE(widthChangedSpy.count(), 0);
+}
+
+void tst_StyleKit::emitControlPropertyChangedInFallbackStyle()
+{
+    // Check that if a property in a fallback style is changed at run-time, all
+    // StyleReaders that use the style that owns the fallback style are notified.
+    // This should also work for a fallback style of a fallback style.
+    // The fallback styles are children of the style that uses them, as when they
+    // are declared inline in QML ("fallbackStyle: Style { ... }").
+    QQStyleKitStyle style;
+    auto *fallbackStyle = new QQStyleKitStyle(&style);
+    auto *fallbackFallbackStyle = new QQStyleKitStyle(fallbackStyle);
+    style.setFallbackStyle(fallbackStyle);
+    fallbackStyle->setFallbackStyle(fallbackFallbackStyle);
+    fallbackFallbackStyle->componentComplete();
+    fallbackStyle->componentComplete();
+    style.componentComplete();
+
+    QVERIFY(style.loaded());
+    QVERIFY(style.dependsOn(fallbackStyle));
+    QVERIFY(style.dependsOn(fallbackFallbackStyle));
+    QVERIFY(fallbackStyle->dependsOn(fallbackFallbackStyle));
+
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(&style);
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy spacingChangedSpy(&reader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy paddingChangedSpy(&reader, &QQStyleKitReader::paddingChanged);
+    QVERIFY(spacingChangedSpy.isValid());
+    QVERIFY(paddingChangedSpy.isValid());
+
+    fallbackFallbackStyle->button()->setSpacing(3);
+    QCOMPARE(reader.spacing(), 3);
+    QCOMPARE(spacingChangedSpy.count(), 1);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    fallbackStyle->control()->setSpacing(6);
+    QCOMPARE(reader.spacing(), 6);
+    QCOMPARE(spacingChangedSpy.count(), 2);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    fallbackStyle->abstractButton()->setSpacing(9);
+    QCOMPARE(reader.spacing(), 9);
+    QCOMPARE(spacingChangedSpy.count(), 3);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    fallbackStyle->button()->setSpacing(12);
+    QCOMPARE(reader.spacing(), 12);
+    QCOMPARE(spacingChangedSpy.count(), 4);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+
+    // Setting the same value again should not emit a changed signal
+    fallbackFallbackStyle->button()->setSpacing(3);
+    fallbackStyle->control()->setSpacing(6);
+    fallbackStyle->abstractButton()->setSpacing(9);
+    fallbackStyle->button()->setSpacing(12);
+    QCOMPARE(reader.spacing(), 12);
+    QCOMPARE(spacingChangedSpy.count(), 4);
+    QCOMPARE(paddingChangedSpy.count(), 0);
+}
+
+void tst_StyleKit::emitDelegatePropertyChangedInFallbackStyle()
+{
+    // Same as emitControlPropertyChangedInFallbackStyle(), but for a property
+    // in a delegate (here: background.radius).
+    QQStyleKitStyle style;
+    auto *fallbackStyle = new QQStyleKitStyle(&style);
+    style.setFallbackStyle(fallbackStyle);
+    fallbackStyle->componentComplete();
+    style.componentComplete();
+
+    QVERIFY(style.loaded());
+    QVERIFY(style.dependsOn(fallbackStyle));
+
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(&style);
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    const QQStyleKitDelegateProperties *background = reader.background();
+    QVERIFY(background);
+
+    QSignalSpy radiusChangedSpy(background, &QQStyleKitDelegateProperties::radiusChanged);
+    QSignalSpy widthChangedSpy(background, &QQStyleKitDelegateProperties::widthChanged);
+    QVERIFY(radiusChangedSpy.isValid());
+    QVERIFY(widthChangedSpy.isValid());
+
+    fallbackStyle->control()->background()->setRadius(3);
+    QCOMPARE(background->radius(), 3);
+    QCOMPARE(radiusChangedSpy.count(), 1);
+    QCOMPARE(widthChangedSpy.count(), 0);
+
+    fallbackStyle->abstractButton()->background()->setRadius(6);
+    QCOMPARE(background->radius(), 6);
+    QCOMPARE(radiusChangedSpy.count(), 2);
+    QCOMPARE(widthChangedSpy.count(), 0);
+
+    fallbackStyle->button()->background()->setRadius(9);
+    QCOMPARE(background->radius(), 9);
+    QCOMPARE(radiusChangedSpy.count(), 3);
+    QCOMPARE(widthChangedSpy.count(), 0);
+
+    // Setting the same value again should not emit a changed signal
+    fallbackStyle->control()->background()->setRadius(3);
+    fallbackStyle->abstractButton()->background()->setRadius(6);
+    fallbackStyle->button()->background()->setRadius(9);
+    QCOMPARE(background->radius(), 9);
+    QCOMPARE(radiusChangedSpy.count(), 3);
+    QCOMPARE(widthChangedSpy.count(), 0);
+}
+
+void tst_StyleKit::emitPropertyChangedInSharedFallbackStyle()
+{
+    // A fallback style doesn't have to be a child of the style that uses it. It can
+    // be declared anywhere in the application, and assigned by id
+    // ("fallbackStyle: styleDeclaredSomewhereElse"). This also means that the same
+    // fallback style can be shared between several styles. Check that writing to a
+    // property in such a shared fallback style notifies the StyleReaders of _all_
+    // the styles that fall back to it, and that the styles otherwise remain
+    // independent of each other.
+    QQStyleKitStyle sharedFallbackStyle;
+    QQStyleKitStyle style1;
+    QQStyleKitStyle style2;
+
+    style1.setFallbackStyle(&sharedFallbackStyle);
+    style2.setFallbackStyle(&sharedFallbackStyle);
+    sharedFallbackStyle.componentComplete();
+    style1.componentComplete();
+    style2.componentComplete();
+
+    // The fallback style is a sibling of the styles that use it, not a child
+    QCOMPARE(sharedFallbackStyle.parent(), nullptr);
+    QVERIFY(style1.loaded());
+    QVERIFY(style2.loaded());
+    QVERIFY(style1.dependsOn(&sharedFallbackStyle));
+    QVERIFY(style2.dependsOn(&sharedFallbackStyle));
+    QVERIFY(!style1.dependsOn(&style2));
+    QVERIFY(!style2.dependsOn(&style1));
+
+    QQStyleKitReader reader1;
+    reader1.setExplicitStyle(&style1);
+    reader1.setControlType(QQStyleKitReader::ControlType::Button);
+    reader1.setCompleted(true);
+
+    QQStyleKitReader reader2;
+    reader2.setExplicitStyle(&style2);
+    reader2.setControlType(QQStyleKitReader::ControlType::Button);
+    reader2.setCompleted(true);
+
+    QSignalSpy spacingChangedSpy1(&reader1, &QQStyleKitReader::spacingChanged);
+    QSignalSpy spacingChangedSpy2(&reader2, &QQStyleKitReader::spacingChanged);
+    QSignalSpy paddingChangedSpy1(&reader1, &QQStyleKitReader::paddingChanged);
+    QSignalSpy paddingChangedSpy2(&reader2, &QQStyleKitReader::paddingChanged);
+    QVERIFY(spacingChangedSpy1.isValid());
+    QVERIFY(spacingChangedSpy2.isValid());
+    QVERIFY(paddingChangedSpy1.isValid());
+    QVERIFY(paddingChangedSpy2.isValid());
+
+    // A control property written to in the shared fallback style should be seen,
+    // and notified, by the readers of both styles. This also includes base types.
+    sharedFallbackStyle.control()->setSpacing(3);
+    QCOMPARE(reader1.spacing(), 3);
+    QCOMPARE(reader2.spacing(), 3);
+    QCOMPARE(spacingChangedSpy1.count(), 1);
+    QCOMPARE(spacingChangedSpy2.count(), 1);
+
+    sharedFallbackStyle.abstractButton()->setSpacing(6);
+    QCOMPARE(reader1.spacing(), 6);
+    QCOMPARE(reader2.spacing(), 6);
+    QCOMPARE(spacingChangedSpy1.count(), 2);
+    QCOMPARE(spacingChangedSpy2.count(), 2);
+
+    sharedFallbackStyle.button()->setSpacing(9);
+    QCOMPARE(reader1.spacing(), 9);
+    QCOMPARE(reader2.spacing(), 9);
+    QCOMPARE(spacingChangedSpy1.count(), 3);
+    QCOMPARE(spacingChangedSpy2.count(), 3);
+
+    // Setting the same value again should not emit a changed signal
+    sharedFallbackStyle.control()->setSpacing(3);
+    sharedFallbackStyle.abstractButton()->setSpacing(6);
+    sharedFallbackStyle.button()->setSpacing(9);
+    QCOMPARE(reader1.spacing(), 9);
+    QCOMPARE(reader2.spacing(), 9);
+    QCOMPARE(spacingChangedSpy1.count(), 3);
+    QCOMPARE(spacingChangedSpy2.count(), 3);
+
+    // The same should be true for a property in a delegate (here: background.radius)
+    const QQStyleKitDelegateProperties *background1 = reader1.background();
+    const QQStyleKitDelegateProperties *background2 = reader2.background();
+    QVERIFY(background1);
+    QVERIFY(background2);
+
+    QSignalSpy radiusChangedSpy1(background1, &QQStyleKitDelegateProperties::radiusChanged);
+    QSignalSpy radiusChangedSpy2(background2, &QQStyleKitDelegateProperties::radiusChanged);
+    QSignalSpy widthChangedSpy1(background1, &QQStyleKitDelegateProperties::widthChanged);
+    QSignalSpy widthChangedSpy2(background2, &QQStyleKitDelegateProperties::widthChanged);
+
+    sharedFallbackStyle.control()->background()->setRadius(3);
+    QCOMPARE(background1->radius(), 3);
+    QCOMPARE(background2->radius(), 3);
+    QCOMPARE(radiusChangedSpy1.count(), 1);
+    QCOMPARE(radiusChangedSpy2.count(), 1);
+
+    sharedFallbackStyle.button()->background()->setRadius(6);
+    QCOMPARE(background1->radius(), 6);
+    QCOMPARE(background2->radius(), 6);
+    QCOMPARE(radiusChangedSpy1.count(), 2);
+    QCOMPARE(radiusChangedSpy2.count(), 2);
+
+    // Sharing a fallback style should not make the two styles share anything else.
+    // A property written to in one of them should only affect its own readers.
+    style1.button()->setSpacing(12);
+    QCOMPARE(reader1.spacing(), 12);
+    QCOMPARE(reader2.spacing(), 9);
+    QCOMPARE(spacingChangedSpy1.count(), 4);
+    QCOMPARE(spacingChangedSpy2.count(), 3);
+
+    style2.button()->background()->setRadius(15);
+    QCOMPARE(background1->radius(), 6);
+    QCOMPARE(background2->radius(), 15);
+    QCOMPARE(radiusChangedSpy1.count(), 2);
+    QCOMPARE(radiusChangedSpy2.count(), 3);
+
+    // Sanity check that we didn't emit changed signals for unrelated properties
+    QCOMPARE(paddingChangedSpy1.count(), 0);
+    QCOMPARE(paddingChangedSpy2.count(), 0);
+    QCOMPARE(widthChangedSpy1.count(), 0);
+    QCOMPARE(widthChangedSpy2.count(), 0);
+}
+
+void tst_StyleKit::dontEmitPropertyChangedInUnrelatedStyleReaders()
+{
+    // Check that when a property in a style (or in its fallback style) is changed
+    // at run-time, only the StyleReaders that can be affected by it are notified.
+    // Readers that use a different style, or that have a control type that is
+    // neither the same as, nor derived from, the control type that was written
+    // to, should not be notified.
+    QQStyleKitStyle style;
+    auto *fallbackStyle = new QQStyleKitStyle(&style);
+    style.setFallbackStyle(fallbackStyle);
+    fallbackStyle->componentComplete();
+    style.componentComplete();
+    QVERIFY(style.loaded());
+
+    QQStyleKitStyle otherStyle;
+    otherStyle.componentComplete();
+    QVERIFY(otherStyle.loaded());
+
+    QQStyleKit::qmlAttachedProperties()->setStyle(&style);
+    QCOMPARE(QQStyleKitStyle::current(), &style);
+
+    auto initReader = [](QQStyleKitReader &reader, QQStyleKitStyle *explicitStyle,
+                         QQStyleKitReader::ControlType type) {
+        reader.setExplicitStyle(explicitStyle);
+        reader.setControlType(type);
+        reader.setCompleted(true);
+    };
+
+    // Button reader that uses the style explicitly
+    QQStyleKitReader buttonReader;
+    initReader(buttonReader, &style, QQStyleKitReader::ControlType::Button);
+    // Button reader that uses the current style (which is the same style)
+    QQStyleKitReader implicitButtonReader;
+    initReader(implicitButtonReader, nullptr, QQStyleKitReader::ControlType::Button);
+    // CheckBox shares AbstractButton as base type with Button, but is not a Button
+    QQStyleKitReader checkBoxReader;
+    initReader(checkBoxReader, &style, QQStyleKitReader::ControlType::CheckBox);
+    // Slider only has Control as a base type
+    QQStyleKitReader sliderReader;
+    initReader(sliderReader, &style, QQStyleKitReader::ControlType::Slider);
+    // Button reader that uses a completely different style
+    QQStyleKitReader otherStyleButtonReader;
+    initReader(otherStyleButtonReader, &otherStyle, QQStyleKitReader::ControlType::Button);
+
+    QSignalSpy buttonSpy(&buttonReader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy implicitButtonSpy(&implicitButtonReader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy checkBoxSpy(&checkBoxReader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy sliderSpy(&sliderReader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy otherStyleButtonSpy(&otherStyleButtonReader, &QQStyleKitReader::spacingChanged);
+
+    // Returns the number of spacingChanged signals for each reader, in the order:
+    // { button, implicitButton, checkBox, slider, otherStyleButton }
+    auto emitCounts = [&] {
+        return QList<qsizetype>{ buttonSpy.count(), implicitButtonSpy.count(),
+                                 checkBoxSpy.count(), sliderSpy.count(),
+                                 otherStyleButtonSpy.count() };
+    };
+
+    style.button()->setSpacing(3);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 1, 1, 0, 0, 0 }));
+
+    style.abstractButton()->setSpacing(6);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 2, 2, 1, 0, 0 }));
+
+    style.control()->setSpacing(9);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 3, 3, 2, 1, 0 }));
+
+    style.checkBox()->setSpacing(12);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 3, 3, 3, 1, 0 }));
+
+    // Changes to the fallback style should follow the same rules
+    fallbackStyle->button()->setSpacing(15);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 4, 4, 3, 1, 0 }));
+
+    fallbackStyle->slider()->setSpacing(18);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 4, 4, 3, 2, 0 }));
+
+    // Changes to the other style should only affect the reader using it
+    otherStyle.button()->setSpacing(21);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 4, 4, 3, 2, 1 }));
+
+    otherStyle.control()->setSpacing(24);
+    QCOMPARE(emitCounts(), QList<qsizetype>({ 4, 4, 3, 2, 2 }));
+
+    // Sanity check that each reader ended up with the expected value
+    QCOMPARE(buttonReader.spacing(), 3);
+    QCOMPARE(implicitButtonReader.spacing(), 3);
+    QCOMPARE(checkBoxReader.spacing(), 12);
+    QCOMPARE(sliderReader.spacing(), 9);
+    QCOMPARE(otherStyleButtonReader.spacing(), 21);
 }
 
 void tst_StyleKit::onlyLoadTheCurrentStyle()

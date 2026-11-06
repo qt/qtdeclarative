@@ -104,6 +104,9 @@ protected:
     virtual void forEachExistingNestedGroup(
         const std::function<void (QQStyleKitPropertyGroup *)> &f) const;
 
+    void forEachRelevantStyleReader(
+        const QQStyleKitControl *control, const std::function<void (QQStyleKitReader *reader)> &f) const;
+
     QQStyleKitPropertyGroupSpace m_groupSpace;
     QQSK::PropertyPathFlags m_pathFlags = QQSK::PropertyPathFlag::NoFlags;
 
@@ -127,7 +130,7 @@ public:
     QQStyleKitImageProperties(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     QUrl source() const;
     void setSource(const QUrl &source);
@@ -158,7 +161,7 @@ public:
     QQStyleKitBorderProperties(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     qreal width() const;
     void setWidth(qreal width);
@@ -191,7 +194,7 @@ public:
     QQStyleKitShadowProperties(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     QColor color() const;
     void setColor(QColor color);
@@ -269,7 +272,7 @@ public:
     QQStyleKitDelegateProperties(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     qreal radius() const;
     void setRadius(qreal radius);
@@ -440,7 +443,7 @@ public:
     QQStyleKitIndicatorProperties(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     QQStyleKitDelegateProperties *foreground() const;
 
@@ -475,7 +478,7 @@ public:
     QQStyleKitIndicatorWithSubTypes(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     QQStyleKitDelegateProperties *foreground() const;
     QQStyleKitIndicatorProperties *up() const;
@@ -528,7 +531,7 @@ public:
     QQStyleKitTextProperties(QQSK::PropertyGroup group, QQStyleKitControlProperties *parent = nullptr);
 
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
 
     QColor color() const;
     void setColor(const QColor &color);
@@ -619,7 +622,7 @@ public:
 
     void emitChangedForAllStyleProperties(EmitFlags emitFlags);;
     template <typename... CHANGED_SIGNALS>
-    void emitGlobally(QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const;
+    void emitGlobally(CHANGED_SIGNALS... changedSignals) const;
     void forEachUsedDelegate(
         std::function<void (QQStyleKitDelegateProperties *, QQSK::Delegate, const QString &)> f);
 

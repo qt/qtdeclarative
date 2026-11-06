@@ -1016,6 +1016,31 @@ T *QQStyleKitPropertyGroup::lazyCreateGroup(T * const &ptr, QQSK::PropertyGroup 
     return nestedGroup;
 }
 
+void QQStyleKitPropertyGroup::forEachRelevantStyleReader(
+    const QQStyleKitControl *control, const std::function<void (QQStyleKitReader *reader)> &f) const
+{
+    /* Iterate through all existing style readers that are _potentially_ affected by any changes
+     * to the given control in the style, and call the provided function for each. */
+    const QQStyleKitStyle *controlStyle = control->style();
+    if (!controlStyle)
+        return;
+
+    const QQStyleKitExtendableControlType controlType = control->controlType();
+
+    for (QQStyleKitReader *reader : QQStyleKitReader::s_allReaders) {
+        QQStyleKitStyle *readerStyle = reader->style();
+        if (!readerStyle || !readerStyle->dependsOn(controlStyle))
+            continue;
+
+        const QQStyleKitExtendableControlType readerType = reader->controlType();
+        const auto baseTypes = QQStyleKitPropertyResolver::baseTypesForType(readerType);
+        if (readerType != controlType && !baseTypes.contains(controlType))
+            continue;
+
+        f(reader);
+    }
+}
+
 /* This macro will check if the caller has the same group path as \a GROUP_PATH.
  * This is needed since a QQSK::Property (e.g Color) can sometimes be a
  * property in several different subclasses of QQStyleKitPropertyGroup.
@@ -1025,17 +1050,21 @@ T *QQStyleKitPropertyGroup::lazyCreateGroup(T * const &ptr, QQSK::PropertyGroup 
  * emit changes globally only to that property, and not the latter.
  * The caller of this macro will therefore need to go through all the usages of its
  * subclass in the API, to figure out which group itself is an instance of. For the
- * one that is a match, the macro will go through all readers and emit the same
- * signal for them. */
-#define CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(CONTROL_PROPERTIES, GROUP_PATH) \
-if (this == CONTROL_PROPERTIES -> GROUP_PATH ) { \
-    for (QQStyleKitReader *reader : QQStyleKitReader::s_allReaders) { \
-        const auto baseTypes = QQStyleKitPropertyResolver::baseTypesForType(reader->controlType()); \
-        if (reader->controlType() != controlType && !baseTypes.contains(controlType)) \
-            continue; \
+ * one that is a match, the macro will go through all potentially affected readers
+ * and emit the same signal for them. */
+#define CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(GROUP_PATH) \
+if (this == controlProperties() -> GROUP_PATH ) { \
+    forEachRelevantStyleReader(controlProperties()->asQQStyleKitState()->control(), \
+        [&](QQStyleKitReader *reader) { \
+        /* Since this function doesn't know exactly which properties have changed (we only \
+         * have the templated changedSignals), we need to brute-force clear all properties \
+         * from the readers local storage to ensure that stale values for all the affected \
+         * properties are removed. When we then emit the changed signals, the control that \
+         * uses the reader will end up reading the changed properties directly from the \
+         * style, since the local storage in the reader is empty. */ \
         reader->clearLocalStorage(); \
         ((reader-> GROUP_PATH ->*changedSignals)(), ...); \
-    } \
+    }); \
     return; \
 }
 
@@ -1063,11 +1092,9 @@ void QQStyleKitPropertyGroup::handleStylePropertiesChanged(CHANGED_SIGNALS... ch
 
     if (objectWrittenTo == QQSK::Subclass::QQStyleKitState) {
         ((group->*changedSignals)(), ...);
-
         if (shouldEmitGlobally()) {
-            const QQStyleKitControl *control = controlProperties()->asQQStyleKitState()->control();
-            const QQStyleKitExtendableControlType type = control->controlType();
-            group->emitGlobally(type, changedSignals...);
+            // Notify all relevant StyleReaders that the given properties has changed in the style
+            group->emitGlobally(changedSignals...);
         }
         return;
     }
@@ -1187,8 +1214,9 @@ bool QQStyleKitPropertyGroup::shouldEmitGlobally()
         * applied transitions in the QQStyleKitReaders, to optimize for speed. The exception
         * is if we're just updating the palette in the Style to match the palette in the current
         * control / QQStyleKitReader. Such a change will only affect a single control. */
-        return parentStyle == QQStyleKitStyle::current();
+        return true;
     }
+
     return false;
 }
 
@@ -1200,15 +1228,13 @@ QQStyleKitImageProperties::QQStyleKitImageProperties(QQSK::PropertyGroup group, 
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitImageProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitImageProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
     // Go through all instances of QQStyleKitImageProperties
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, background()->image());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, handle()->image());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->image());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->foreground()->image());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(background()->image());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(handle()->image());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->image());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->foreground()->image());
 }
 
 QUrl QQStyleKitImageProperties::source() const
@@ -1252,15 +1278,13 @@ QQStyleKitBorderProperties::QQStyleKitBorderProperties(QQSK::PropertyGroup group
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitBorderProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitBorderProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
     // Go through all instances of QQStyleKitBorderProperties
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, background()->border());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, handle()->border());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->border());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->foreground()->border());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(background()->border());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(handle()->border());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->border());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->foreground()->border());
 }
 
 qreal QQStyleKitBorderProperties::width() const
@@ -1293,15 +1317,13 @@ QQStyleKitShadowProperties::QQStyleKitShadowProperties(QQSK::PropertyGroup group
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitShadowProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitShadowProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
     // Go through all instances of QQStyleKitShadowProperties
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, background()->shadow());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, handle()->shadow());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->shadow());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->foreground()->shadow());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(background()->shadow());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(handle()->shadow());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->shadow());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->foreground()->shadow());
 }
 
 QColor QQStyleKitShadowProperties::color() const
@@ -1400,15 +1422,13 @@ QQStyleKitDelegateProperties::QQStyleKitDelegateProperties(QQSK::PropertyGroup g
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitDelegateProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitDelegateProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
     // Go through all instances of QQStyleKitDelegateProperties
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, background());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, handle());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->foreground());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(background());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(handle());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->foreground());
 }
 
 void QQStyleKitDelegateProperties::forEachExistingNestedGroup(
@@ -1771,13 +1791,11 @@ QQStyleKitIndicatorProperties::QQStyleKitIndicatorProperties(
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitIndicatorProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitIndicatorProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
     // Go through all instances of QQStyleKitIndicatorProperties
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->first());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator()->second());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->first());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator()->second());
 }
 
 void QQStyleKitIndicatorProperties::forEachExistingNestedGroup(
@@ -1803,12 +1821,10 @@ QQStyleKitIndicatorWithSubTypes::QQStyleKitIndicatorWithSubTypes(
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitIndicatorWithSubTypes::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitIndicatorWithSubTypes::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
     // Go through all instances of QQStyleKitIndicatorWithSubTypes
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, indicator());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(indicator());
 }
 
 void QQStyleKitIndicatorWithSubTypes::forEachExistingNestedGroup(
@@ -1856,13 +1872,11 @@ QQStyleKitTextProperties::QQStyleKitTextProperties(QQSK::PropertyGroup group, QQ
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitTextProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitTextProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
-    const QQStyleKitControlProperties *cp = controlProperties();
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, text());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, text()->first());
-    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(cp, text()->second());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(text());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(text()->first());
+    CONDITIONALLY_EMIT_SIGNALS_GLOBALLY_FOR(text()->second());
 }
 
 void QQStyleKitTextProperties::forEachExistingNestedGroup(
@@ -2120,14 +2134,18 @@ void QQStyleKitControlProperties::emitChangedForAllStyleProperties(EmitFlags emi
 }
 
 template <typename... CHANGED_SIGNALS>
-void QQStyleKitControlProperties::emitGlobally(
-    QQStyleKitExtendableControlType controlType, CHANGED_SIGNALS... changedSignals) const
+void QQStyleKitControlProperties::emitGlobally(CHANGED_SIGNALS... changedSignals) const
 {
-    for (QQStyleKitReader *reader : QQStyleKitReader::s_allReaders) {
-        if (reader->controlType() != controlType)
-            continue;
+    forEachRelevantStyleReader(asQQStyleKitState()->control(), [&](QQStyleKitReader *reader) {
+        /* Since this function doesn't know exactly which properties have changed (we only
+         * have the templated changedSignals), we need to brute-force clear all properties
+         * from the readers local storage to ensure that stale values for all the affected
+         * properties are removed. When we then emit the changed signals, the control that
+         * uses the reader will end up reading the changed properties directly from the
+         * style, since the local storage in the reader is empty. */
+        reader->clearLocalStorage();
         ((reader->*changedSignals)(), ...);
-    }
+    });
 }
 
 void QQStyleKitControlProperties::forEachExistingNestedGroup(
