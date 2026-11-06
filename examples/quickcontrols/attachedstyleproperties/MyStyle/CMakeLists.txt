@@ -42,6 +42,14 @@ install(TARGETS MyStyleplugin
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}/MyStyle"
     LIBRARY DESTINATION "${CMAKE_INSTALL_BINDIR}/MyStyle"
 )
+
+# The backing library is installed two directories above the plugin itself,
+# in the library directory, so the plugin needs its own run path to find it.
+if(UNIX AND NOT APPLE)
+    set_target_properties(MyStyleplugin PROPERTIES
+        INSTALL_RPATH "$ORIGIN:$ORIGIN/../../${CMAKE_INSTALL_LIBDIR}"
+    )
+endif()
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/qmldir
     DESTINATION "${CMAKE_INSTALL_BINDIR}/MyStyle"
 )
