@@ -294,6 +294,8 @@ QQStyleKitReader::QQStyleKitReader(QObject *parent)
 QQStyleKitReader::~QQStyleKitReader()
 {
     s_allReaders.removeOne(this);
+    if (m_explicitStyle)
+        m_explicitStyle->m_explicitReaderCount--;
 }
 
 QQuickStateGroup *QQStyleKitReader::stateGroup()
@@ -539,6 +541,13 @@ void QQStyleKitReader::updateControl(bool applyStateChange)
 
 void QQStyleKitReader::resetReadersForStyle(const QQStyleKitStyle *style)
 {
+    if (style != QQStyleKitStyle::current() && !style->hasExplicitReaders()) {
+        /* Optimization: A QML runtime can only have one style that is current, and all
+         * the StyleReaders read from it, unless they have been given an explicit style.
+         * So if this style is neither, no StyleReader can be reading from it. */
+        return;
+    }
+
     for (QQStyleKitReader *reader : s_allReaders) {
         if (reader->style() == style) {
             reader->m_effectiveVariationsDirty = true;
@@ -847,7 +856,14 @@ void QQStyleKitReader::setExplicitStyle(QQStyleKitStyle *style)
 {
     if (m_explicitStyle == style)
         return;
+
+    if (m_explicitStyle)
+        m_explicitStyle->m_explicitReaderCount--;
+
     m_explicitStyle = style;
+
+    if (m_explicitStyle)
+        m_explicitStyle->m_explicitReaderCount++;
 
     if (!m_explicitStyle || !m_explicitStyle->loaded()) {
         clearLocalStorage();

@@ -49,6 +49,9 @@ private slots:
     void changeFallbackStyleAtRunTime();
     void setCustomFallbackStyle_data();
     void setCustomFallbackStyle();
+    void onlyLoadTheCurrentStyle();
+    void loadExplicitStyleEvenIfNotCurrent();
+    void dontLoadAStyleThatIsNeitherCurrentNorExplicit();
     void propagationStyleAndFallback();
     void propagationThemeAndStyle();
     void propagationThemeStyleFallbackStyle_data();
@@ -93,8 +96,8 @@ void tst_StyleKit::changeFallbackStyleAtRunTime()
     // must cause the style to be reapplied, so that readers see the new values.
     QQStyleKitStyle style;
     QQStyleKitStyle fallbackStyle;
-    static_cast<QQmlParserStatus *>(&style)->componentComplete();
-    static_cast<QQmlParserStatus *>(&fallbackStyle)->componentComplete();
+    style.componentComplete();
+    fallbackStyle.componentComplete();
 
     QQStyleKitReader reader;
     reader.setExplicitStyle(&style);
@@ -154,6 +157,150 @@ void tst_StyleKit::setCustomFallbackStyle()
     }
 
     QCOMPARE(style->fallbackStyle(), &customFallbackStyle);
+}
+
+void tst_StyleKit::onlyLoadTheCurrentStyle()
+{
+    // An application can contain several top-level styles, but only one of them can be
+    // current (StyleKit.style). All StyleReaders that don't have an explicit style read
+    // from the current style, so when a style finishes loading, it should only reset the
+    // StyleReaders if it's the current one. The other styles are, at that point, just
+    // inert objects in the application that nothing reads from.
+    QQStyleKitStyle style1;
+    QQStyleKitStyle style2;
+    QQStyleKitStyle style3;
+
+    style1.button()->setSpacing(3);
+    style2.button()->setSpacing(6);
+    style3.button()->setSpacing(9);
+
+    QFont font3;
+    font3.setPointSize(39);
+    style3.fonts()->setButton(font3);
+
+    QQStyleKit::qmlAttachedProperties()->setStyle(&style2);
+    QCOMPARE(QQStyleKitStyle::current(), &style2);
+
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy spacingChangedSpy(&reader, &QQStyleKitReader::spacingChanged);
+    QVERIFY(spacingChangedSpy.isValid());
+
+    // Completing a style will load it, and reapply it. But since neither style1 nor
+    // style3 is current, no StyleReader should be reset because of them.
+    style1.componentComplete();
+    QVERIFY(style1.loaded());
+    QCOMPARE(spacingChangedSpy.count(), 0);
+
+    style3.componentComplete();
+    QVERIFY(style3.loaded());
+    QCOMPARE(spacingChangedSpy.count(), 0);
+
+    // Completing the current style should reset the reader exactly once.
+    style2.componentComplete();
+    QVERIFY(style2.loaded());
+    QCOMPARE(spacingChangedSpy.count(), 1);
+    QCOMPARE(reader.spacing(), 6);
+
+    /* A style that was skipped above should still have resolved the palettes and fonts
+     * into its own theme, since a StyleReader that starts using it later on will read
+     * them from there, without resolving them a second time. */
+    QQStyleKitReader lateReader;
+    lateReader.setControlType(QQStyleKitReader::ControlType::Button);
+    lateReader.setCompleted(true);
+    lateReader.setExplicitStyle(&style3);
+    QCOMPARE(lateReader.spacing(), 9);
+    QCOMPARE(lateReader.font().pointSize(), 39);
+}
+
+void tst_StyleKit::loadExplicitStyleEvenIfNotCurrent()
+{
+    // A StyleReader can be told to read from a specific style, rather than from the
+    // current one. Such a style therefore needs to reset its StyleReaders when it
+    // finishes loading, even if it's not the current style. Readers that use the
+    // current style should not be affected by it.
+    QQStyleKitStyle currentStyle;
+    QQStyleKitStyle explicitStyle;
+
+    currentStyle.button()->setSpacing(3);
+    explicitStyle.button()->setSpacing(6);
+
+    /* The effective palettes and fonts are resolved into the style's own theme, so
+     * they need to be resolved for an explicit style as well, even though that style
+     * is not the current one. */
+    QFont currentFont;
+    currentFont.setPointSize(13);
+    QFont explicitFont;
+    explicitFont.setPointSize(26);
+    currentStyle.fonts()->setButton(currentFont);
+    explicitStyle.fonts()->setButton(explicitFont);
+
+    QQStyleKit::qmlAttachedProperties()->setStyle(&currentStyle);
+    currentStyle.componentComplete();
+    QCOMPARE(QQStyleKitStyle::current(), &currentStyle);
+    QVERIFY(currentStyle.loaded());
+
+    QQStyleKitReader explicitReader;
+    explicitReader.setExplicitStyle(&explicitStyle);
+    explicitReader.setControlType(QQStyleKitReader::ControlType::Button);
+    explicitReader.setCompleted(true);
+
+    QQStyleKitReader currentReader;
+    currentReader.setControlType(QQStyleKitReader::ControlType::Button);
+    currentReader.setCompleted(true);
+    QCOMPARE(currentReader.spacing(), 3);
+
+    QSignalSpy explicitSpacingChangedSpy(&explicitReader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy currentSpacingChangedSpy(&currentReader, &QQStyleKitReader::spacingChanged);
+    QVERIFY(explicitSpacingChangedSpy.isValid());
+    QVERIFY(currentSpacingChangedSpy.isValid());
+
+    explicitStyle.componentComplete();
+    QVERIFY(explicitStyle.loaded());
+    QCOMPARE(QQStyleKitStyle::current(), &currentStyle);
+    QCOMPARE(explicitSpacingChangedSpy.count(), 1);
+    QCOMPARE(currentSpacingChangedSpy.count(), 0);
+    QCOMPARE(explicitReader.spacing(), 6);
+    QCOMPARE(currentReader.spacing(), 3);
+    QCOMPARE(explicitReader.font().pointSize(), 26);
+    QCOMPARE(currentReader.font().pointSize(), 13);
+
+    // Once the reader stops using the style explicitly, it should read from the
+    // current style again, and the style should no longer reset any readers.
+    explicitReader.setExplicitStyle(nullptr);
+    QCOMPARE(explicitReader.spacing(), 3);
+    explicitSpacingChangedSpy.clear();
+    currentSpacingChangedSpy.clear();
+}
+
+void tst_StyleKit::dontLoadAStyleThatIsNeitherCurrentNorExplicit()
+{
+    // A style that is neither current, nor set explicitly on a StyleReader, has no
+    // readers that read from it. So it should never reset any of them, neither when
+    // it finishes loading, nor when a property in it is changed afterwards.
+    QQStyleKit::qmlAttachedProperties()->setStyle(nullptr);
+    QCOMPARE(QQStyleKitStyle::current(), nullptr);
+
+    QQStyleKitStyle style;
+    style.button()->setSpacing(3);
+
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy spacingChangedSpy(&reader, &QQStyleKitReader::spacingChanged);
+    QVERIFY(spacingChangedSpy.isValid());
+
+    style.componentComplete();
+    QVERIFY(style.loaded());
+    QCOMPARE(spacingChangedSpy.count(), 0);
+    QCOMPARE(reader.spacing(), 0);
+
+    style.button()->setSpacing(6);
+    QCOMPARE(spacingChangedSpy.count(), 0);
+    QCOMPARE(reader.spacing(), 0);
 }
 
 void tst_StyleKit::propagationStyleAndFallback()

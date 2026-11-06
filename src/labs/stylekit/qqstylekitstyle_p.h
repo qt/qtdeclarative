@@ -71,11 +71,14 @@ public:
     void recreateTheme();
 
     bool loaded() const;
+    bool hasExplicitReaders() const { return m_explicitReaderCount > 0; }
 
     static QQStyleKitStyle *current();
 
     QPalette paletteForControlType(QQStyleKitExtendableControlType type) const;
     QFont fontForControlType(QQStyleKitExtendableControlType type) const;
+
+    void componentComplete() override;
 
 signals:
     void paletteChanged();
@@ -86,9 +89,6 @@ signals:
     void themeNameChanged();
     void availableThemeNamesChanged();
     void customThemeNamesChanged();
-
-protected:
-    void componentComplete() override;
 
 private:
     void parseThemes();
@@ -102,6 +102,7 @@ private:
     bool m_completed = false;
     bool m_isUpdatingPalette = false;
     bool m_hasVariations = false;
+    int m_explicitReaderCount = 0;
 
     QQuickDeferredPointer<QQStyleKitStyle> m_fallbackStyle;
     QPointer<QQmlComponent> m_light;
@@ -121,6 +122,7 @@ private:
     friend class QQStyleKitPropertyResolver;
     friend class QQStyleKitDebug;
     friend class QQStyleKitVariation;
+    friend class QQStyleKitReader;
 };
 
 QT_END_NAMESPACE

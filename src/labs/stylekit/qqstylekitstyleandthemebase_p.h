@@ -25,7 +25,7 @@ QT_BEGIN_NAMESPACE
 
 class QQStyleKitVariation;
 
-class QQStyleKitStyleAndThemeBase : public QQStyleKitControls
+class Q_LABSSTYLEKIT_EXPORT QQStyleKitStyleAndThemeBase : public QQStyleKitControls
 {
     Q_OBJECT
     Q_PROPERTY(QQStyleKitFont *fonts READ fonts NOTIFY fontsChanged FINAL)
