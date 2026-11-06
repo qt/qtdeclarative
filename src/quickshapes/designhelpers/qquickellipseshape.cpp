@@ -757,6 +757,7 @@ void QQuickEllipseShape::setStrokeWidth(qreal width)
 {
     Q_D(QQuickEllipseShape);
     d->path->setStrokeWidth(width);
+    d->updatePath();
 }
 
 /*!
@@ -970,14 +971,45 @@ void QQuickEllipseShape::setFillItem(QQuickItem *newFillItem)
     d->path->setFillItem(newFillItem);
 }
 
-void QQuickEllipseShape::itemChange(ItemChange change, const ItemChangeData &value)
+QRectF QQuickEllipseShape::boundingRect() const
+{
+    Q_D(const QQuickEllipseShape);
+
+    QRectF bounds;
+    for (const auto path : d->sp) {
+        const auto painterPath = path->path();
+        bounds = bounds.united(painterPath.boundingRect());
+        if (path->strokeWidth() > 0 && path->strokeColor().alpha() > 0) {
+            QPainterPathStroker stroker;
+            stroker.setWidth(path->strokeWidth());
+            stroker.setJoinStyle(Qt::PenJoinStyle(path->joinStyle()));
+            stroker.setCapStyle(Qt::PenCapStyle(path->capStyle()));
+            stroker.setMiterLimit(path->miterLimit());
+            bounds = bounds.united(stroker.createStroke(painterPath).boundingRect());
+        }
+    }
+
+    return bounds;
+}
+
+void QQuickEllipseShape::componentComplete()
 {
     Q_D(QQuickEllipseShape);
 
     if (d->path)
         d->updatePath();
 
-    QQuickItem::itemChange(change, value);
+    QQuickShape::componentComplete();
+}
+
+void QQuickEllipseShape::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    Q_D(QQuickEllipseShape);
+
+    QQuickShape::geometryChange(newGeometry, oldGeometry);
+
+    if (d->path && newGeometry.size() != oldGeometry.size())
+        d->updatePath();
 }
 
 QT_END_NAMESPACE

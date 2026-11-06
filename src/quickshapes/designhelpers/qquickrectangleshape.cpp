@@ -1107,12 +1107,40 @@ void QQuickRectangleShape::setFillItem(QQuickItem *newFillItem)
     d->shapePath->setFillItem(newFillItem);
 }
 
-void QQuickRectangleShape::itemChange(ItemChange change, const ItemChangeData &value)
+QRectF QQuickRectangleShape::boundingRect() const
 {
-    Q_D(QQuickRectangleShape);
-    d->maybeUpdateElements();
+    Q_D(const QQuickRectangleShape);
 
-    QQuickItem::itemChange(change, value);
+    const qreal w = width();
+    const qreal h = height();
+    const qreal strokeWidth = d->shapePath->strokeWidth();
+    qreal dx = 0;
+    qreal dy = 0;
+    if (strokeWidth > 0 && d->shapePath->strokeColor().alpha() > 0) {
+        switch (d->borderMode) {
+        case BorderMode::Inside:
+            dx = qMax(qreal(0), strokeWidth - w);
+            dy = qMax(qreal(0), strokeWidth - h);
+            break;
+        case BorderMode::Middle:
+            dx = dy = strokeWidth * 0.5;
+            break;
+        case BorderMode::Outside:
+            dx = dy = strokeWidth;
+            break;
+        }
+    }
+
+    return QRectF(0, 0, w, h).adjusted(-dx, -dy, dx, dy);
+}
+
+void QQuickRectangleShape::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    QQuickShape::geometryChange(newGeometry, oldGeometry);
+    if (newGeometry.size() != oldGeometry.size()) {
+        polish();
+        emit boundingRectChanged();
+    }
 }
 
 void QQuickRectangleShape::updatePolish()

@@ -331,6 +331,7 @@ void QQuickRegularPolygonShape::setStrokeWidth(qreal width)
 {
     Q_D(QQuickRegularPolygonShape);
     d->path->setStrokeWidth(width);
+    d->updatePath();
 }
 
 /*!
@@ -496,14 +497,45 @@ void QQuickRegularPolygonShape::setFillItem(QQuickItem *newFillItem)
     d->path->setFillItem(newFillItem);
 }
 
-void QQuickRegularPolygonShape::itemChange(ItemChange change, const ItemChangeData &value)
+QRectF QQuickRegularPolygonShape::boundingRect() const
+{
+    Q_D(const QQuickRegularPolygonShape);
+
+    QRectF bounds;
+    for (const auto path : d->sp) {
+        const auto painterPath = path->path();
+        bounds = bounds.united(painterPath.boundingRect());
+        if (path->strokeWidth() > 0 && path->strokeColor().alpha() > 0) {
+            QPainterPathStroker stroker;
+            stroker.setWidth(path->strokeWidth());
+            stroker.setJoinStyle(Qt::PenJoinStyle(path->joinStyle()));
+            stroker.setCapStyle(Qt::PenCapStyle(path->capStyle()));
+            stroker.setMiterLimit(path->miterLimit());
+            bounds = bounds.united(stroker.createStroke(painterPath).boundingRect());
+        }
+    }
+
+    return bounds;
+}
+
+void QQuickRegularPolygonShape::componentComplete()
 {
     Q_D(QQuickRegularPolygonShape);
 
     if (d->path)
         d->updatePath();
 
-    QQuickItem::itemChange(change, value);
+    QQuickShape::componentComplete();
+}
+
+void QQuickRegularPolygonShape::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    Q_D(QQuickRegularPolygonShape);
+
+    QQuickShape::geometryChange(newGeometry, oldGeometry);
+
+    if (d->path && newGeometry.size() != oldGeometry.size())
+        d->updatePath();
 }
 
 QT_END_NAMESPACE

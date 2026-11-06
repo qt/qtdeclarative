@@ -96,6 +96,8 @@ public:
     QQuickItem *fillItem() const;
     void setFillItem(QQuickItem *newFillItem);
 
+    QRectF boundingRect() const override;
+
 Q_SIGNALS:
     void cornerRadiusChanged();
     void ratioChanged();
@@ -112,7 +114,8 @@ Q_SIGNALS:
     Q_REVISION(6, 12) void fillItemChanged();
 
 protected:
-    void itemChange(ItemChange change, const ItemChangeData &value) override;
+    void componentComplete() override;
+    void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
 
 private:
     Q_DISABLE_COPY(QQuickStarShape)

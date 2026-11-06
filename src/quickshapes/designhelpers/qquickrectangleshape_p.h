@@ -163,6 +163,8 @@ public:
     QQuickItem *fillItem() const;
     void setFillItem(QQuickItem *newFillItem);
 
+    QRectF boundingRect() const override;
+
 Q_SIGNALS:
     Q_REVISION(6, 11) void drawTopChanged();
     Q_REVISION(6, 11) void drawRightChanged();
@@ -195,7 +197,7 @@ Q_SIGNALS:
 
 protected:
     void componentComplete() override;
-    void itemChange(ItemChange change, const ItemChangeData &value) override;
+    void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
 
 private:
     void updatePolish() override;

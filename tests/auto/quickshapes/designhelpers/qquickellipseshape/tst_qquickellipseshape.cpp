@@ -22,6 +22,8 @@ private slots:
     void changeSignals();
     void changeSignals_data();
     void fillItem();
+    void strokeWidthChangeRendering();
+    void resizeRendering();
 
 private:
     QScopedPointer<QQuickView> window;
@@ -126,6 +128,62 @@ void tst_QQuickEllipseShape::fillItem()
 
     auto *fillItem = window->findChild<QQuickItem *>("fillItem");
     QVERIFY(fillItem);
+}
+
+static bool isStroke(const QImage &image, QPointF logicalPos)
+{
+    const QPoint p = (logicalPos * image.devicePixelRatio()).toPoint();
+    const QColor c = image.pixelColor(p);
+    return c.red() > 200 && c.green() < 80 && c.blue() < 80;
+}
+
+static bool isBackground(const QImage &image, QPointF logicalPos)
+{
+    const QPoint p = (logicalPos * image.devicePixelRatio()).toPoint();
+    const QColor c = image.pixelColor(p);
+    return c.red() > 230 && c.green() > 230 && c.blue() > 230;
+}
+
+void tst_QQuickEllipseShape::strokeWidthChangeRendering()
+{
+    if (QGuiApplication::platformName() == QLatin1String("offscreen")
+        || QGuiApplication::platformName() == QLatin1String("minimal"))
+        QSKIP("Grabbing the window is not supported on this platform");
+
+    QQuickView view;
+    QVERIFY(QQuickTest::showView(view, testFileUrl("rendering.qml")));
+    auto *shape = view.rootObject()->findChild<QQuickEllipseShape *>("ellipseShape");
+    QVERIFY(shape);
+
+    // The shape spans x = 60..160, y = 60..160. With BorderMode.Inside
+    // a 20px stroke must cover x = 60..80 and nothing left of x = 60.
+    shape->setStrokeWidth(20);
+    QImage image;
+    QTRY_VERIFY((image = view.grabWindow(), isStroke(image, {65, 110})));
+    QVERIFY2(isBackground(image, {55, 110}),
+             "Stroke paints outside the item: path not rebuilt after strokeWidth change");
+    QVERIFY(isStroke(image, {78, 110}));
+}
+
+void tst_QQuickEllipseShape::resizeRendering()
+{
+    if (QGuiApplication::platformName() == QLatin1String("offscreen")
+        || QGuiApplication::platformName() == QLatin1String("minimal"))
+        QSKIP("Grabbing the window is not supported on this platform");
+
+    QQuickView view;
+    QVERIFY(QQuickTest::showView(view, testFileUrl("rendering.qml")));
+    auto *shape = view.rootObject()->findChild<QQuickEllipseShape *>("ellipseShape");
+    QVERIFY(shape);
+
+    QImage image;
+    QTRY_VERIFY((image = view.grabWindow(), isStroke(image, {159, 110})));
+
+    // Grow from x = 60..160 to x = 60..260: the border must move to the new edge.
+    shape->setWidth(200);
+    QTRY_VERIFY((image = view.grabWindow(), isBackground(image, {159, 110})));
+    QVERIFY2(isStroke(image, {259, 110}),
+             "Stroke not at the new right edge: path not rebuilt after resize");
 }
 
 QTEST_MAIN(tst_QQuickEllipseShape)
