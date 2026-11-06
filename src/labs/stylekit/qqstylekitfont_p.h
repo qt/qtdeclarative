@@ -19,10 +19,11 @@
 #include <QtQml/QtQml>
 #include <QtQuickTemplates2/private/qquicktheme_p.h>
 #include <QtGui/qfont.h>
+#include <QtLabsStyleKit/qtlabsstylekitexports.h>
 
 QT_BEGIN_NAMESPACE
 
-class QQStyleKitFont : public QObject
+class Q_LABSSTYLEKIT_EXPORT QQStyleKitFont : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QFont system READ system WRITE setSystem NOTIFY systemChanged FINAL)

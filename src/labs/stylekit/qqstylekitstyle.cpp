@@ -226,8 +226,7 @@ void QQStyleKitStyle::setFallbackStyle(QQStyleKitStyle *fallbackStyle)
     if (fonts())
         fonts()->setFallbackFont(m_fallbackStyle ? m_fallbackStyle->fonts() : nullptr);
 
-    if (loaded())
-        reapplyStyle();
+    reapplyStyle();
 }
 
 void QQStyleKitStyle::setLight(QQmlComponent *lightTheme)
@@ -405,17 +404,24 @@ void QQStyleKitStyle::recreateTheme()
     if (m_theme->palettes())
         m_theme->palettes()->setFallbackPalette(palettes());
 
-    if (loaded())
-        reapplyStyle();
+    reapplyStyle();
 
     emit themeChanged();
 }
 
 void QQStyleKitStyle::reapplyStyle()
 {
-    Q_ASSERT(loaded());
+    if (!loaded())
+        return;
+
+    /* The effective palettes and fonts are resolved into the style's own theme, and
+     * read from there by the StyleReaders. This also happens when a StyleReader starts
+     * using the style at a later point (e.g. by setting it as an explicit style), in
+     * which case we don't resolve them again. So they always need to be up-to-date,
+     * even for a style that no StyleReader is reading from (yet). */
     m_theme->updateThemePalettes();
     m_theme->updateThemeFonts();
+
     QQStyleKitVariation::resetVariationsForStyle(this);
     QQStyleKitReader::resetReadersForStyle(this);
 }
@@ -437,16 +443,10 @@ QFont QQStyleKitStyle::fontForControlType(QQStyleKitExtendableControlType type) 
 
 bool QQStyleKitStyle::loaded() const
 {
-    /* Before both the style and theme has completed loading
-     * we return false. This can be used to avoid unnecessary
-     * property reads when we anyway have to do a full update
-     * in the end. */
-    if (!m_completed)
-        return false;
-    if (!m_theme || !m_theme->m_completed)
-        return false;
-
-    return true;
+    /* Returns false until the style has completed loading. Callers can use
+     * this to skip property reads and change notifications while loading,
+     * since a full update follows once loading is done anyway. */
+    return m_completed && m_theme && m_theme->m_completed;
 }
 
 void QQStyleKitStyle::executeFallbackStyle(bool complete)
@@ -479,27 +479,18 @@ QPalette QQStyleKitStyle::effectivePalette() const
 
 void QQStyleKitStyle::componentComplete()
 {
+    Q_ASSERT(!m_completed);
     QQStyleKitControls::componentComplete();
 
     executeFallbackStyle(true);
+    parseThemes();
+    recreateTheme();
 
-    /* If the style is top-level (i.e not a fallback style), we instantiate its theme and
-     * tell all relevant StyleReaders to update.
-     * Note: as an optimization, we currently don't support fallback styles to have their own
-     * themes, simply because it reduces the number of layers that need to be searched during
-     * property resolution. But we might need to reconsider implementing support for this later. */
-    const bool isTopLevelStyle = !qobject_cast<QQStyleKitStyle *>(parent());
-    if (isTopLevelStyle) {
-        parseThemes();
-        recreateTheme();
-        /* It's important to set m_completed to true before resetting the readers, otherwise
-         * QQStyleKitStyle::loaded() will still be false, which will cause property reads to
-         * trigger the "skip read" optimization from QQStyleKitPropertyResolver */
-        m_completed = true;
-        reapplyStyle();
-    }
-
+    /* It's important to set m_completed to true before resetting the readers, otherwise
+     * QQStyleKitStyle::loaded() will still be false, which will cause property reads to
+     * trigger the "skip read" optimization from QQStyleKitPropertyResolver */
     m_completed = true;
+    reapplyStyle();
 }
 
 QT_END_NAMESPACE
