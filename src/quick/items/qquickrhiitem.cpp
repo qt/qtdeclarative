@@ -153,8 +153,6 @@ QT_BEGIN_NAMESPACE
     \brief A QQuickRhiItemRenderer implements the rendering logic of a
     QQuickRhiItem.
 
-    \preliminary
-
     \sa QQuickRhiItem, QRhi
  */
 
