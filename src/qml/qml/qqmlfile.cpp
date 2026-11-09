@@ -39,6 +39,10 @@ static char authority_media_documents[] = "com.android.providers.media.documents
 static constexpr QLatin1StringView weblocalfile_string { "weblocalfile" };
 #endif
 
+#ifdef Q_OS_HARMONY
+static constexpr QLatin1StringView rawfile_string { "rawfile" };
+#endif
+
 #if QT_DEPRECATED_SINCE(6, 11)
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_DEPRECATED
@@ -501,6 +505,9 @@ QT_WARNING_POP
 
     \note On Android, urls with \c{assets:} or \c{content:} scheme are also
           considered synchronous.
+
+    \note On HarmonyOS, urls with \c{rawfile:} scheme are also considered
+          synchronous.
 */
 bool QQmlFile::isSynchronous(const QUrl &url)
 {
@@ -515,6 +522,11 @@ bool QQmlFile::isSynchronous(const QUrl &url)
     } else if (scheme == assets_string) {
         return true;
     } else if (scheme == content_string) {
+        return true;
+#endif
+
+#ifdef Q_OS_HARMONY
+    } else if (scheme == rawfile_string) {
         return true;
 #endif
 
@@ -537,6 +549,9 @@ bool QQmlFile::isSynchronous(const QUrl &url)
 
     \note On Android, urls with \c{assets:} or \c{content:} scheme are also
           considered synchronous.
+
+    \note On HarmonyOS, urls with \c{rawfile:} scheme are also considered
+          synchronous.
 */
 bool QQmlFile::isSynchronous(const QString &url)
 {
@@ -568,6 +583,14 @@ bool QQmlFile::isSynchronous(const QString &url)
         return url.length() >= content_string.size() + 2 /* content:/ */ &&
                url.startsWith(content_string, Qt::CaseInsensitive) &&
                url[7] == QLatin1Char(':') && url[8] == QLatin1Char('/');
+    }
+#endif
+
+#ifdef Q_OS_HARMONY
+    else if (f == QLatin1Char('r') || f == QLatin1Char('R')) {
+        return url.length() >= rawfile_string.size() + 2 /* rawfile:/ */
+            && url.startsWith(rawfile_string, Qt::CaseInsensitive)
+            && url[7] == QLatin1Char(':') && url[8] == QLatin1Char('/');
     }
 #endif
 
@@ -604,6 +627,9 @@ static bool hasLocalContentAuthority(const QUrl &url)
 
     \note On Android, urls with \c{assets:} or \c{content:} scheme are also
           considered local files.
+
+    \note On HarmonyOS, urls with \c{rawfile:} scheme are also considered
+          local files.
 */
 bool QQmlFile::isLocalFile(const QUrl &url)
 {
@@ -619,6 +645,11 @@ bool QQmlFile::isLocalFile(const QUrl &url)
         return url.authority().isEmpty();
     if (scheme == content_string)
         return hasLocalContentAuthority(url);
+#endif
+
+#ifdef Q_OS_HARMONY
+    if (scheme == rawfile_string)
+        return url.authority().isEmpty();
 #endif
 
 #if defined(Q_OS_WASM)
@@ -685,6 +716,8 @@ static bool hasLocalContentAuthority(const QString &url, qsizetype schemeLength)
 
     \note On Android, urls with \c{assets:} or \c{content:} scheme are also considered
           local files.
+
+    \note On HarmonyOS, urls with \c{rawfile:} scheme are also considered local files.
 */
 bool QQmlFile::isLocalFile(const QString &url)
 {
@@ -715,6 +748,12 @@ bool QQmlFile::isLocalFile(const QString &url)
     case 'C':
         return hasScheme(url, content_string)
             && hasLocalContentAuthority(url, content_string.size());
+#endif
+#ifdef Q_OS_HARMONY
+    case 'r':
+    case 'R':
+        return hasScheme(url, rawfile_string)
+            && authorityOffset(url, rawfile_string.size()) == -1;
 #endif
 #if defined(Q_OS_WASM)
     case 'w':
@@ -752,6 +791,17 @@ QString QQmlFile::urlToLocalFileOrQrc(const QUrl& url)
         if (hasLocalContentAuthority(url))
             return url.toString();
         return QString();
+    }
+#endif
+
+#ifdef Q_OS_HARMONY
+    if (url.scheme() == rawfile_string) {
+        if (!url.authority().isEmpty())
+            return QString();
+        const QString path = url.path(QUrlDecodeForLocalFile);
+        if (path.isEmpty() && !url.path(QUrl::PrettyDecoded).isEmpty())
+            return QString();
+        return rawfile_string + QLatin1Char(':') + path;
     }
 #endif
 
@@ -857,6 +907,17 @@ QString QQmlFile::urlToLocalFileOrQrc(const QString& url)
         return authorityOffset(url, assets_string.size()) == -1 ? url : QString();
     if (hasScheme(url, content_string))
         return hasLocalContentAuthority(url, content_string.size()) ? url : QString();
+#endif
+
+#ifdef Q_OS_HARMONY
+    if (hasScheme(url, rawfile_string)) {
+        const qsizetype pathOffset = rawfile_string.size() + 1;
+        if (isDoubleSlashed(url, pathOffset))
+            return QString();
+        const bool hasEmptyAuthority = QStringView{url}.sliced(pathOffset).startsWith(u"//");
+        return rawfile_string + QLatin1Char(':')
+            + QStringView{url}.mid(hasEmptyAuthority ? pathOffset + 2 : pathOffset);
+    }
 #endif
 
 #if defined(Q_OS_WASM)
