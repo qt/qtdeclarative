@@ -119,6 +119,22 @@ void tst_qqmlfile::urlData()
     QTest::addRow("content 2 slashes") << QStringLiteral("content://foo/bar") << false << invalid;
     QTest::addRow("content 3 slashes") << QStringLiteral("content:///foo/bar") << hasAssetsAndContent << contentThreeSlashes;
 
+#ifdef Q_OS_HARMONY
+    const bool hasRawFile = true;
+#else
+    const bool hasRawFile = false;
+#endif
+
+    const QString rawFileEmpty = hasRawFile ? QStringLiteral("rawfile:") : invalid;
+    const QString rawFileRelative = hasRawFile ? (QStringLiteral("rawfile:") + relative) : invalid;
+    const QString rawFileAbsolute = hasRawFile ? (QStringLiteral("rawfile:") + absolute) : invalid;
+
+    QTest::addRow("rawfile empty") << QStringLiteral("rawfile:") << hasRawFile << rawFileEmpty;
+    QTest::addRow("rawfile no slash") << QStringLiteral("rawfile:foo/bar") << hasRawFile << rawFileRelative;
+    QTest::addRow("rawfile 1 slash") << QStringLiteral("rawfile:/foo/bar") << hasRawFile << rawFileAbsolute;
+    QTest::addRow("rawfile 2 slashes") << QStringLiteral("rawfile://foo/bar") << false << invalid;
+    QTest::addRow("rawfile 3 slashes") << QStringLiteral("rawfile:///foo/bar") << hasRawFile << rawFileAbsolute;
+    QTest::addRow("RAWFILE 1 slash") << QStringLiteral("RAWFILE:/foo/bar") << hasRawFile << rawFileAbsolute;
 
     // These are local files everywhere. Their paths are only meaningful on android, though.
     // The inner slashes of the path do not influence the URL parsing.
@@ -307,6 +323,10 @@ void tst_qqmlfile::urlToLocalFileOrQrcUnsafe_data()
 #ifdef Q_OS_WIN
     QTest::addRow("encoded-backslash") << QUrl(QStringLiteral("qrc:/a%5Cb.txt")) << QString();
 #endif
+#ifdef Q_OS_HARMONY
+    QTest::addRow("rawfile-space") << QUrl(QStringLiteral("rawfile:/a%20b.txt")) << QStringLiteral("rawfile:/a b.txt");
+    QTest::addRow("rawfile-encoded-slash") << QUrl(QStringLiteral("rawfile:/a%2Fb.txt")) << QString();
+#endif
 }
 
 void tst_qqmlfile::urlToLocalFileOrQrcUnsafe()
@@ -335,6 +355,17 @@ void tst_qqmlfile::isSynchronous_data()
     QTest::addRow("files 1 slash")      << QStringLiteral("files:/foo/bar") << false;
     QTest::addRow("file+stuff 1 slash") << QStringLiteral("file+stuff:/foo/bar") << false;
     QTest::addRow("http")               << QStringLiteral("http://foo/bar") << false;
+
+#ifdef Q_OS_HARMONY
+    const bool hasRawFile = true;
+#else
+    const bool hasRawFile = false;
+#endif
+
+    QTest::addRow("rawfile 1 slash") << QStringLiteral("rawfile:/foo/bar") << hasRawFile;
+    QTest::addRow("rawfile 3 slashes") << QStringLiteral("rawfile:///foo/bar") << hasRawFile;
+    QTest::addRow("RAWFILE 1 slash") << QStringLiteral("RAWFILE:/foo/bar") << hasRawFile;
+    QTest::addRow("rawfile minimal") << QStringLiteral("rawfile:/") << hasRawFile;
 }
 
 void tst_qqmlfile::isSynchronous()
