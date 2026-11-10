@@ -1179,6 +1179,9 @@ Check https://doc.qt.io/qt-6/qt-cmake-policy-qtp0001.html for policy details."
 
         if(NOT arg___QT_INTERNAL_NO_GENERATE_QMLLS_BUILD_INI)
             set_property(GLOBAL APPEND PROPERTY _qmlls_build_ini_targets "${target}")
+            cmake_language(EVAL CODE
+                "cmake_language(DEFER CALL _qt_internal_store_qrc_files_with_dependencies ${target})"
+            )
 
             cmake_language(
                 DEFER
@@ -1395,6 +1398,28 @@ function(_qt_internal_list_to_ini list_var)
     set(${list_var} "${result}" PARENT_SCOPE)
 endfunction()
 
+function(_qt_internal_collect_qrc_files_with_dependencies out_var target)
+    __qt_internal_collect_all_target_dependencies(${target} dependency_targets)
+
+    set(qrc_files "")
+    foreach(current_target IN ITEMS ${target} LISTS dependency_targets)
+        if(NOT TARGET "${current_target}")
+            continue()
+        endif()
+        get_target_property(target_qrc_files ${current_target} _qt_generated_qrc_files)
+        if(target_qrc_files)
+            list(APPEND qrc_files ${target_qrc_files})
+        endif()
+    endforeach()
+
+    set(${out_var} "${qrc_files}" PARENT_SCOPE)
+endfunction()
+
+function(_qt_internal_store_qrc_files_with_dependencies target)
+    _qt_internal_collect_qrc_files_with_dependencies(qrc_files ${target})
+    set_property(TARGET ${target} PROPERTY _qt_qmlls_build_ini_qrc_files "${qrc_files}")
+endfunction()
+
 function(_qt_internal_collect_qmlls_build_ini_part out_var qmlls_build_ini_targets)
     set(content_to_append "")
     set(index 0)
@@ -1408,7 +1433,10 @@ function(_qt_internal_collect_qmlls_build_ini_part out_var qmlls_build_ini_targe
         _qt_internal_list_to_ini(_import_paths)
 
         get_target_property(source_path "${current_target}" SOURCE_DIR)
-        get_target_property(_qrc_files ${current_target} _qt_generated_qrc_files)
+        get_target_property(_qrc_files ${current_target} _qt_qmlls_build_ini_qrc_files)
+        if(NOT _qrc_files)
+            set(_qrc_files "")
+        endif()
         _qt_internal_list_to_ini(_qrc_files)
 
         set(prefix "${index}\\")
