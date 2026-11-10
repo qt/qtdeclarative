@@ -38,6 +38,7 @@ private slots:
     void restoreBindingWithLoop();
     void restoreBindingWithoutCrash();
     void restoreBindingWhenDestroyed();
+    void restoreNoneWhenMultipleEntries();
     void deletedObject();
     void warningOnUnknownProperty();
     void warningOnReadOnlyProperty();
@@ -324,6 +325,30 @@ void tst_qqmlbinding::restoreBindingWithoutCrash()
     //original binding restored
     myItem->setY(49);
     QCOMPARE(myItem->x(), qreal(100-49));
+}
+
+void tst_qqmlbinding::restoreNoneWhenMultipleEntries()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("restoreNoneMultipleEntries.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> root(c.create());
+    QVERIFY(!root.isNull());
+    QObject *target = root->findChild<QObject *>("target");
+    QVERIFY(target);
+
+    QCOMPARE(target->property("a").toInt(), 1);
+    QCOMPARE(target->property("b").toInt(), 2);
+
+    // RestoreNone keeps the last value, but the Binding must be inactive
+    root->setProperty("when", false);
+    root->setProperty("source", 10);
+    QCOMPARE(target->property("a").toInt(), 1);
+    QCOMPARE(target->property("b").toInt(), 2);
+
+    root->setProperty("when", true);
+    QCOMPARE(target->property("a").toInt(), 10);
+    QCOMPARE(target->property("b").toInt(), 20);
 }
 
 void tst_qqmlbinding::restoreBindingWhenDestroyed()
