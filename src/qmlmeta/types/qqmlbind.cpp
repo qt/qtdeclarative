@@ -1393,6 +1393,8 @@ void QQmlBindPrivate::preEvalEntry(QQmlBindEntry *entry)
                 QQmlAnyBinding p = std::move(entry->previous.binding);
                 entry->clearPrev(); // Do that before setBinding(), as setBinding() may recurse.
                 p.installOn(entry->prop);
+            } else if (entry->currentKind == QQmlBindEntryKind::Binding) {
+                QQmlAnyBinding::takeFrom(entry->prop);
             }
             break;
         case QQmlBindEntryKind::V4Value:
@@ -1405,6 +1407,8 @@ void QQmlBindPrivate::preEvalEntry(QQmlBindEntry *entry)
                 vmemo->setVMEProperty(propPriv->core.coreIndex(),
                                       *entry->previous.v4Value.valueRef());
                 entry->clearPrev();
+            } else if (entry->currentKind == QQmlBindEntryKind::Binding) {
+                QQmlAnyBinding::takeFrom(entry->prop);
             }
             break;
         case QQmlBindEntryKind::Variant:
@@ -1414,6 +1418,8 @@ void QQmlBindPrivate::preEvalEntry(QQmlBindEntry *entry)
                 entry->prop.write(v4Value.engine()->toVariant(
                         *v4Value.valueRef(), entry->prop.propertyMetaType()));
                 entry->clearPrev();
+            } else if (entry->currentKind == QQmlBindEntryKind::Binding) {
+                QQmlAnyBinding::takeFrom(entry->prop);
             }
             break;
         case QQmlBindEntryKind::None:
