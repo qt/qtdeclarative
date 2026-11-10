@@ -89,4 +89,29 @@ void tst_qqmljsutils::qmlBuildPathFromSourcePathWithMultipleRegistrations()
     QCOMPARE(QQmlJSUtils::qmlBuildPathFromSourcePath(&mapper, sourceFile), expectedBuildPath);
 }
 
+void tst_qqmljsutils::qmlPathInMapper_data()
+{
+    QTest::addColumn<QString>("path");
+    QTest::addColumn<bool>("expectedInMapper");
+
+    QTest::addRow("sourceFile") << testFile(u"mymodule-source/MyModule/Main.qml"_s) << true;
+    QTest::addRow("nestedSourceFile")
+            << testFile(u"mymodule-source/MyModule/X/Y/Z/MyComponent.qml"_s) << true;
+    QTest::addRow("buildFile") << testFile(u"mymodule-build/MyModule/Main.qml"_s) << false;
+    QTest::addRow("nestedBuildFile")
+            << testFile(u"mymodule-build/MyModule/X/Y/Z/MyComponent.qml"_s) << false;
+    QTest::addRow("unrelatedFile") << testFile(u"unrelated/Unrelated.qml"_s) << false;
+}
+
+void tst_qqmljsutils::qmlPathInMapper()
+{
+    QFETCH(QString, path);
+    QFETCH(bool, expectedInMapper);
+
+    QQmlJSResourceFileMapper mapper(QQmlJSUtils::resourceFilesFromBuildFolders(
+            QStringList{ testFile(u"mymodule-build"_s) }));
+
+    QCOMPARE(QQmlJSUtils::qmlPathInMapper(&mapper, path), expectedInMapper);
+}
+
 QTEST_MAIN(tst_qqmljsutils)

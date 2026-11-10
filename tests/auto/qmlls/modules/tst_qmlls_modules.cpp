@@ -114,6 +114,8 @@ tst_qmlls_modules::tst_qmlls_modules() : QQmlDataTest(QT_QMLTEST_DATADIR)
     m_server.setProgram(m_qmllsPath);
     m_server.setArguments(QStringList{
             "--no-cmake-calls"_L1,
+            "--build-dir"_L1,
+            QFileInfo(QStringLiteral(QT_QMLTEST_DATADIR "/gotoBuildFolder")).canonicalFilePath(),
     });
 }
 

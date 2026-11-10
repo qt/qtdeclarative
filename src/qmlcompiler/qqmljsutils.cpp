@@ -351,6 +351,18 @@ QString qmlSourcePathFromBuildPath(const QQmlJSResourceFileMapper *mapper,
 
 /*!
 \internal
+Returns whether \a path is a QML file that is registered in the passed \c mapper, so that it can
+be mapped to a resource path. Files that are not registered, for example QML files in a build
+folder, are not found. The \a mapper must not be null.
+*/
+bool qmlPathInMapper(const QQmlJSResourceFileMapper *mapper, const QString &path)
+{
+    Q_ASSERT(mapper);
+    return !mapper->filter(QQmlJSResourceFileMapper::localFileFilter(path)).isEmpty();
+}
+
+/*!
+\internal
 Obtains the source folder path from a build folder QML file path via the passed \c mapper, see also
 \l QQmlJSUtils::qmlSourcePathFromBuildPath.
 

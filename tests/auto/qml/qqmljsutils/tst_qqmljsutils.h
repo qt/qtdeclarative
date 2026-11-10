@@ -21,6 +21,9 @@ private slots:
     void qmlFileSourcePathFromBuildPath();
 
     void qmlBuildPathFromSourcePathWithMultipleRegistrations();
+
+    void qmlPathInMapper_data();
+    void qmlPathInMapper();
 };
 
 #endif // TST_QQMLJSUTILS_P_H

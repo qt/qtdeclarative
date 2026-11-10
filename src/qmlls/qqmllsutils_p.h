@@ -17,6 +17,7 @@
 //
 
 #include <QtLanguageServer/private/qlanguageserverspectypes_p.h>
+#include <QtQmlCompiler/private/qqmljsutils_p.h>
 #include <QtQmlDom/private/qqmldomexternalitems_p.h>
 #include <QtQmlDom/private/qqmldomtop_p.h>
 #include <algorithm>
@@ -93,6 +94,11 @@ public:
     QString filename() const { return m_filename; }
     QQmlJS::SourceLocation sourceLocation() const { return m_sourceLocation; }
     TextPosition end() const { return m_end; }
+
+    bool isInSourceFolder(const QQmlJSResourceFileMapper *mapper) const
+    {
+        return QQmlJSUtils::qmlPathInMapper(mapper, m_filename);
+    }
 
     static Location from(const QString &fileName, const QString &code, qsizetype startLine,
                          qsizetype startCharacter, qsizetype length);

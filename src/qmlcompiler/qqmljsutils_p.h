@@ -397,6 +397,8 @@ inline QStringList cleanPaths(QStringList &&paths)
 QStringList Q_QMLCOMPILER_EXPORT resourceFilesFromBuildFolders(const QStringList &buildFolders);
 QString Q_QMLCOMPILER_EXPORT qmlSourcePathFromBuildPath(const QQmlJSResourceFileMapper *mapper,
                                                         const QString &pathInBuildFolder);
+bool Q_QMLCOMPILER_EXPORT qmlPathInMapper(const QQmlJSResourceFileMapper *mapper,
+                                          const QString &path);
 QString Q_QMLCOMPILER_EXPORT qmlBuildPathFromSourcePath(const QQmlJSResourceFileMapper *mapper,
                                                         const QString &pathInBuildFolder);
 

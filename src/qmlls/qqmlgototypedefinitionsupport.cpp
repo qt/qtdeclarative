@@ -44,9 +44,13 @@ void QmlGoToTypeDefinitionSupport::process(RequestPointerArgument request)
 
     auto &front = itemsFound.value().front();
 
+    const std::shared_ptr<QQmlJSResourceFileMapper> mapper = front.domItem.resourceFileMapper();
+    if (!mapper)
+        return;
+
     auto base = QQmlLSUtils::findTypeDefinitionOf(front.domItem);
 
-    if (!base) {
+    if (!base || !base->isInSourceFolder(mapper.get())) {
         qDebug() << u"Could not obtain the base from the item"_s;
         return;
     }

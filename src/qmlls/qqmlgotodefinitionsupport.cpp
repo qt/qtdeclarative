@@ -44,6 +44,10 @@ void QmlGoToDefinitionSupport::process(RequestPointerArgument request)
 
     auto &front = itemsFound.value().front();
 
+    const std::shared_ptr<QQmlJSResourceFileMapper> mapper = front.domItem.resourceFileMapper();
+    if (!mapper)
+        return;
+
     const QByteArray shortestRootUrl =
             m_codeModelManager->shortestRootUrlForFile(request->m_parameters.textDocument.uri);
 
@@ -54,8 +58,10 @@ void QmlGoToDefinitionSupport::process(RequestPointerArgument request)
     const auto locations = QQmlLSUtils::findDefinitionOf(front.domItem, headerDirectories);
 
     for (const QQmlLSUtils::Location &location : locations) {
-        results.append({ QUrl::fromLocalFile(location.filename()).toEncoded(),
-                         QQmlLSUtils::qmlLocationToLspLocation(location) });
+        if (location.isInSourceFolder(mapper.get())) {
+            results.append({ QUrl::fromLocalFile(location.filename()).toEncoded(),
+                             QQmlLSUtils::qmlLocationToLspLocation(location) });
+        }
     }
 }
 QT_END_NAMESPACE
