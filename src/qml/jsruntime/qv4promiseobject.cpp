@@ -123,7 +123,8 @@ void ReactionHandler::executeReaction(ReactionEvent *event)
 
     if (ro->d()->type == Heap::PromiseReaction::Function) {
         ScopedFunctionObject handler(scope, ro->d()->handler.as<QV4::FunctionObject>());
-        ScopedValue result(scope, handler->call(promise, resolution, 1));
+        // The handler is called with undefined as this (ES2016 25.4.2.1 PromiseReactionJob, step 6).
+        ScopedValue result(scope, handler->call(nullptr, resolution, 1));
 
         ScopedFunctionObject reaction(scope);
         if (scope.hasException()) {
@@ -201,9 +202,9 @@ void ReactionHandler::executeResolveThenable(ResolveThenableEvent *event)
     jsCallData.thisObject = event->thenable.as<QV4::Object>();
     event->then.as<const FunctionObject>()->call(jsCallData);
     if (scope.hasException()) {
+        // If then() throws, reject the promise through the reject function handed to it.
         JSCallArguments rejectCallData(scope, 1);
         rejectCallData.args[0] = scope.engine->catchException();
-        Scoped<RejectWrapper> reject {scope, scope.engine->memoryManager->allocate<QV4::RejectWrapper>()};
         reject->call(rejectCallData);
     }
 }

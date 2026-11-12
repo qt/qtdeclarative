@@ -48,6 +48,8 @@ private slots:
     void then_resolve_multiple_then();
     void promiseChain();
     void promiseHandlerThrows();
+    void promise_resolve_with_throwing_thenable();
+    void then_handler_this();
 
 private:
     void execute_test(QString testName);
@@ -261,6 +263,15 @@ void tst_qqmlpromise::promiseHandlerThrows()
     QTRY_VERIFY(root->property("errorMessage") == QLatin1String("Some error"));
 }
 
+void tst_qqmlpromise::promise_resolve_with_throwing_thenable()
+{
+    execute_test("promise-resolve-with-throwing-thenable.qml");
+}
+
+void tst_qqmlpromise::then_handler_this()
+{
+    execute_test("then-handler-this.qml");
+}
 
 QTEST_MAIN(tst_qqmlpromise)
 
