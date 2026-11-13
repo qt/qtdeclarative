@@ -26,12 +26,11 @@ void HugeArrayCompilation::compile()
                                          const QQmlJSAotFunctionMap &, const LookupSignatures &,
                                          QString *) -> bool { return true; };
     QQmlJSAotCompiler compiler(&importer, {}, {}, &logger);
-    QQmlJSCompileError error;
 
     QBENCHMARK {
         QmlIR::Document irDocument{ QString(), QString() };
-        QVERIFY(qParseQmlFile(irDocument, path, &error));
-        QVERIFY(qCompileQmlFile(irDocument, path, saveFunction, &compiler, &error));
+        QVERIFY(qParseQmlFile(irDocument, path));
+        QVERIFY(qCompileQmlFile(irDocument, path, saveFunction, &compiler));
     }
 }
 

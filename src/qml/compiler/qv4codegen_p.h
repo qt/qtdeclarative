@@ -66,6 +66,14 @@ public:
 
     virtual void reportSyntaxWarnings(QSpan<const QQmlJS::DiagnosticMessage>) { }
 
+    virtual void reportCompileError(const QString &fileName, const QQmlJS::DiagnosticMessage &error)
+    {
+        qWarning("%s:%d : %s", qPrintable(fileName), error.loc.startLine,
+                 qPrintable(error.message));
+    }
+
+    virtual void reportError(const QString &message) { qWarning("%s", qPrintable(message)); }
+
     virtual QQmlJS::AST::Visitor *unreachableVisitor() { return nullptr; }
     virtual ~CodegenWarningInterface() = default;
 };

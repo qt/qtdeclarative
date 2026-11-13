@@ -173,6 +173,10 @@ public:
         }
     }
 
+    void reportCompileError(const QString &, const QQmlJS::DiagnosticMessage &) override { }
+
+    void reportError(const QString &) override { }
+
     UnreachableVisitor *unreachableVisitor() override { return &m_unreachableVisitor; }
 
 private:
@@ -882,12 +886,10 @@ void QQmlJSLinter::lintFileImpl(const QString &filename)
                                          const LookupSignatures &,
                                          const QString *) { return true; };
 
-    QQmlJSCompileError error;
-
     QLoggingCategory::setFilterRules(u"qt.qml.compiler=false"_s);
 
     CodegenWarningInterface warningInterface(lintInfo.result.logger.get());
-    qCompileQmlFile(lintInfo.irDocument, filename, saveFunction, &codegen, &error, true, &warningInterface);
+    qCompileQmlFile(lintInfo.irDocument, filename, saveFunction, &codegen, true, &warningInterface);
 
     checkMaxWarnings(lintInfo.result.logger.get(), lintInfo.maxWarnings);
     lintInfo.result.setStatusFromLogger();

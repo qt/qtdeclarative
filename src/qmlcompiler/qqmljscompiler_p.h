@@ -129,13 +129,12 @@ using QQmlJSSaveFunction
                          const QQmlJSAotFunctionMap &, const LookupSignatures &, QString *)>;
 
 bool Q_QMLCOMPILER_EXPORT qParseQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
-                                        QQmlJSCompileError *error,
                                         QV4::Compiler::CodegenWarningInterface *wInterface =
                                                 QV4::Compiler::defaultCodegenWarningInterface(),
                                         const QString *fileContents = nullptr);
 bool Q_QMLCOMPILER_EXPORT qCompileQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
                                           const QQmlJSSaveFunction &saveFunction,
-                                          QQmlJSAotCompiler *aotCompiler, QQmlJSCompileError *error,
+                                          QQmlJSAotCompiler *aotCompiler,
                                           bool storeSourceLocation = false,
                                           QV4::Compiler::CodegenWarningInterface *wInterface =
                                                   QV4::Compiler::defaultCodegenWarningInterface());

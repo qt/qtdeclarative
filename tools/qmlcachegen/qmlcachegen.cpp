@@ -27,6 +27,38 @@
 
 using namespace Qt::Literals::StringLiterals;
 
+class CompileErrorCollector final : public QV4::Compiler::CodegenWarningInterface
+{
+public:
+    CompileErrorCollector(const QString &inputFileName, QQmlJSCompileError *error)
+        : m_inputFileName(inputFileName), m_error(error)
+    {
+    }
+
+    void reportSyntaxWarnings(QSpan<const QQmlJS::DiagnosticMessage> diagnostics) override
+    {
+        for (const QQmlJS::DiagnosticMessage &diagnostic : diagnostics)
+            m_error->appendDiagnostic(m_inputFileName, diagnostic);
+    }
+
+    void reportCompileError(const QString &fileName,
+                            const QQmlJS::DiagnosticMessage &diagnostic) override
+    {
+        m_error->appendDiagnostic(fileName, diagnostic);
+    }
+
+    void reportError(const QString &message) override
+    {
+        if (!m_error->message.isEmpty())
+            m_error->message += u'\n';
+        m_error->message += message;
+    }
+
+private:
+    QString m_inputFileName;
+    QQmlJSCompileError *m_error;
+};
+
 static bool argumentsFromCommandLineAndFile(QStringList& allArguments, const QStringList &arguments)
 {
     allArguments.reserve(arguments.size());
@@ -260,9 +292,10 @@ int main(int argc, char **argv)
         QQmlJSCompileError error;
         if (target != GenerateCpp || inputResourcePath.isEmpty() || parser.isSet(onlyBytecode)) {
             QmlIR::Document irDocument{ QString(), QString() };
-            if (!qParseQmlFile(irDocument, inputFile, &error)
-                || !qCompileQmlFile(irDocument, inputFile, saveFunction, nullptr, &error,
-                                    /* storeSourceLocation */ false)) {
+            CompileErrorCollector errorCollector(inputFile, &error);
+            if (!qParseQmlFile(irDocument, inputFile, &errorCollector)
+                || !qCompileQmlFile(irDocument, inputFile, saveFunction, nullptr,
+                                    /* storeSourceLocation */ false, &errorCollector)) {
                 error.augment("Error compiling qml file: "_L1).print();
                 return EXIT_FAILURE;
             }
@@ -312,9 +345,10 @@ int main(int argc, char **argv)
                 cppCodeGen.m_flags.setFlag(QQmlJSAotCompiler::NoAOTValidation);
 
             QmlIR::Document irDocument{ QString(), QString() };
-            if (!qParseQmlFile(irDocument, inputFile, &error)
-                || !qCompileQmlFile(irDocument, inputFile, saveFunction, &cppCodeGen, &error,
-                                    /* storeSourceLocation */ true)) {
+            CompileErrorCollector errorCollector(inputFile, &error);
+            if (!qParseQmlFile(irDocument, inputFile, &errorCollector)
+                || !qCompileQmlFile(irDocument, inputFile, saveFunction, &cppCodeGen,
+                                    /* storeSourceLocation */ true, &errorCollector)) {
                 error.augment("Error compiling qml file: "_L1).print();
                 return EXIT_FAILURE;
             }

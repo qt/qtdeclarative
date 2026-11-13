@@ -79,8 +79,9 @@ void QQmlJSCompileError::appendDiagnostics(const QString &inputFileName,
         appendDiagnostic(inputFileName, diagnostic);
 }
 
-static bool checkArgumentsObjectUseInSignalHandlers(const QmlIR::Document &doc,
-                                                    QQmlJSCompileError *error)
+static bool
+checkArgumentsObjectUseInSignalHandlers(const QmlIR::Document &doc, const QString &inputFileName,
+                                        QV4::Compiler::CodegenWarningInterface *wInterface)
 {
     for (QmlIR::Object *object: std::as_const(doc.objects)) {
         for (auto binding = object->bindingsBegin(); binding != object->bindingsEnd(); ++binding) {
@@ -93,17 +94,23 @@ static bool checkArgumentsObjectUseInSignalHandlers(const QmlIR::Document &doc,
             if (!compiledFunction)
                 continue;
             if (compiledFunction->usesArgumentsObject == QV4::Compiler::Context::UsesArgumentsObject::Used) {
-                error->message = QLatin1Char(':') + QString::number(compiledFunction->line) + QLatin1Char(':');
-                if (compiledFunction->column > 0)
-                    error->message += QString::number(compiledFunction->column) + QLatin1Char(':');
-
-                error->message += QLatin1String(" error: The use of eval() or the use of the arguments object in signal handlers is\n"
-                                                "not supported when compiling qml files ahead of time. That is because it's ambiguous if \n"
-                                                "any signal parameter is called \"arguments\". Similarly the string passed to eval might use\n"
-                                                "\"arguments\". Unfortunately we cannot distinguish between it being a parameter or the\n"
-                                                "JavaScript arguments object at this point.\n"
-                                                "Consider renaming the parameter of the signal if applicable or moving the code into a\n"
-                                                "helper function.");
+                QQmlJS::DiagnosticMessage diagnostic;
+                diagnostic.loc.startLine = compiledFunction->line;
+                diagnostic.loc.startColumn = compiledFunction->column;
+                diagnostic.message =
+                        QLatin1String("The use of eval() or the use of the arguments object in "
+                                      "signal handlers is\n"
+                                      "not supported when compiling qml files ahead of time. That "
+                                      "is because it's ambiguous if \n"
+                                      "any signal parameter is called \"arguments\". Similarly the "
+                                      "string passed to eval might use\n"
+                                      "\"arguments\". Unfortunately we cannot distinguish between "
+                                      "it being a parameter or the\n"
+                                      "JavaScript arguments object at this point.\n"
+                                      "Consider renaming the parameter of the signal if applicable "
+                                      "or moving the code into a\n"
+                                      "helper function.");
+                wInterface->reportCompileError(inputFileName, diagnostic);
                 return false;
             }
         }
@@ -140,8 +147,7 @@ private:
 };
 
 bool qParseQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
-                   QQmlJSCompileError *error, QV4::Compiler::CodegenWarningInterface *wInterface,
-                   const QString *fileContents)
+                   QV4::Compiler::CodegenWarningInterface *wInterface, const QString *fileContents)
 {
     QString sourceCode;
 
@@ -150,28 +156,24 @@ bool qParseQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
     } else {
         QFile f(inputFileName);
         if (!f.open(QIODevice::ReadOnly)) {
-            error->message = QLatin1String("Error opening ") + inputFileName + QLatin1Char(':') + f.errorString();
+            wInterface->reportError(QLatin1String("Error opening ") + inputFileName
+                                    + QLatin1Char(':') + f.errorString());
             return false;
         }
         sourceCode = QString::fromUtf8(f.readAll());
         if (f.error() != QFileDevice::NoError) {
-            error->message = QLatin1String("Error reading from ") + inputFileName + QLatin1Char(':') + f.errorString();
+            wInterface->reportError(QLatin1String("Error reading from ") + inputFileName
+                                    + QLatin1Char(':') + f.errorString());
             return false;
         }
     }
 
-    QList<QQmlJS::DiagnosticMessage> parseErrors;
-    if (!irDocument.parse(sourceCode, inputFileName, &parseErrors, wInterface)) {
-        error->appendDiagnostics(inputFileName, parseErrors);
-        return false;
-    }
-    return true;
+    return irDocument.parse(sourceCode, inputFileName, wInterface);
 }
 
 bool qCompileQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
                      const QQmlJSSaveFunction &saveFunction, QQmlJSAotCompiler *aotCompiler,
-                     QQmlJSCompileError *error, bool storeSourceLocation,
-                     QV4::Compiler::CodegenWarningInterface *wInterface)
+                     bool storeSourceLocation, QV4::Compiler::CodegenWarningInterface *wInterface)
 {
     Q_ASSERT(irDocument.program);
 
@@ -180,10 +182,8 @@ bool qCompileQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
         std::unique_ptr<QmlIR::IRBuilder> irBuilder = aotCompiler && aotCompiler->isLintCompiler()
                 ? std::make_unique<QQmlJSAOTIRBuilder>(QmlIR::IRBuilder::ContinueAfterFailure)
                 : std::make_unique<QmlIR::IRBuilder>();
-        if (!irBuilder->generateFromQml(&irDocument, wInterface)) {
-            error->appendDiagnostics(inputFileName, irBuilder->errors);
+        if (!irBuilder->generateFromQml(&irDocument, wInterface))
             return false;
-        }
     }
 
     QQmlJSAotFunctionMap aotFunctionsByIndex;
@@ -201,7 +201,7 @@ bool qCompileQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
 
             if (!v4CodeGen.generateRuntimeFunctions(object)) {
                 Q_ASSERT(v4CodeGen.hasError());
-                error->appendDiagnostic(inputFileName, v4CodeGen.error());
+                wInterface->reportCompileError(inputFileName, v4CodeGen.error());
                 return false;
             }
 
@@ -332,10 +332,8 @@ bool qCompileQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
             });
         }
 
-        if (!checkArgumentsObjectUseInSignalHandlers(irDocument, error)) {
-            *error = error->augment(inputFileName);
+        if (!checkArgumentsObjectUseInSignalHandlers(irDocument, inputFileName, wInterface))
             return false;
-        }
 
         QmlIR::QmlUnitGenerator generator;
         irDocument.javaScriptCompilationUnit = v4CodeGen.generateCompilationUnit(/*generate unit*/false);
@@ -347,8 +345,11 @@ bool qCompileQmlFile(QmlIR::Document &irDocument, const QString &inputFileName,
         QV4::CompiledData::SaveableUnitPointer saveable(
                 irDocument.javaScriptCompilationUnit->unitData(), saveFlags);
         LookupSignatures sigs = aotCompiler ? aotCompiler->lookupSignatures() : LookupSignatures();
-        if (!saveFunction(saveable, aotFunctionsByIndex, sigs, &error->message))
+        QString saveError;
+        if (!saveFunction(saveable, aotFunctionsByIndex, sigs, &saveError)) {
+            wInterface->reportError(saveError);
             return false;
+        }
     }
     return true;
 }

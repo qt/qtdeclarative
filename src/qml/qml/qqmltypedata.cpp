@@ -20,6 +20,22 @@
 
 QT_BEGIN_NAMESPACE
 
+namespace {
+class ParseErrorCollector final : public QV4::Compiler::CodegenWarningInterface
+{
+public:
+    ParseErrorCollector(QList<QQmlJS::DiagnosticMessage> *errors) : m_errors(errors) { }
+
+    void reportCompileError(const QString &, const QQmlJS::DiagnosticMessage &error) override
+    {
+        *m_errors << error;
+    }
+
+private:
+    QList<QQmlJS::DiagnosticMessage> *m_errors;
+};
+}
+
 Q_LOGGING_CATEGORY(lcCycle, "qt.qml.typeresolution.cycle", QtWarningMsg)
 
 QString QQmlTypeData::TypeReference::qualifiedName() const
@@ -705,7 +721,8 @@ bool QQmlTypeData::loadFromSource()
         return false;
     }
 
-    const bool success = m_document->parse(source, finalUrlString(), &compiler.errors)
+    ParseErrorCollector errorCollector(&compiler.errors);
+    const bool success = m_document->parse(source, finalUrlString(), &errorCollector)
             && compiler.generateFromQml(m_document.data());
     if (!success) {
         QList<QQmlError> errors;

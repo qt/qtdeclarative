@@ -27,13 +27,13 @@ void tst_qmljsir::failureMode()
 
     Document stopDocument{ QString(), QString() };
     IRBuilder stopBuilder;
-    QVERIFY(stopDocument.parse(source, QString(), &stopBuilder.errors));
+    QVERIFY(stopDocument.parse(source, QString()));
     QVERIFY(!stopBuilder.generateFromQml(&stopDocument));
     QCOMPARE(stopBuilder.errors.size(), 1);
 
     Document continueDocument{ QString(), QString() };
     IRBuilder continueBuilder{ IRBuilder::ContinueAfterFailure };
-    QVERIFY(continueDocument.parse(source, QString(), &continueBuilder.errors));
+    QVERIFY(continueDocument.parse(source, QString()));
     QVERIFY(!continueBuilder.generateFromQml(&continueDocument));
     QCOMPARE(continueBuilder.errors.size(), expectedWarnings);
 }
@@ -71,8 +71,7 @@ void tst_qmljsir::propertyVirtSpecifiers_data()
 static auto tryBuildIRDocumentFrom(const QString &source) -> std::unique_ptr<Document>
 {
     auto documentPtr = std::make_unique<Document>(QString(), QString());
-    QList<QQmlJS::DiagnosticMessage> parseErrors;
-    if (!documentPtr->parse(source, QString(), &parseErrors))
+    if (!documentPtr->parse(source, QString()))
         return nullptr;
     return IRBuilder().generateFromQml(documentPtr.get()) ? std::move(documentPtr) : nullptr;
 }

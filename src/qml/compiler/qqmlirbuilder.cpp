@@ -476,7 +476,6 @@ Document::Document(const QString &fileName, const QString &finalUrl,
 }
 
 bool Document::parse(const QString &sourceCode, const QString &url,
-                     QList<QQmlJS::DiagnosticMessage> *errors,
                      QV4::Compiler::CodegenWarningInterface *wInterface)
 {
     const QQmlJS::Parser::Result parsed = QQmlJS::Parser::parseCode(
@@ -487,7 +486,7 @@ bool Document::parse(const QString &sourceCode, const QString &url,
         if (message.isWarning()) {
             wInterface->reportParserWarnings(url, message.loc, message.message);
         } else {
-            *errors << message;
+            wInterface->reportCompileError(url, message);
             hasErrors = true;
         }
     }

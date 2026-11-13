@@ -57,14 +57,10 @@ class tst_qqmljsscope : public QQmlDataTest
 
         // NB: JS unit generated here is ignored, so use noop function
         QQmlJSSaveFunction noop([](auto &&...) { return true; });
-        QQmlJSCompileError error;
         [&]() {
-            QVERIFY2(qParseQmlFile(*document, resolvedFile, &error)
-                             && qCompileQmlFile(*document, resolvedFile, noop, nullptr, &error),
-                     qPrintable(error.message));
+            QVERIFY(qParseQmlFile(*document, resolvedFile)
+                    && qCompileQmlFile(*document, resolvedFile, noop, nullptr));
         }();
-        if (!error.message.isEmpty())
-            return QQmlJSScope::ConstPtr();
 
 
         QQmlJSLogger logger;
@@ -1150,14 +1146,9 @@ void tst_qqmljsscope::modulePrefixes()
 
     QmlIR::Document document(url, url);
     QQmlJSSaveFunction noop([](auto &&...) { return true; });
-    QQmlJSCompileError error;
     [&]() {
-        QVERIFY2(qParseQmlFile(document, url, &error)
-                         && qCompileQmlFile(document, url, noop, nullptr, &error),
-                 qPrintable(error.message));
+        QVERIFY(qParseQmlFile(document, url) && qCompileQmlFile(document, url, noop, nullptr));
     }();
-    if (!error.message.isEmpty())
-        return;
 
     QQmlJSImportVisitor visitor(&m_importer, &logger, dataDirectory());
     QQmlJSTypeResolver typeResolver{ &m_importer };
@@ -1178,14 +1169,9 @@ void tst_qqmljsscope::javaScriptBuiltinFlag()
 
     QmlIR::Document document(url, url);
     QQmlJSSaveFunction noop([](auto &&...) { return true; });
-    QQmlJSCompileError error;
     [&]() {
-        QVERIFY2(qParseQmlFile(document, url, &error)
-                         && qCompileQmlFile(document, url, noop, nullptr, &error),
-                 qPrintable(error.message));
+        QVERIFY(qParseQmlFile(document, url) && qCompileQmlFile(document, url, noop, nullptr));
     }();
-    if (!error.message.isEmpty())
-        return;
 
     QQmlJSImportVisitor visitor( &m_importer, &logger, dataDirectory());
     QQmlJSTypeResolver typeResolver{ &m_importer };

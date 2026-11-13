@@ -464,7 +464,6 @@ struct Q_QML_COMPILER_EXPORT Document
              QV4::Moth::DebugInstructionPass debugInstructionPass = nullptr);
 
     bool parse(const QString &sourceCode, const QString &url,
-               QList<QQmlJS::DiagnosticMessage> *errors,
                QV4::Compiler::CodegenWarningInterface *wInterface =
                        QV4::Compiler::defaultCodegenWarningInterface());
 
