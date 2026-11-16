@@ -433,6 +433,14 @@ TestCase {
         mouseClick(control, control.width / 2, control.height / 2, Qt.RightButton)
         compare(control.selectedText, "TextField")
 
+        // Styles with a built-in context menu open it at the click position,
+        // and if the menu is an in-scene popup it would swallow the next click.
+        const menu = control.ContextMenu.menu
+        if (menu && menu.visible) {
+            menu.close()
+            tryCompare(menu, "visible", false)
+        }
+
         mouseClick(control, control.width / 2, control.height / 2, Qt.LeftButton | Qt.RightButton)
         compare(control.selectedText, "")
     }
