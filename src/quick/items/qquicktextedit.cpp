@@ -3262,22 +3262,6 @@ void QQuickTextEdit::focusOutEvent(QFocusEvent *event)
     QQuickImplicitSizeItem::focusOutEvent(event);
 }
 
-#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
-bool QQuickTextEditPrivate::handleContextMenuEvent(QContextMenuEvent *event)
-#else
-bool QQuickTextEdit::contextMenuEvent(QContextMenuEvent *event)
-#endif
-{
-    Q_Q(QQuickTextEdit);
-    const QPoint pos = event->reason() == QContextMenuEvent::Keyboard
-        ? q->cursorRectangle().center().toPoint() : event->pos();
-    QContextMenuEvent mapped(event->reason(), pos, event->globalPos(),
-        event->modifiers());
-    const bool eventProcessed = QQuickItemPrivate::handleContextMenuEvent(&mapped);
-    event->setAccepted(mapped.isAccepted());
-    return eventProcessed;
-}
-
 void QQuickTextEditPrivate::handleFocusEvent(QFocusEvent *event)
 {
     Q_Q(QQuickTextEdit);
