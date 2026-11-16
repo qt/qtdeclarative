@@ -1657,22 +1657,6 @@ void QQuickTextInput::mouseReleaseEvent(QMouseEvent *event)
         QQuickImplicitSizeItem::mouseReleaseEvent(event);
 }
 
-#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
-bool QQuickTextInputPrivate::handleContextMenuEvent(QContextMenuEvent *event)
-#else
-bool QQuickTextInput::contextMenuEvent(QContextMenuEvent *event)
-#endif
-{
-    Q_Q(QQuickTextInput);
-    const QPoint pos = event->reason() == QContextMenuEvent::Keyboard
-        ? q->cursorRectangle().center().toPoint() : event->pos();
-    QContextMenuEvent mapped(event->reason(), pos, event->globalPos(),
-        event->modifiers());
-    const bool eventProcessed = QQuickItemPrivate::handleContextMenuEvent(&mapped);
-    event->setAccepted(mapped.isAccepted());
-    return eventProcessed;
-}
-
 bool QQuickTextInputPrivate::sendMouseEventToInputContext(QMouseEvent *event)
 {
 #if QT_CONFIG(im)
