@@ -191,6 +191,7 @@ private slots:
     void popupWindowDragInsidePopup();
     void popupWindowDragHandlerDoesNotJump();
     void popupWindowGrabRecoveredAfterGrabbingWindowDestroyed();
+    void nestedPopupWindowsHover();
     void propagateTouchEvents();
     void blockEventsBehindModal_data();
     void blockEventsBehindModal();
@@ -4121,6 +4122,114 @@ void tst_QQuickPopup::popupWindowDragHandlerDoesNotJump() // QTBUG-147603
     // offset (hundreds of pixels), landing far outside the popup's bounds.
     QCOMPARE_LT(qAbs(rect->x() - dragDelta.x()), 3.0);
     QCOMPARE_LT(qAbs(rect->y() - dragDelta.y()), 3.0);
+}
+
+// Each popup window must keep its hover state up to date, even when it is not the
+// top-most one. Opening a child popup window must not freeze the hover state of the popup
+// window below it (QTBUG-147669).
+void tst_QQuickPopup::nestedPopupWindowsHover()
+{
+    if (!arePopupWindowsSupported())
+        QSKIP("The platform doesn't support popup windows. Skipping test.");
+
+    QQuickApplicationHelper helper(this, "nestedPopupWindowsHover.qml");
+    QVERIFY2(helper.ready, helper.failureMessage());
+    QQuickWindow *window = helper.window;
+    QQuickVisualTestUtils::moveMouseAway(window);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+
+    auto *rootMouseArea = window->property("rootMouseArea").value<QQuickMouseArea *>();
+    QVERIFY(rootMouseArea);
+    auto *popup1 = window->property("popup1").value<QQuickPopup *>();
+    QVERIFY(popup1);
+    auto *popup1MouseArea = window->property("popup1MouseArea").value<QQuickMouseArea *>();
+    QVERIFY(popup1MouseArea);
+    auto *popup2 = window->property("popup2").value<QQuickPopup *>();
+    QVERIFY(popup2);
+    auto *popup2MouseArea = window->property("popup2MouseArea").value<QQuickMouseArea *>();
+    QVERIFY(popup2MouseArea);
+    auto *popup1BackgroundMouseArea =
+            window->property("popup1BackgroundMouseArea").value<QQuickMouseArea *>();
+    QVERIFY(popup1BackgroundMouseArea);
+    auto *popup2BackgroundMouseArea =
+            window->property("popup2BackgroundMouseArea").value<QQuickMouseArea *>();
+    QVERIFY(popup2BackgroundMouseArea);
+
+    auto moveOver = [window](QQuickItem *item, QPointF posInItem) {
+        QTest::mouseMove(window, window->mapFromGlobal(item->mapToGlobal(posInItem)).toPoint());
+    };
+
+    popup1->open();
+    TRY_VERIFY_POPUP_OPENED(popup1);
+
+    const QPointF inPopup1(popup1MouseArea->width() - 20, popup1MouseArea->height() - 20);
+    const QPointF alsoInPopup1 = inPopup1 - QPointF(20, 20);
+    const QPointF inPopup2(popup2MouseArea->width() / 2, popup2MouseArea->height() / 2);
+
+    moveOver(popup1MouseArea, inPopup1);
+    QTRY_VERIFY(popup1MouseArea->hovered());
+
+    // Open the nested popup window without moving the pointer away from popup1. It covers
+    // the opposite corner of popup1, so the pointer is still inside popup1, and popup1
+    // must still be hovered.
+    popup2->open();
+    TRY_VERIFY_POPUP_OPENED(popup2);
+    QQuickWindow *popup2Window = QQuickPopupPrivate::get(popup2)->popupWindow;
+    QVERIFY(popup2Window);
+    QVERIFY(popup1MouseArea->hovered());
+    QVERIFY(!popup2Window->geometry().contains(
+            popup1MouseArea->mapToGlobal(inPopup1).toPoint()));
+
+    // Moving onto popup2 hovers popup2 and must un-hover popup1, although popup1 gets no
+    // pointer events while popup2 is open on top of it.
+    moveOver(popup2MouseArea, inPopup2);
+    QTRY_VERIFY(popup2MouseArea->hovered());
+    QVERIFY(!popup1MouseArea->hovered());
+
+    // Moving back onto the exposed part of popup1 must hover it again, and un-hover popup2.
+    moveOver(popup1MouseArea, alsoInPopup1);
+    QTRY_VERIFY(popup1MouseArea->hovered());
+    QVERIFY(!popup2MouseArea->hovered());
+
+    // Negative insets causes the background to grow along with the window, while the contentItem remains in place.
+    // Moving the pointer over the background should still count as the popup window being hovered.
+    QCOMPARE(QQuickPopupPrivate::get(popup1)->windowInsets(), QMarginsF(5, 5, 5, 5));
+    QCOMPARE(QQuickPopupPrivate::get(popup2)->windowInsets(), QMarginsF(5, 5, 5, 5));
+
+    // Inside popup1's left edge, next to its window margin.
+    moveOver(popup1MouseArea, QPointF(2, popup1MouseArea->height() / 2));
+    QTRY_VERIFY(popup1MouseArea->hovered());
+    QVERIFY(!popup1BackgroundMouseArea->hovered());
+
+    // In popup1's left window margin, outside the popup item.
+    moveOver(popup1MouseArea, QPointF(-3, popup1MouseArea->height() / 2));
+    QTRY_VERIFY(popup1BackgroundMouseArea->hovered());
+    QVERIFY(!popup1MouseArea->hovered());
+
+    // In popup1's bottom right window margin.
+    moveOver(popup1MouseArea, QPointF(popup1MouseArea->width() + 3, popup1MouseArea->height() + 3));
+    QTRY_VERIFY(popup1BackgroundMouseArea->hovered());
+    QVERIFY(!popup1MouseArea->hovered());
+
+    // In popup2's top left window margin, which lies on top of popup1's content. popup2's
+    // window covers popup1 there, so only popup2's background may be hovered.
+    const QPoint inPopup2Margin = popup2MouseArea->mapToGlobal(QPointF(-3, -3)).toPoint();
+    QVERIFY(popup2Window->geometry().contains(inPopup2Margin));
+    QVERIFY(!QQuickPopupPrivate::get(popup2)->popupItem->contains(
+            QQuickPopupPrivate::get(popup2)->popupItem->mapFromGlobal(inPopup2Margin)));
+    moveOver(popup2MouseArea, QPointF(-3, -3));
+    QTRY_VERIFY(popup2BackgroundMouseArea->hovered());
+    QVERIFY(!popup2MouseArea->hovered());
+    QVERIFY(!popup1MouseArea->hovered());
+    QVERIFY(!popup1BackgroundMouseArea->hovered());
+
+    // Leaving both popup windows for the main window should un-hover both of them.
+    QTest::mouseMove(window, QPoint(window->width() / 2, window->height() / 2));
+    QVERIFY(!popup1MouseArea->hovered());
+    QVERIFY(!popup2MouseArea->hovered());
+    QVERIFY(!popup1BackgroundMouseArea->hovered());
+    QVERIFY(!popup2BackgroundMouseArea->hovered());
 }
 
 void tst_QQuickPopup::propagateTouchEvents()
