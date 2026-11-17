@@ -20,6 +20,7 @@
 #include <QtCore/qloggingcategory.h>
 #include <QtGui/private/qeventpoint_p.h>
 #include <QtQuick/qquickrendercontrol.h>
+#include <QtQuick/private/qquickdeliveryagent_p_p.h>
 #include <QtQuick/private/qquickitem_p.h>
 #include <QtQuick/private/qquickwindowmodule_p.h>
 #include <QtQuick/private/qquickwindowmodule_p_p.h>
@@ -237,7 +238,33 @@ void QQuickPopupWindowPrivate::setVisible(bool visible)
     }
 }
 
-/*! \internal
+static QQuickPopupWindow *parentPopupWindow(const QQuickWindow *popupWindow)
+{
+    return qobject_cast<QQuickPopupWindow *>(popupWindow->transientParent());
+}
+
+/*!
+    \internal
+
+    Returns \c true if \a window has no hover state left to clear, because it got a
+    leave event and no pointer event since. A leave event un-hovers all items (marking
+    them with hover id 0, until the next hover delivery prunes them) and clears the last
+    mouse position, and the next pointer event that reaches the window's delivery agent
+    sets the position again.
+*/
+static bool hasBeenLeft(const QQuickWindow *window)
+{
+    const auto *da = QQuickWindowPrivate::get(window)->deliveryAgentPrivate();
+    if (!da)
+        return true;
+    const bool anyItemHovered = std::any_of(da->hoverItems.cbegin(), da->hoverItems.cend(),
+                                            [](const auto &state) { return state.hoverId != 0; });
+    return da->lastMousePosition.isNull() && !anyItemHovered;
+}
+
+/*!
+    \internal
+
     Even if all pointer events are sent to the active popup, there are cases
     where we need to take several popups, or even the menu bar, into account
     to figure out what the event should do.
@@ -324,8 +351,7 @@ bool QQuickPopupWindowPrivate::filterPopupSpecialCases(QEvent *event)
             qCDebug(lcPopupWindow)
                     << "Closing" << current << "from an outside pointer press or release event.";
             current->close();
-            auto *transientParentPopupWindow = qobject_cast<QQuickPopupWindow *>(
-                    currentPrivate->popupWindow->transientParent());
+            auto *transientParentPopupWindow = parentPopupWindow(currentPrivate->popupWindow);
             current = current->closePolicy().testAnyFlag(QQuickPopup::CloseMultiple)
                             && transientParentPopupWindow
                     ? transientParentPopupWindow->popup()
@@ -364,19 +390,52 @@ bool QQuickPopupWindowPrivate::filterPopupSpecialCases(QEvent *event)
             }
             return false;
         }
-    } else if (pe->isUpdateEvent()){
-        QQuickWindow *targetWindow = nullptr;
-        if (targetPopup)
-            targetWindow = QQuickPopupPrivate::get(targetPopup)->popupWindow;
-        else if (targetMenuBar)
-            targetWindow = targetMenuBar->window();
-        else
-            return false;
+    } else if (pe->isUpdateEvent()) {
+        // While a window holds a global pointer grab, the windowing system sends every pointer event to
+        // the grabbing window, and QWindowPrivate::forwardToPopup() passes it to
+        // the top-most popup window only. The popup windows below get no leave events and keep
+        // their old hover state, so send them leave events here.
+        QQuickPopupWindow *hoveredPopupWindow = nullptr;
+        // Set after passing a modal popup that isn't the hovered one.
+        bool blockedByModal = false;
+        for (auto *popupWindow = q; popupWindow; popupWindow = parentPopupWindow(popupWindow)) {
+            QQuickPopup *popupInWindow = popupWindow->popup();
+            if (!popupInWindow)
+                continue;
 
-        // If the target is this popup window itself, normal event delivery will
-        // handle it (e.g. an exclusive grabber like a Slider). Forwarding to the
-        // same DA with the grabber cleared would break drag operations.
-        if (targetWindow == q)
+            const QPointF localPos = popupWindow->mapFromGlobal(globalPos);
+            // QQuickPopupWindow::resizeEvent() calls setMask() without the insets on Wayland.
+            const QRegion inputMask = popupWindow->mask();
+            const bool windowContainsPointer = popupWindow->isVisible()
+                    && QRectF(QPointF(), popupWindow->size()).contains(localPos)
+                    && (inputMask.isEmpty() || inputMask.contains(localPos.toPoint()));
+            if (windowContainsPointer && !hoveredPopupWindow && !blockedByModal) {
+                hoveredPopupWindow = popupWindow;
+                continue;
+            }
+
+            // The pointer is no longer over this popup window. The grab suppressed the leave event,
+            // so send it now to clear the hover state. Skip q, because normal delivery below
+            // updates its hover state. Also skip the grabbing window, since it will get events
+            // that are not accepted by the active popup window.
+            if (popupWindow != q && popupWindow != s_grabbedWindow.data()
+                && !hasBeenLeft(popupWindow)) {
+                QEvent leave(QEvent::Leave);
+                QCoreApplication::sendEvent(popupWindow, &leave);
+            }
+            if (popupInWindow->isModal())
+                blockedByModal = true;
+        }
+
+        QQuickWindow *targetWindow = hoveredPopupWindow;
+        if (!targetWindow && targetMenuBar)
+            targetWindow = targetMenuBar->window();
+
+        // If the pointer is over this popup window or over no popup window, normal delivery
+        // handles the event, for example by sending it to an exclusive grabber such as a
+        // Slider. Forwarding it to the same delivery agent with the grabber cleared would
+        // break drag operations.
+        if (!targetWindow || targetWindow == q)
             return false;
 
         // Forward move events to the target window
@@ -393,7 +452,7 @@ bool QQuickPopupWindowPrivate::filterPopupSpecialCases(QEvent *event)
             pe->setExclusiveGrabber(pe->point(0), nullptr);
         }
 
-        qCDebug(lcPopupWindow) << "forwarding" << pe << "to popup menu:" << targetWindow;
+        qCDebug(lcPopupWindow) << "forwarding" << pe << "to popup window:" << targetWindow;
         QQuickWindowPrivate::get(targetWindow)->deliveryAgent->event(pe);
 
         // Restore the event before we return
