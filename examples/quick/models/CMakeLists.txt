@@ -3,6 +3,7 @@
 
 qt_internal_add_example(abstractitemmodel)
 qt_internal_add_example(objectlistmodel)
+qt_internal_add_example(sortfilterproxymodel)
 qt_internal_add_example(stringlistmodel)
 qt_internal_add_example(threadedfetchmore)
 qt_internal_add_example(threadedsonglist)

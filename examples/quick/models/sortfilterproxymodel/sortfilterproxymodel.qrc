@@ -1,0 +1,6 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/qt/qml/sortfilterproxymodel">
+    <file>Main.qml</file>
+    <file>ProcessTable.qml</file>
+</qresource>
+</RCC>
