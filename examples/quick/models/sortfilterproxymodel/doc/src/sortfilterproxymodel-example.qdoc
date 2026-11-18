@@ -1,0 +1,113 @@
+// Copyright (C) 2026 The Qt Company Ltd.
+// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only
+
+/*!
+    \example models/sortfilterproxymodel
+    \title Sorting and Filtering with SortFilterProxyModel
+    \brief Demonstrates how to sort and filter a C++ table model in QML
+    with SortFilterProxyModel.
+    \examplecategory {User Interface Components}
+    \examplecategory {Data Processing & I/O}
+    \meta {tag} {quick,models,sortfilterproxymodel}
+    \image qml-sortfilterproxymodel-example.webp {Screenshot of the application
+    showing a process table with a search field, a state selector, a CPU range
+    slider and a group of conditions above it}
+
+    This example shows a list of processes, provided by a C++ table model, in
+    a \l TableView. A QML \l SortFilterProxyModel sits between the model and
+    the view. The user can search the processes by name, show only the
+    processes in a given state, limit the CPU usage to a range, combine
+    conditions so that a process must match all of them or any of them, and
+    sort the table by clicking a column header.
+
+    \section1 The source model
+
+    \c ProcessModel is a QAbstractTableModel with a fixed list of processes.
+    It is exposed to QML with \l QML_ELEMENT. Every column provides the
+    \c pid, \c name, \c uid, \c state, \c cpuUsage and \c memory roles, so
+    filters and sorters can use any of them. The value of the column itself
+    is provided through Qt::DisplayRole.
+
+    \snippet models/sortfilterproxymodel/processmodel.h roles
+
+    \c roleNames() maps each role to the name that is used in QML,
+    for instance in the \c roleName property of filters and sorters:
+
+    \snippet models/sortfilterproxymodel/processmodel.cpp role names
+
+    The main window creates the model and passes it to \c ProcessTable:
+
+    \snippet models/sortfilterproxymodel/Main.qml main
+
+    \section1 Filtering the rows
+
+    \c ProcessTable sets the model as the \c sourceModel of a
+    SortFilterProxyModel, and uses the proxy model as the model of its
+    \l TableView. A row is shown only when all enabled filters in the
+    \c filters list accept it.
+
+    A \l RegExpFilter matches the \c name role against the text of the search
+    field. The text is escaped, so that it is matched literally and any
+    character can be typed:
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml regexp filter
+
+    A \l ValueFilter shows the processes in the state selected in a
+    \l ComboBox. The filter is disabled when \e {All states} is selected:
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml value filter
+
+    A \l RangeFilter keeps the CPU usage between the two values of a
+    \l RangeSlider. The proxy model updates while the slider is dragged:
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml range filter
+
+    \section1 Combining filters
+
+    The filters in the \c filters list must all accept a row for it to be
+    shown. Filters can also be grouped with \l AllOfFilter and
+    \l AnyOfFilter. An AllOfFilter accepts a row when all of its enabled
+    child filters accept it, and an AnyOfFilter accepts a row when at least
+    one of them does. Child filters that are not enabled are ignored, and a
+    group with no enabled child filters accepts every row.
+
+    The \e Conditions group box lets the user pick three conditions: the
+    process is running, the process uses more than 50 percent of the CPU,
+    and the process uses more than 500 MB of memory. Two radio buttons select
+    whether a process must match all of the selected conditions or any of
+    them.
+
+    Each condition is a filter that is enabled by its check box. The
+    conditions appear in both groups, and each group is enabled by its radio
+    button, so only one of the groups is active at a time:
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml allof filter
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml anyof filter
+
+    For example, with \e Busy and \e {High memory} selected,
+    \e {Match all conditions} shows the processes that use a lot of both CPU
+    and memory, while \e {Match any condition} shows the processes that use
+    a lot of either.
+
+    \section1 Sorting the rows
+
+    The proxy model has two sorters. The \l RoleSorter sorts by the role of
+    the column that the user clicked. It compares the values of the role
+    directly, which suits the numeric columns. The \l StringSorter sorts by
+    name and ignores case, so that \c QtWebEngineProcess is sorted between
+    \c qtdiag and \c sshd. The \c priority property sets the order in which
+    the sorters are applied:
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml sorters
+
+    When the user sorts by name, the RoleSorter is disabled and the
+    StringSorter alone sets the order. For the other columns, the StringSorter
+    sorts rows with the same value by name. Clicking a column header calls
+    \c sortBy(), which sets the \c sortOrder of both sorters. Clicking the
+    same header again reverses the order:
+
+    \snippet models/sortfilterproxymodel/ProcessTable.qml sort by
+
+    \include examples-run.qdocinc
+*/
