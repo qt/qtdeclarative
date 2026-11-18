@@ -10,6 +10,7 @@
 #include <private/qsgrenderloop_p.h>
 #include <private/qquickwindow_p.h>
 #include <private/qsgsoftwarerenderer_p.h>
+#include <private/qsgsoftwarerenderablenode_p.h>
 #include <private/qhighdpiscaling_p.h>
 
 #include <QtQuickTestUtils/private/qmlutils_p.h>
@@ -29,6 +30,8 @@ private slots:
     void initTestCase() override;
 
     void renderTarget();
+    void containerInheritedState_data();
+    void containerInheritedState();
     void hiddenItem_data();
     void hiddenItem();
     void hiddenItemMultipleReasons_data();
@@ -141,6 +144,101 @@ void tst_SoftwareRenderer::initTestCase()
     QSGRenderLoop *loop = QSGRenderLoop::instance();
     qDebug() << "RenderLoop:" << loop
              << "Graph backend:" << QQuickWindow::sceneGraphBackend();
+}
+
+void tst_SoftwareRenderer::containerInheritedState_data()
+{
+    QTest::addColumn<int>("containerDepth");
+    QTest::newRow("no-container") << 0;
+    QTest::newRow("one-container") << 1;
+    QTest::newRow("nested-containers") << 3;
+}
+
+void tst_SoftwareRenderer::containerInheritedState()
+{
+    QFETCH(int, containerDepth);
+
+    QSGRootNode root;
+    const auto addBranch = [&](int x, int y, float opacity, const QRect &clipRect) {
+        auto transform = new QSGTransformNode;
+        QMatrix4x4 matrix;
+        matrix.translate(x, y);
+        transform->setMatrix(matrix);
+        root.appendChildNode(transform);
+        auto opacityNode = new QSGOpacityNode;
+        opacityNode->setOpacity(opacity);
+        transform->appendChildNode(opacityNode);
+        auto clip = new QSGClipNode;
+        clip->setClipRect(clipRect);
+        clip->setIsRectangular(true);
+        opacityNode->appendChildNode(clip);
+        QSGNode *container = clip;
+        for (int i = 0; i < containerDepth; ++i) {
+            auto child = new QSGNode;
+            container->appendChildNode(child);
+            container = child;
+        }
+        return container;
+    };
+    QSGNode *first = addBranch(100, 50, 0.5f, QRect(0, 0, 60, 60));
+    QSGNode *second = addBranch(200, 80, 0.25f, QRect(0, 0, 40, 40));
+    QSGSoftwareRenderer renderer(nullptr);
+    renderer.setRootNode(&root);
+
+    auto transform = new QSGTransformNode;
+    QMatrix4x4 matrix;
+    matrix.translate(3, 4);
+    transform->setMatrix(matrix);
+    auto opacity = new QSGOpacityNode;
+    opacity->setOpacity(0.5f);
+    transform->appendChildNode(opacity);
+    auto rect = new QSGSimpleRectNode(QRectF(0, 0, 20, 20), Qt::red);
+    opacity->appendChildNode(rect);
+
+    const auto verifyState = [&](const QTransform &expectedTransform, float expectedOpacity,
+                                 const QRegion &expectedClip) {
+        const auto renderable = renderer.renderableNode(rect);
+        QVERIFY(renderable);
+        QCOMPARE(renderable->transform(), expectedTransform);
+        QCOMPARE(renderable->opacity(), expectedOpacity);
+        QCOMPARE(renderable->clipRegion(), expectedClip);
+    };
+
+    // Insert into an already visited tree, beneath state-neutral containers.
+    first->appendChildNode(transform);
+    verifyState(QTransform::fromTranslate(103, 54), 0.25f, QRegion(100, 50, 60, 60));
+
+    // Incremental updates must also start with the ancestors' state.
+    matrix.translate(2, 3);
+    transform->setMatrix(matrix);
+    verifyState(QTransform::fromTranslate(105, 57), 0.25f, QRegion(100, 50, 60, 60));
+
+    // Add and remove an internal clip without rebuilding the ancestors.
+    for (int i = 0; i < 2; ++i) {
+        first->removeChildNode(transform);
+        auto clip = new QSGClipNode;
+        clip->setClipRect(QRectF(10, 10, 80, 80));
+        clip->setIsRectangular(true);
+        clip->appendChildNode(transform);
+        first->appendChildNode(clip);
+        verifyState(QTransform::fromTranslate(105, 57), 0.25f, QRegion(110, 60, 50, 50));
+        clip->removeChildNode(transform);
+        first->removeChildNode(clip);
+        delete clip;
+        first->appendChildNode(transform);
+        verifyState(QTransform::fromTranslate(105, 57), 0.25f, QRegion(100, 50, 60, 60));
+    }
+
+    // Reparenting must use the new ancestry, not the previous cached state.
+    first->removeChildNode(transform);
+    second->appendChildNode(transform);
+    verifyState(QTransform::fromTranslate(205, 87), 0.125f, QRegion(200, 80, 40, 40));
+
+    // An opacity node directly beneath the container needs the same state.
+    transform->removeChildNode(opacity);
+    second->appendChildNode(opacity);
+    opacity->setOpacity(0.75f);
+    verifyState(QTransform::fromTranslate(200, 80), 0.1875f, QRegion(200, 80, 40, 40));
 }
 
 void tst_SoftwareRenderer::renderTarget()
