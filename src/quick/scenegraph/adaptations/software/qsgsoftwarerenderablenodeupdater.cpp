@@ -189,6 +189,11 @@ void QSGSoftwareRenderableNodeUpdater::updateNodes(QSGNode *node, bool isNodeRem
             parentNode = it->parent;
     }
 
+    // Basic nodes do not change the inherited state and have no cache entry.
+    // Skip them when finding the state to use for an incremental subtree update.
+    while (parentNode && parentNode->type() == QSGNode::BasicNodeType)
+        parentNode = parentNode->parent();
+
     // If we find a parent, use its state for updating the new children
     const auto parentState = parentNode ? m_stateMap.constFind(parentNode) : m_stateMap.cend();
     if (parentState != m_stateMap.cend()) {
@@ -197,7 +202,7 @@ void QSGSoftwareRenderableNodeUpdater::updateNodes(QSGNode *node, bool isNodeRem
         m_clipState.push(parentState->clip);
         m_hasClip = parentState->hasClip;
     } else {
-        // There is no parent, and no previous parent, so likely a root node
+        // No cached ancestor state, so start with the defaults.
         m_opacityState.push(1.0f);
         m_transformState.push(QTransform());
         m_clipState.push(QRegion());
