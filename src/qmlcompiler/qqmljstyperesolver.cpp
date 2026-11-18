@@ -1680,44 +1680,26 @@ QQmlJSRegisterContent QQmlJSTypeResolver::lengthProperty(
             QQmlJSRegisterContent::InvalidLookupIndex, QQmlJSRegisterContent::Property, scope);
 }
 
+QQmlJSRegisterContent QQmlJSTypeResolver::createVariantProperty(QQmlJSRegisterContent type,
+                                                                const QString &name,
+                                                                int baseLookupIndex,
+                                                                int resultLookupIndex) const
+{
+    QQmlJSMetaProperty prop;
+    prop.setPropertyName(name);
+    prop.setTypeName(u"QVariant"_s);
+    prop.setType(varType());
+    prop.setIsWritable(true);
+    return m_pool->createProperty(prop, baseLookupIndex, resultLookupIndex,
+                                  QQmlJSRegisterContent::Property, type);
+}
+
 QQmlJSRegisterContent QQmlJSTypeResolver::memberType(
         QQmlJSRegisterContent type, const QString &name, int baseLookupIndex,
         int resultLookupIndex) const
 {
     QQmlJSRegisterContent result;
     const QQmlJSScope::ConstPtr contained = type.containedType();
-
-    // If we got a plain type reference we have to check the enums of the _scope_.
-    if (contained == metaObjectType())
-        return memberEnumType(type.scope(), name);
-
-    if (contained == variantMapType() || contained->inherits(qmlPropertyMapType())) {
-        QQmlJSMetaProperty prop;
-        prop.setPropertyName(name);
-        prop.setTypeName(u"QVariant"_s);
-        prop.setType(varType());
-        prop.setIsWritable(true);
-        return m_pool->createProperty(
-                prop, baseLookupIndex, resultLookupIndex,
-                QQmlJSRegisterContent::Property, type);
-    }
-
-    if (contained == jsValueType()) {
-        QQmlJSMetaProperty prop;
-        prop.setPropertyName(name);
-        prop.setTypeName(u"QJSValue"_s);
-        prop.setType(jsValueType());
-        prop.setIsWritable(true);
-        return m_pool->createProperty(
-                prop, baseLookupIndex, resultLookupIndex,
-                QQmlJSRegisterContent::Property, type);
-    }
-
-    if ((contained == stringType()
-            || contained->accessSemantics() == QQmlJSScope::AccessSemantics::Sequence)
-            && name == u"length"_s) {
-        return lengthProperty(contained != stringType(), type);
-    }
 
     const auto check = [&](const QQmlJSScope::ConstPtr &scope, QQmlJSScope::ExtensionKind mode) {
         const QQmlJSRegisterContent resultScope = mode == QQmlJSScope::NotExtension
@@ -1745,6 +1727,35 @@ QQmlJSRegisterContent QQmlJSTypeResolver::memberType(
             return false;
         return checkEnums(resultScope, name, &result);
     };
+
+    // If we got a plain type reference we have to check the enums of the _scope_.
+    if (contained == metaObjectType())
+        return memberEnumType(type.scope(), name);
+
+    if (contained->inherits(qmlPropertyMapType())) {
+        if (QQmlJSUtils::searchBaseAndExtensionTypes(type.containedType(), check))
+            return result;
+        return createVariantProperty(type, name, baseLookupIndex, resultLookupIndex);
+    }
+
+    if (contained == variantMapType())
+        return createVariantProperty(type, name, baseLookupIndex, resultLookupIndex);
+
+    if (contained == jsValueType()) {
+        QQmlJSMetaProperty prop;
+        prop.setPropertyName(name);
+        prop.setTypeName(u"QJSValue"_s);
+        prop.setType(jsValueType());
+        prop.setIsWritable(true);
+        return m_pool->createProperty(prop, baseLookupIndex, resultLookupIndex,
+                                      QQmlJSRegisterContent::Property, type);
+    }
+
+    if ((contained == stringType()
+         || contained->accessSemantics() == QQmlJSScope::AccessSemantics::Sequence)
+        && name == u"length"_s) {
+        return lengthProperty(contained != stringType(), type);
+    }
 
     if (QQmlJSUtils::searchBaseAndExtensionTypes(type.containedType(), check))
         return result;
