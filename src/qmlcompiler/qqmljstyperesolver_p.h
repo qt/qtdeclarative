@@ -289,7 +289,8 @@ public:
 
 
 protected:
-
+    QQmlJSRegisterContent createVariantProperty(QQmlJSRegisterContent type, const QString &name,
+                                                int baseLookupIndex, int resultLookupIndex) const;
     QQmlJSRegisterContent memberType(QQmlJSRegisterContent type, const QString &name,
                                      int baseLookupIndex, int resultLookupIndex) const;
     QQmlJSRegisterContent memberEnumType(QQmlJSRegisterContent type,
