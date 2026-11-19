@@ -50,6 +50,8 @@
 
 QT_BEGIN_NAMESPACE
 
+struct QQmlJSResourceFileMapper;
+
 QT_ENABLE_P0846_SEMANTICS_FOR(get_if)
 
 QT_DECLARE_EXPORTED_QT_LOGGING_CATEGORY(writeOutLog, QMLDOM_EXPORT);
@@ -884,6 +886,7 @@ public:
     DomItem top() const;
     DomItem environment() const;
     DomItem universe() const;
+    std::shared_ptr<QQmlJSResourceFileMapper> resourceFileMapper() const;
     DomItem containingFile() const;
     DomItem containingScriptExpression() const;
     DomItem goToFile(const QString &filePath) const;

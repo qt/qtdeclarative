@@ -483,6 +483,14 @@ DomItem DomItem::environment() const
     return DomItem(); // we are in the universe, and cannot go back to the environment...
 }
 
+std::shared_ptr<QQmlJSResourceFileMapper> DomItem::resourceFileMapper() const
+{
+    const std::shared_ptr<DomEnvironment> environmentPtr = environment().ownerAs<DomEnvironment>();
+    if (!environmentPtr || environmentPtr->domCreationOption() != DomCreationOption::Extended)
+        return {};
+    return environmentPtr->semanticAnalysis().m_mapper;
+}
+
 DomItem DomItem::universe() const
 {
     DomItem res = top();

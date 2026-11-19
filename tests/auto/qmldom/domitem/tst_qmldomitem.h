@@ -4844,6 +4844,26 @@ private slots:
         QVERIFY(semanticAnalysis.m_mapper->isFile(u"/qt/qml/MyModule/qml/HelloWorld.qml"_s));
     }
 
+    void resourceFileMapperFromDomItem()
+    {
+        auto extendedEnvPtr = DomEnvironment::create(
+                QStringList{},
+                QQmlJS::Dom::DomEnvironment::Option::SingleThreaded
+                        | QQmlJS::Dom::DomEnvironment::Option::NoDependencies,
+                Extended);
+        const DomItem extendedEnv(extendedEnvPtr);
+        QVERIFY(extendedEnv.resourceFileMapper());
+        QCOMPARE(extendedEnv.resourceFileMapper(), extendedEnvPtr->semanticAnalysis().m_mapper);
+
+        auto minimalEnvPtr = DomEnvironment::create(
+                QStringList{},
+                QQmlJS::Dom::DomEnvironment::Option::SingleThreaded
+                        | QQmlJS::Dom::DomEnvironment::Option::NoDependencies);
+        QVERIFY(!DomItem(minimalEnvPtr).resourceFileMapper());
+
+        QVERIFY(!DomItem().resourceFileMapper());
+    }
+
     void methodSignature_data()
     {
         QTest::addColumn<QString>("name");
