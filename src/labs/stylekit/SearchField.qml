@@ -176,6 +176,10 @@ T.SearchField {
         selectedTextColor: control.palette.highlightedText
         verticalAlignment: styleReader.text.alignment & Qt.AlignVertical_Mask
         horizontalAlignment: styleReader.text.alignment & Qt.AlignHorizontal_Mask
+
+        T.ContextMenu.menu: TextEditingContextMenu {
+            editor: parent
+        }
     }
 
     background: BackgroundDelegate {
