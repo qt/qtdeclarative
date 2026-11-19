@@ -53,26 +53,6 @@ QmlLintSuggestions::QmlLintSuggestions(QLanguageServer *server,
                      &QmlLintSuggestions::diagnose, Qt::DirectConnection);
 }
 
-static void advancePositionPastLocation_helper(const QString &fileContents, const QQmlJS::SourceLocation &location, Position &position) {
-    const int startOffset = location.offset;
-    const int length = location.length;
-    int i = startOffset;
-    int iEnd = i + length;
-    if (iEnd > int(fileContents.size()))
-        iEnd = fileContents.size();
-    while (i < iEnd) {
-        if (fileContents.at(i) == u'\n') {
-            ++position.line;
-            position.character = 0;
-            if (i + 1 < iEnd && fileContents.at(i) == u'\r')
-                ++i;
-        } else {
-            ++position.character;
-        }
-        ++i;
-    }
-};
-
 static Diagnostic createMissingBuildDirDiagnostic()
 {
     Diagnostic diagnostic;
@@ -311,10 +291,13 @@ void QmlLintSuggestions::diagnoseHelper(const QByteArray &url,
     Q_ASSERT(wasPrepared);
     QQmlJSLinter::Result result = linter.lintFileInBatch(filename);
 
-    // ###  TODO: C++20 replace with bind_front
-    auto advancePositionPastLocation = [&fileContents](const QQmlJS::SourceLocation &location, Position &position)
-    {
-        advancePositionPastLocation_helper(fileContents, location, position);
+    auto advancePositionPastLocation = [&fileContents](const QQmlJS::SourceLocation &location,
+                                                       Position &position) {
+        const auto [row, column] =
+                QQmlJS::SourceLocation::rowAndColumnFrom(fileContents, location.end(), location);
+        // positions are 0-based in the LSP, and 1-based in QQmlJS::SourceLocation.
+        position.line = row - 1;
+        position.character = column - 1;
     };
     auto messageToDiagnostic = [&advancePositionPastLocation,
                                 versionedDocument](const Message &message) {
