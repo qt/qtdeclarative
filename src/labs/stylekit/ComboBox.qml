@@ -113,6 +113,10 @@ T.ComboBox {
         bottomPadding: styleReader.text.bottomPadding
         leftPadding: styleReader.text.leftPadding
         rightPadding: styleReader.text.rightPadding
+
+        T.ContextMenu.menu: TextEditingContextMenu {
+            editor: parent
+        }
     }
 
     background: BackgroundDelegate {

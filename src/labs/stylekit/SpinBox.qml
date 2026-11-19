@@ -126,6 +126,10 @@ T.SpinBox {
         validator: control.validator
         inputMethodHints: control.inputMethodHints
         clip: width < implicitWidth
+
+        T.ContextMenu.menu: TextEditingContextMenu {
+            editor: parent
+        }
     }
 
     up.indicator: IndicatorDelegate {

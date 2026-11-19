@@ -48,6 +48,10 @@ T.TextArea {
         palette: control.palette
     }
 
+    T.ContextMenu.menu: TextEditingContextMenu {
+        editor: control
+    }
+
     PlaceholderText {
         id: placeHolder
         x: control.leftPadding

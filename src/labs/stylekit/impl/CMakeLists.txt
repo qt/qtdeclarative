@@ -22,6 +22,7 @@ qt_internal_add_qml_module(LabsStyleKitImpl
         ProgressDelegate.qml
         ContentItemIndicator.qml
         Shadow.qml
+        TextEditingContextMenu.qml
     LIBRARIES
         Qt6::GuiPrivate
         Qt6::Quick

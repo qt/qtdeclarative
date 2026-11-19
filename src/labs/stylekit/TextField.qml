@@ -47,6 +47,10 @@ T.TextField {
         palette: control.palette
     }
 
+    T.ContextMenu.menu: TextEditingContextMenu {
+        editor: control
+    }
+
     PlaceholderText {
         id: placeholder
         x: control.leftPadding
