@@ -2784,6 +2784,10 @@ bool Renderer::ensurePipelineState(Element *e, const ShaderManager::Shader *sms,
     // for comparison we only rely on the serialized blob in order decide if the
     // render target is compatible with the pipeline.
 
+    // The winding depends on the projection (for example a mirrored layer), so it
+    // must be part of the key: pipelines are shared between renderers.
+    m_gstate.frontFace = invertFrontFace() ? QRhiGraphicsPipeline::CW : QRhiGraphicsPipeline::CCW;
+
     ElementPreparedState *prepared = depthPostPass ? nullptr : e->prepared;
     if (prepared && e->ps && prepared->psGeneration == m_pipelineGeneration
             && prepared->psSms == sms && prepared->psState == m_gstate)
@@ -2836,7 +2840,7 @@ bool Renderer::ensurePipelineState(Element *e, const ShaderManager::Shader *sms,
     ps->setFlags(flags);
     ps->setTopology(qsg_topology(m_gstate.drawMode, m_rhi));
     ps->setCullMode(m_gstate.cullMode);
-    ps->setFrontFace(invertFrontFace() ? QRhiGraphicsPipeline::CW : QRhiGraphicsPipeline::CCW);
+    ps->setFrontFace(m_gstate.frontFace);
     ps->setPolygonMode(m_gstate.polygonMode);
     ps->setMultiViewCount(m_gstate.multiViewCount);
 
@@ -4411,6 +4415,7 @@ bool operator==(const GraphicsState &a, const GraphicsState &b) noexcept
             && a.opAlpha == b.opAlpha
             && a.colorWrite == b.colorWrite
             && a.cullMode == b.cullMode
+            && a.frontFace == b.frontFace
             && a.usesScissor == b.usesScissor
             && a.stencilTest == b.stencilTest
             && a.sampleCount == b.sampleCount

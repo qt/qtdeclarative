@@ -615,6 +615,7 @@ struct GraphicsState
     QRhiGraphicsPipeline::BlendOp opAlpha = QRhiGraphicsPipeline::Add;
     QRhiGraphicsPipeline::ColorMask colorWrite = QRhiGraphicsPipeline::ColorMask(0xF);
     QRhiGraphicsPipeline::CullMode cullMode = QRhiGraphicsPipeline::None;
+    QRhiGraphicsPipeline::FrontFace frontFace = QRhiGraphicsPipeline::CCW;
     bool usesScissor = false;
     bool stencilTest = false;
     int sampleCount = 1;
