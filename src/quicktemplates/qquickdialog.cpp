@@ -406,6 +406,34 @@ QQuickAbstractButton *QQuickDialog::standardButton(QPlatformDialogHelper::Standa
 }
 
 /*!
+    \qmlproperty enumeration QtQuick.Controls::Dialog::defaultStandardButton
+    \since 6.13
+
+    This property can be used together with \l standardButtons in order to make one of them default.
+    A default button will be \l {QtQuick.Controls::Button::highlighted}{highlighted},
+    and be pressed when the dialog receives an enter key event.
+
+    \sa standardButtons, DialogButtonBox::defaultStandardButton
+*/
+QPlatformDialogHelper::StandardButton QQuickDialog::defaultStandardButton() const
+{
+    Q_D(const QQuickDialog);
+    return d->defaultStandardButton;
+}
+
+void QQuickDialog::setDefaultStandardButton(QPlatformDialogHelper::StandardButton button)
+{
+    Q_D(QQuickDialog);
+    if (d->defaultStandardButton == button)
+        return;
+
+    d->defaultStandardButton = button;
+    if (d->buttonBox)
+        d->buttonBox->setDefaultStandardButton(button);
+    emit defaultStandardButtonChanged();
+}
+
+/*!
     \since QtQuick.Controls 2.3 (Qt 5.10)
     \qmlproperty int QtQuick.Controls::Dialog::result
 

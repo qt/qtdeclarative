@@ -53,6 +53,7 @@ public:
     int result = 0;
     QQuickDialogButtonBox *buttonBox = nullptr;
     QPlatformDialogHelper::StandardButtons standardButtons = QPlatformDialogHelper::NoButton;
+    QPlatformDialogHelper::StandardButton defaultStandardButton = QPlatformDialogHelper::NoButton;
 };
 
 QT_END_NAMESPACE

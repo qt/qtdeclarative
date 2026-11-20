@@ -593,7 +593,7 @@ TestCase {
     }
 
     Component {
-        id: dialogWithDefaultStandardbuttonInButtonBox
+        id: dialogWithDefaultStandardButtonInButtonBox
         Dialog {
             popupType: Popup.Item
             footer: DialogButtonBox {
@@ -603,9 +603,24 @@ TestCase {
         }
     }
 
+    Component {
+        id: dialogWithDefaultStandardButtonInDialog
+        Dialog {
+            popupType: Popup.Item
+            standardButtons: DialogButtonBox.Yes | DialogButtonBox.No | DialogButtonBox.Cancel
+            defaultStandardButton: DialogButtonBox.Cancel
+        }
+    }
 
-    function test_dialogWithDefaultStandardButtonInButtonBox() {
-        let control = createTemporaryObject(dialogWithDefaultStandardbuttonInButtonBox, testCase)
+    function test_dialogWithDefaultStandardButton_data() {
+        return [
+            { tag: "InDialogButtonBox", componentToUse: dialogWithDefaultStandardButtonInButtonBox},
+            { tag: "InDialog", componentToUse: dialogWithDefaultStandardButtonInDialog}
+        ]
+    }
+
+    function test_dialogWithDefaultStandardButton(data) {
+        let control = createTemporaryObject(data.componentToUse, testCase)
         verify(control)
         let openedSpy = createTemporaryObject(signalSpy, testCase, {target: control, signalName: "opened"})
         verify(openedSpy.valid)

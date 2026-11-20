@@ -33,6 +33,7 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickDialog : public QQuickPopup
     Q_PROPERTY(QQuickItem *header READ header WRITE setHeader NOTIFY headerChanged FINAL)
     Q_PROPERTY(QQuickItem *footer READ footer WRITE setFooter NOTIFY footerChanged FINAL)
     Q_PROPERTY(QPlatformDialogHelper::StandardButtons standardButtons READ standardButtons WRITE setStandardButtons NOTIFY standardButtonsChanged FINAL)
+    Q_PROPERTY(QPlatformDialogHelper::StandardButton defaultStandardButton READ defaultStandardButton WRITE setDefaultStandardButton NOTIFY defaultStandardButtonChanged REVISION(6, 13))
     // 2.3 (Qt 5.10)
     Q_PROPERTY(int result READ result WRITE setResult NOTIFY resultChanged FINAL REVISION(2, 3))
     QML_EXTENDED_NAMESPACE(QPlatformDialogHelper)
@@ -60,6 +61,9 @@ public:
     QPlatformDialogHelper::StandardButtons standardButtons() const;
     void setStandardButtons(QPlatformDialogHelper::StandardButtons buttons);
     Q_REVISION(2, 3) Q_INVOKABLE QQuickAbstractButton *standardButton(QPlatformDialogHelper::StandardButton button) const;
+
+    QPlatformDialogHelper::StandardButton defaultStandardButton() const;
+    void setDefaultStandardButton(QPlatformDialogHelper::StandardButton button);
 
     // 2.3 (Qt 5.10)
     enum StandardCode { Rejected, Accepted };
@@ -100,6 +104,7 @@ Q_SIGNALS:
     void implicitHeaderHeightChanged();
     void implicitFooterWidthChanged();
     void implicitFooterHeightChanged();
+    Q_REVISION(6, 13) void defaultStandardButtonChanged();
 
 protected:
     QQuickDialog(QQuickDialogPrivate &dd, QObject *parent);
