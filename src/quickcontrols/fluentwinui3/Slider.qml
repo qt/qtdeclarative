@@ -30,7 +30,7 @@ T.Slider {
     readonly property Item __focusFrameTarget: control
 
     readonly property real __steps: Math.abs(to - from) / stepSize
-    readonly property bool __isDiscrete: stepSize >= Number.EPSILON
+    readonly property bool __isDiscrete: stepSize >= Number.EPSILON && __steps >= 1
         && Math.abs(Math.round(__steps) - __steps) < Number.EPSILON
 
     readonly property bool __isHighContrast: Application.styleHints.accessibility.contrastPreference === Qt.HighContrast
@@ -139,11 +139,11 @@ T.Slider {
                     width: control.horizontal ? 1 : 4
                     height: control.horizontal ? 4 : 1
                     x: control.horizontal
-                        ? 6 + index * (parent.width - 2 * 6 - width) / (control.background._background.ticksTop.model - 1)
+                        ? index * (parent.width - width) / (control.background._background.ticksTop.model - 1)
                         : -4 - width
                     y: control.horizontal
                         ? -4 - height
-                        : 6 + index * (parent.height - 2 * 6 - height) / (control.background._background.ticksTop.model - 1)
+                        : index * (parent.height - height) / (control.background._background.ticksTop.model - 1)
                     color: Application.styleHints.colorScheme == Qt.Light ? "#9C000000" : "#9AFFFFFF"
 
                     required property int index
@@ -157,11 +157,11 @@ T.Slider {
                     width: control.horizontal ? 1 : 4
                     height: control.horizontal ? 4 : 1
                     x: control.horizontal
-                        ? 6 + index * (parent.width - 2 * 6 - width) / (control.background._background.ticksBottom.model - 1)
+                        ? index * (parent.width - width) / (control.background._background.ticksBottom.model - 1)
                         : parent.width + 4
                     y: control.horizontal
                         ? parent.height + 4
-                        : 6 + index * (parent.height - 2 * 6 - height) / (control.background._background.ticksBottom.model - 1)
+                        : index * (parent.height - height) / (control.background._background.ticksBottom.model - 1)
                     color: Application.styleHints.colorScheme == Qt.Light ? "#9C000000" : "#9AFFFFFF"
 
                     required property int index
