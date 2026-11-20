@@ -29,7 +29,7 @@ T.RangeSlider {
     readonly property var __config: Config.controls.rangeslider[__controlState] || {}
 
     readonly property real __steps: Math.abs(to - from) / stepSize
-    readonly property bool __isDiscrete: stepSize >= Number.EPSILON
+    readonly property bool __isDiscrete: stepSize >= Number.EPSILON && __steps >= 1
         && Math.abs(Math.round(__steps) - __steps) < Number.EPSILON
 
     readonly property bool __isHighContrast: Application.styleHints.accessibility.contrastPreference === Qt.HighContrast
@@ -159,7 +159,7 @@ T.RangeSlider {
             visible: !control.__isHighContrast
             parent: control.background
             width: parent.width
-            height: parent.width
+            height: parent.height
             imageConfig: control.__config.background
 
             property Item groove: Impl.StyleImage {
@@ -167,7 +167,7 @@ T.RangeSlider {
                 x: control.leftPadding - control.leftInset + (control.horizontal
                     ? control.__firstHandleConfig.first_handle.width / 2
                     : (control.availableWidth - width) / 2)
-                y: control.topPadding - control.rightInset + (control.horizontal
+                y: control.topPadding - control.topInset + (control.horizontal
                     ? ((control.availableHeight - height) / 2)
                     : control.__firstHandleConfig.first_handle.height / 2)
 
@@ -206,11 +206,11 @@ T.RangeSlider {
                     width: control.horizontal ? 1 : 4
                     height: control.horizontal ? 4 : 1
                     x: control.horizontal
-                        ? 6 + index * (parent.width - 2 * 6 - width) / (control.background._background.ticksTop.model - 1)
+                        ? index * (parent.width - width) / (control.background._background.ticksTop.model - 1)
                         : -4 - width
                     y: control.horizontal
                         ? -4 - height
-                        : 6 + index * (parent.height - 2 * 6 - height) / (control.background._background.ticksTop.model - 1)
+                        : index * (parent.height - height) / (control.background._background.ticksTop.model - 1)
                     color: Application.styleHints.colorScheme === Qt.Light ? "#9C000000" : "#9AFFFFFF"
 
                     required property int index
@@ -224,11 +224,11 @@ T.RangeSlider {
                     width: control.horizontal ? 1 : 4
                     height: control.horizontal ? 4 : 1
                     x: control.horizontal
-                        ? 6 + index * (parent.width - 2 * 6 - width) / (control.background._background.ticksBottom.model - 1)
+                        ? index * (parent.width - width) / (control.background._background.ticksBottom.model - 1)
                         : parent.width + 4
                     y: control.horizontal
                         ? parent.height + 4
-                        : 6 + index * (parent.height - 2 * 6 - height) / (control.background._background.ticksBottom.model - 1)
+                        : index * (parent.height - height) / (control.background._background.ticksBottom.model - 1)
                     color: Application.styleHints.colorScheme === Qt.Light ? "#9C000000" : "#9AFFFFFF"
 
                     required property int index
