@@ -701,13 +701,14 @@ bool qSaveQmlJSUnitAsCpp(const QString &inputFileName, const QString &outputFile
                 continue;
 
             const QString function = QString::fromUtf8(funcHeaderCode) + func.value().code + footer;
-
+            const QString signature = func->signature.isEmpty()
+                    ? u"    Q_UNUSED(contextUnit);\n    Q_UNUSED(argTypes);\n"_s
+                    : func->signature;
             writeStr(QStringLiteral("{ %1, %2, [](QV4::ExecutableCompilationUnit *contextUnit, "
                                     "QMetaType *argTypes) {\n%3}, %4 },")
-                     .arg(func.key())
-                     .arg(func->numArguments)
-                     .arg(func->signature.isEmpty() ? u"    Q_UNUSED(contextUnit);\n    Q_UNUSED(argTypes);\n"_s : func->signature, function)
-                     .toUtf8().constData());
+                             .arg(QString::number(func.key()), QString::number(func->numArguments),
+                                  signature, function)
+                             .toUtf8().constData());
         }
 
         // Conclude the list with a nullptr

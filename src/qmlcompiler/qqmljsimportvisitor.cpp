@@ -756,8 +756,7 @@ void QQmlJSImportVisitor::processDefaultProperties()
             // Property type is not fully resolved we cannot tell any more than this
             m_logger->log(QStringLiteral("Property \"%1\" has incomplete type \"%2\". You may be "
                                          "missing an import.")
-                                  .arg(defaultPropertyName)
-                                  .arg(defaultProp.typeName()),
+                                  .arg(defaultPropertyName, defaultProp.typeName()),
                           qmlUnresolvedType, it.value().constFirst()->sourceLocation());
         };
 
@@ -965,8 +964,7 @@ void QQmlJSImportVisitor::processPropertyBindingObjects()
             // Property type is not fully resolved we cannot tell any more than this
             m_logger->log(QStringLiteral("Property \"%1\" has incomplete type \"%2\". You may be "
                                          "missing an import.")
-                                  .arg(propertyName)
-                                  .arg(property.typeName()),
+                                  .arg(propertyName, property.typeName()),
                           qmlUnresolvedType, objectBinding.location);
         };
 
@@ -986,8 +984,8 @@ void QQmlJSImportVisitor::processPropertyBindingObjects()
 
         if (!objectBinding.onToken && !property.type()->canAssign(childScope)) {
             m_logger->log(QStringLiteral("Cannot assign object of type %1 to %2")
-                                  .arg(QQmlJSUtils::getScopeName(childScope, QQmlSA::ScopeType::QMLScope))
-                                  .arg(property.typeName()),
+                                  .arg(QQmlJSUtils::getScopeName(childScope, QQmlSA::ScopeType::QMLScope),
+                                       property.typeName()),
                           qmlIncompatibleType, childScope->sourceLocation());
             continue;
         }
@@ -1041,8 +1039,7 @@ void QQmlJSImportVisitor::processPropertyBindingObjects()
                 }
             } else {
                 m_logger->log(QStringLiteral("On-binding for property \"%1\" has wrong type \"%2\"")
-                                      .arg(propertyName)
-                                      .arg(typeName),
+                                      .arg(propertyName, typeName),
                               qmlIncompatibleType, objectBinding.location);
             }
         } else {
@@ -1197,8 +1194,7 @@ void QQmlJSImportVisitor::checkRequiredProperties()
         std::optional<QQmlJSFixSuggestion> suggestion;
 
         QString message = QStringLiteral("Component is missing required property %1 from %2")
-                                  .arg(propName)
-                                  .arg(propertyScopeName);
+                                  .arg(propName, propertyScopeName);
         if (requiredScope != descendant) {
             const QString requiredScopeName = prevRequiredScope
                     ? QQmlJSUtils::getScopeName(prevRequiredScope, QQmlSA::ScopeType::QMLScope)
@@ -1208,10 +1204,10 @@ void QQmlJSImportVisitor::checkRequiredProperties()
                 if (auto sourceScope = prevRequiredScope->baseType()) {
                     suggestion = QQmlJSFixSuggestion{
                         "%1:%2:%3: Property marked as required in %4."_L1
-                                .arg(sourceScope->filePath())
-                                .arg(sourceScope->sourceLocation().startLine)
-                                .arg(sourceScope->sourceLocation().startColumn)
-                                .arg(requiredScopeName),
+                                .arg(sourceScope->filePath(),
+                                     QString::number(sourceScope->sourceLocation().startLine),
+                                     QString::number(sourceScope->sourceLocation().startColumn),
+                                     requiredScopeName),
                         sourceScope->sourceLocation()
                     };
                     // note: suggestions only accepts qml file paths, and can't open the
@@ -1484,9 +1480,8 @@ void QQmlJSImportVisitor::checkSignal(
         m_logger->log(QStringLiteral("Parameter %1 to signal handler for \"%2\""
                                      " is called \"%3\". The signal has a parameter"
                                      " of the same name in position %4.")
-                              .arg(i + 1)
-                              .arg(handlerName, handlerParameter)
-                              .arg(j + 1),
+                              .arg(QString::number(i + 1), handlerName, handlerParameter,
+                                   QString::number(j + 1)),
                       qmlSignalParameters, location);
     }
 }
@@ -1796,8 +1791,8 @@ static void logLowerCaseImport(QStringView superType, QQmlJS::SourceLocation loc
 {
     QStringView namespaceName{ superType };
     namespaceName = namespaceName.first(namespaceName.indexOf(u'.'));
-    logger->log(u"Namespace '%1' of '%2' must start with an upper case letter."_s.arg(namespaceName)
-                        .arg(superType),
+    logger->log(u"Namespace '%1' of '%2' must start with an upper case letter."_s
+                        .arg(namespaceName, superType),
                 qmlUncreatableType, location, true, true);
 }
 

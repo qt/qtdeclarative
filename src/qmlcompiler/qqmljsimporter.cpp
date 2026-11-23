@@ -619,9 +619,9 @@ void QQmlJSImporter::insertExportWithConflictingVersion(
     auto onDuplicateImport = [&]() {
         types->warnings.append({ QStringLiteral("Ambiguous type detected. "
                                                 "%1 %2.%3 is defined multiple times.")
-                                         .arg(qmlName)
-                                         .arg(valExport.version().majorVersion())
-                                         .arg(valExport.version().minorVersion()),
+                                         .arg(qmlName,
+                                              QString::number(valExport.version().majorVersion()),
+                                              QString::number(valExport.version().minorVersion())),
                                  QtCriticalMsg, QQmlJS::SourceLocation() });
 
         // Invalidate the type. We don't know which one to use.
