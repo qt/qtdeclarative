@@ -420,10 +420,12 @@ QQuickStackLayoutAttached::QQuickStackLayoutAttached(QObject *object)
     }
 
     // If we got this far, the item was added as a child to the StackLayout after it loaded.
+    // indexOf() returns -1 for an item that the layout does not manage, which
+    // must not be mistaken for the currentIndex of an empty StackLayout.
     const int index = stackLayout->indexOf(item);
     setLayout(stackLayout);
     setIndex(index);
-    setIsCurrentItem(stackLayout->currentIndex() == index);
+    setIsCurrentItem(index >= 0 && stackLayout->currentIndex() == index);
 
     // In case of lazy loading in loader, attachedProperties are created and updated for the
     // object after adding the child object to the stack layout, which leads to entries with

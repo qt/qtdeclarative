@@ -724,6 +724,36 @@ Item {
             compare(layout.num_onCountChanged, 1)
         }
 
+        Component {
+            id: unmanagedItemInEmptyStackLayout_Component
+            StackLayout {
+                property alias repeater: repeater
+                Repeater {
+                    id: repeater
+                    model: 0
+                    delegate: Rectangle { implicitWidth: 100; implicitHeight: 100 }
+                }
+            }
+        }
+
+        function test_attachedOnUnmanagedItem() {
+            // A Repeater is transparent for the positioner, so the StackLayout
+            // does not manage it and indexOf() returns -1 for it. That must not
+            // be confused with the currentIndex of an empty StackLayout, which
+            // is -1 as well.
+            var layout = createTemporaryObject(unmanagedItemInEmptyStackLayout_Component, container)
+            waitForPolish(layout)
+            compare(layout.count, 0)
+            compare(layout.currentIndex, -1)
+
+            // Accessing the attached object here, rather than from the QML
+            // above, is what matters: it is only created on first access, and
+            // the code under test bails out early while the StackLayout is not
+            // component complete yet.
+            compare(layout.repeater.StackLayout.index, -1)
+            compare(layout.repeater.StackLayout.isCurrentItem, false)
+        }
+
         // QTBUG-111902
         Component {
             id: stackComponent
