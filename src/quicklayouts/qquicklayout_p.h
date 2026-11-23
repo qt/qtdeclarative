@@ -74,6 +74,7 @@ public:
     virtual void setStretchFactor(QQuickItem *item, int stretchFactor, Qt::Orientation orient) = 0;
 
     virtual void invalidate(QQuickItem * childItem = nullptr);
+    virtual void itemIgnoredChanged(QQuickItem *childItem);
     virtual void updateLayoutItems() = 0;
 
     void ensureLayoutItemsUpdated(EnsureLayoutItemsUpdatedOptions options = {}) const;
@@ -175,6 +176,7 @@ class Q_QUICKLAYOUTS_EXPORT QQuickLayoutAttached : public QObject
     Q_PROPERTY(qreal maximumHeight READ maximumHeight WRITE setMaximumHeight NOTIFY maximumHeightChanged FINAL)
     Q_PROPERTY(bool fillHeight READ fillHeight WRITE setFillHeight NOTIFY fillHeightChanged FINAL)
     Q_PROPERTY(bool fillWidth READ fillWidth WRITE setFillWidth NOTIFY fillWidthChanged FINAL)
+    Q_PROPERTY(bool ignored READ ignored WRITE setIgnored NOTIFY ignoredChanged FINAL)
     Q_PROPERTY(QQuickLayout::SizePolicy useDefaultSizePolicy READ useDefaultSizePolicy WRITE setUseDefaultSizePolicy NOTIFY useDefaultSizePolicyChanged FINAL)
     Q_PROPERTY(int row READ row WRITE setRow NOTIFY rowChanged FINAL)
     Q_PROPERTY(int column READ column WRITE setColumn NOTIFY columnChanged FINAL)
@@ -245,6 +247,9 @@ public:
     }
     void setFillHeight(bool fill);
     bool isFillHeightSet() const { return m_isFillHeightSet; }
+
+    bool ignored() const { return m_ignored; }
+    void setIgnored(bool ignored);
 
     QQuickLayout::SizePolicy useDefaultSizePolicy() const {
         const bool appDefSizePolicy = QGuiApplication::testAttribute(Qt::AA_QtQuickUseDefaultSizePolicy);
@@ -354,6 +359,7 @@ Q_SIGNALS:
     void maximumHeightChanged();
     void fillWidthChanged();
     void fillHeightChanged();
+    void ignoredChanged();
     void useDefaultSizePolicyChanged();
     void leftMarginChanged();
     void topMarginChanged();
@@ -394,6 +400,7 @@ private:
 
     unsigned m_fillWidth : 1;
     unsigned m_fillHeight : 1;
+    unsigned m_ignored : 1;
     unsigned m_isFillWidthSet : 1;
     unsigned m_isFillHeightSet : 1;
     unsigned m_isUseDefaultSizePolicySet: 1;
@@ -420,6 +427,16 @@ private:
 inline QQuickLayoutAttached *attachedLayoutObject(QQuickItem *item, bool create = true)
 {
     return static_cast<QQuickLayoutAttached *>(qmlAttachedPropertiesObject<QQuickLayout>(item, create));
+}
+
+/*
+    Returns true if \a item has opted out of layout management with
+    Layout.ignored. Does not instantiate the attached object.
+*/
+inline bool isItemIgnored(QQuickItem *item)
+{
+    QQuickLayoutAttached *info = attachedLayoutObject(item, false);
+    return info && info->ignored();
 }
 
 QT_END_NAMESPACE

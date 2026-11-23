@@ -53,6 +53,7 @@
         \li \l{Layout.rightMargin}
         \li \l{Layout.topMargin}
         \li \l{Layout.bottomMargin}
+        \li \l{Layout.ignored}
     \endlist
 
     Read more about attached properties \l{QML Object Attributes}{here}.

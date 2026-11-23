@@ -1948,5 +1948,204 @@ Item {
 
             rootItem.destroy()
         }
+
+        Component {
+            id: layoutIgnoredStatic_Component
+            RowLayout {
+                spacing: 0
+                property alias a: a
+                property alias b: b
+                property alias c: c
+                Rectangle { id: a; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle {
+                    id: b
+                    Layout.ignored: true
+                    implicitWidth: 10
+                    implicitHeight: 10
+                    x: 100
+                    y: 5
+                    width: 6
+                    height: 7
+                }
+                Rectangle { id: c; implicitWidth: 10; implicitHeight: 10 }
+            }
+        }
+
+        function test_layoutIgnoredExcludedFromLayout()
+        {
+            var layout = layoutIgnoredStatic_Component.createObject(container)
+            waitForPolish(layout)
+
+            compare(layout.implicitWidth, 20)
+            // The remaining items should be laid out as if b wasn't there at all
+            compare(layout.a.x, 0)
+            compare(layout.c.x, 10)
+            // ...and b should keep the geometry it was given
+            compare(itemRect(layout.b), [100, 5, 6, 7])
+
+            layout.destroy()
+        }
+
+        Component {
+            id: layoutIgnored_Component
+            RowLayout {
+                spacing: 0
+                property alias a: a
+                property alias b: b
+                property alias c: c
+                Rectangle { id: a; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: b; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: c; implicitWidth: 10; implicitHeight: 10 }
+            }
+        }
+
+        function test_layoutIgnoredGeometryIsNotRestored()
+        {
+            // An item that is ignored after having been managed keeps whatever
+            // geometry the layout last assigned to it, and is free to be moved
+            // and resized afterwards.
+            var layout = layoutIgnored_Component.createObject(container)
+            waitForPolish(layout)
+            compare(itemRect(layout.b), [10, 0, 10, 10])
+
+            layout.b.Layout.ignored = true
+            waitForPolish(layout)
+            compare(itemRect(layout.b), [10, 0, 10, 10])
+
+            layout.b.x = 100
+            layout.b.width = 7
+            waitForPolish(layout)
+            compare(itemRect(layout.b), [100, 0, 7, 10])
+            // The other items are unaffected by b's new geometry
+            compare(layout.a.x, 0)
+            compare(layout.c.x, 10)
+            compare(layout.implicitWidth, 20)
+
+            layout.destroy()
+        }
+
+        function test_layoutIgnoredToggle()
+        {
+            var layout = layoutIgnored_Component.createObject(container)
+            waitForPolish(layout)
+            compare(layout.implicitWidth, 30)
+            compare(layout.c.x, 20)
+
+            layout.b.Layout.ignored = true
+            waitForPolish(layout)
+            compare(layout.implicitWidth, 20)
+            compare(layout.c.x, 10)
+
+            // Un-ignoring must put the item back at its sibling index, not append it
+            layout.b.Layout.ignored = false
+            waitForPolish(layout)
+            compare(layout.implicitWidth, 30)
+            compare(layout.a.x, 0)
+            compare(layout.b.x, 10)
+            compare(layout.c.x, 20)
+
+            layout.destroy()
+        }
+
+        Component {
+            id: layoutIgnoredAnchors_Component
+            RowLayout {
+                spacing: 0
+                property alias a: a
+                property alias b: b
+                Rectangle {
+                    id: a
+                    Layout.fillWidth: true
+                    implicitWidth: 10
+                    implicitHeight: 10
+                }
+                Rectangle {
+                    id: b
+                    Layout.ignored: true
+                    anchors.right: parent.right
+                    width: 6
+                    height: 7
+                }
+            }
+        }
+
+        function test_layoutIgnoredAllowsAnchors()
+        {
+            failOnWarning(/Detected anchors on an item that is managed by a layout/)
+            var layout = layoutIgnoredAnchors_Component.createObject(container)
+            layout.width = 50
+            waitForPolish(layout)
+
+            compare(layout.implicitWidth, 10)
+            compare(layout.b.x, 44)
+
+            layout.destroy()
+        }
+
+        Component {
+            id: layoutIgnoredFallback_Component
+            RowLayout {
+                spacing: 0
+                property alias a: a
+                // No implicitWidth and no Layout.preferredWidth, so the layout
+                // falls back to using the item's width as the preferred size.
+                Rectangle {
+                    id: a
+                    width: 10
+                    height: 10
+                }
+            }
+        }
+
+        function test_layoutIgnoredFallbackSizeRoundTrip()
+        {
+            var layout = layoutIgnoredFallback_Component.createObject(container)
+            waitForPolish(layout)
+            compare(layout.implicitWidth, 10)
+
+            layout.a.Layout.ignored = true
+            waitForPolish(layout)
+            compare(layout.implicitWidth, 0)
+
+            // Fallback sizes are meant as a last resort if
+            // there is no implicit size or no Layout.preferred size.
+            // Ideally, they would fallback to the *initial declared width/height*,
+            // but that is currently not possible to query.
+            // Fallback sizes are therefore stored the first time they are queried.
+            // This will often be the same as the *initial declared width/height*,
+            // but it is far from guaranteed.
+
+            // Un-ignoring should pick up the initial fallback width, not the
+            // current width
+            layout.a.width = 50
+            layout.a.Layout.ignored = false
+            waitForPolish(layout)
+            compare(layout.implicitWidth, 10)
+
+            layout.destroy()
+        }
+
+        function test_layoutIgnoredAllChildren()
+        {
+            var layout = layoutIgnored_Component.createObject(container)
+            layout.a.Layout.ignored = true
+            layout.b.Layout.ignored = true
+            layout.c.Layout.ignored = true
+            waitForPolish(layout)
+
+            compare(layout.implicitWidth, 0)
+            compare(layout.implicitHeight, 0)
+
+            // un-ignore front, back, middle
+            layout.a.Layout.ignored = false
+            layout.c.Layout.ignored = false
+            layout.b.Layout.ignored = false
+            waitForPolish(layout)
+
+            compare(layout.implicitWidth, 30)
+            compare(layout.implicitHeight, 10)
+
+            layout.destroy()
+        }
     }
 }

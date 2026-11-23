@@ -992,5 +992,54 @@ Item {
             compare(flexboxLayout.Layout.minimumWidth, 31)
             compare(flexboxLayout.Layout.minimumHeight, 14)
         }
+
+        function test_layoutIgnored() {
+            let flexboxLayout = createTemporaryObject(dynamicFlexboxLayoutComponent, container)
+            let rectItem1 = flexItem.createObject(flexboxLayout)
+            let rectItem2 = flexItem.createObject(flexboxLayout)
+            waitForItemPolished(flexboxLayout)
+            compare(flexboxLayout.implicitWidth, 40)
+            compare(rectItem2.x, 20)
+
+            rectItem1.Layout.ignored = true
+            rectItem1.x = 100
+            rectItem1.y = 50
+            waitForItemPolished(flexboxLayout)
+
+            // rectItem2 is the only item left in the flex line
+            compare(flexboxLayout.implicitWidth, 20)
+            compare(rectItem2.x, 0)
+            compare(rectItem2.y, 0)
+            // ...and rectItem1 keeps the geometry it was given
+            compare(rectItem1.x, 100)
+            compare(rectItem1.y, 50)
+
+            rectItem1.Layout.ignored = false
+            waitForItemPolished(flexboxLayout)
+            compare(flexboxLayout.implicitWidth, 40)
+            compare(rectItem1.x, 0)
+            compare(rectItem2.x, 20)
+        }
+
+        function test_layoutIgnoredWrap() {
+            let flexboxLayout = createTemporaryObject(dynamicFlexboxLayoutComponent, container)
+            flexboxLayout.wrap = FlexboxLayout.Wrap
+            flexboxLayout.width = 50
+            let rectItem1 = flexItem.createObject(flexboxLayout)
+            let rectItem2 = flexItem.createObject(flexboxLayout)
+            let rectItem3 = flexItem.createObject(flexboxLayout)
+            waitForItemPolished(flexboxLayout)
+
+            // 3 items of width 20 in a 50 wide layout wraps the third one
+            compare(rectItem3.y, rectItem1.height)
+            compare(flexboxLayout.implicitWidth, 60)
+
+            // Ignoring one of them makes the rest fit on a single line
+            rectItem2.Layout.ignored = true
+            waitForItemPolished(flexboxLayout)
+            compare(rectItem3.y, 0)
+            compare(rectItem3.x, 20)
+            compare(flexboxLayout.implicitWidth, 40)
+        }
     }
 }

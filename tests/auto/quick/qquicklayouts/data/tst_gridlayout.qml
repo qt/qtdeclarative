@@ -1377,5 +1377,110 @@ Item {
             }
         }
 
+        Component {
+            id: layoutIgnored_Component
+            GridLayout {
+                columns: 2
+                columnSpacing: 0
+                rowSpacing: 0
+                property alias a: a
+                property alias b: b
+                property alias c: c
+                property alias d: d
+                Rectangle { id: a; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: b; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: c; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: d; implicitWidth: 10; implicitHeight: 10 }
+            }
+        }
+
+        function test_layoutIgnoredConsumesNoCell()
+        {
+            var layout = layoutIgnored_Component.createObject(container)
+            let a = layout.a
+            let b = layout.b
+            let c = layout.c
+            let d = layout.d
+            b.Layout.ignored = true
+            waitForPolish(layout)
+
+            // a, c and d fill the cells in document order, leaving no hole
+            // where b used to be.
+            compare([a.x, a.y], [0, 0])
+            compare([c.x, c.y], [10, 0])
+            compare([d.x, d.y], [0, 10])
+            compare(layout.implicitWidth, 20)
+            compare(layout.implicitHeight, 20)
+
+            layout.destroy()
+        }
+
+        Component {
+            id: layoutIgnoredCell_Component
+            GridLayout {
+                columns: 2
+                columnSpacing: 0
+                rowSpacing: 0
+                property alias a: a
+                property alias b: b
+                Rectangle {
+                    id: a
+                    Layout.ignored: true
+                    Layout.row: 1; Layout.column: 1
+                    implicitWidth: 10; implicitHeight: 10
+                }
+                Rectangle {
+                    id: b
+                    Layout.row: 1; Layout.column: 1
+                    implicitWidth: 10; implicitHeight: 10
+                }
+            }
+        }
+
+        function test_layoutIgnoredFreesExplicitCell()
+        {
+            // An ignored item must not reserve the cell it asks for.
+            failOnWarning(/already taken/)
+            var layout = layoutIgnoredCell_Component.createObject(container)
+            waitForPolish(layout)
+
+            // b is the only item in the grid, so the empty leading row and
+            // column collapse and it ends up occupying the whole layout.
+            compare([layout.b.width, layout.b.height], [10, 10])
+            compare(layout.implicitWidth, 10)
+            compare(layout.implicitHeight, 10)
+
+            layout.destroy()
+        }
+
+        Component {
+            id: layoutIgnoredSpan_Component
+            GridLayout {
+                columns: 1
+                columnSpacing: 0
+                rowSpacing: 0
+                property alias a: a
+                property alias b: b
+                Rectangle {
+                    id: a
+                    Layout.ignored: true
+                    Layout.rowSpan: 3
+                    implicitWidth: 13; implicitHeight: 13
+                }
+                Rectangle { id: b; implicitWidth: 10; implicitHeight: 10 }
+            }
+        }
+
+        function test_layoutIgnoredRowSpan()
+        {
+            // The ignored item's rowSpan must not create empty rows.
+            var layout = layoutIgnoredSpan_Component.createObject(container)
+            waitForPolish(layout)
+
+            compare(layout.implicitHeight, 10)
+            compare(layout.b.y, 0)
+
+            layout.destroy()
+        }
     }
 }

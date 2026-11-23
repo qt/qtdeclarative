@@ -16,5 +16,6 @@
 \li \l{Layout::bottomMargin}{Layout.bottomMargin}
 \li \l{Layout::horizontalStretchFactor}{Layout.horizontalStretchFactor}
 \li \l{Layout::verticalStretchFactor}{Layout.verticalStretchFactor}
+\li \l{Layout::ignored}{Layout.ignored}
 
 //! [attached-properties]

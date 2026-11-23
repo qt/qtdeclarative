@@ -78,6 +78,7 @@ QQuickLayoutAttached::QQuickLayoutAttached(QObject *parent)
       m_columnSpan(1),
       m_fillWidth(false),
       m_fillHeight(false),
+      m_ignored(false),
       m_isFillWidthSet(false),
       m_isFillHeightSet(false),
       m_isUseDefaultSizePolicySet(false),
@@ -343,6 +344,50 @@ void QQuickLayoutAttached::setFillHeight(bool fill)
         invalidateItem();
         emit fillHeightChanged();
     }
+}
+
+/*!
+    \qmlattachedproperty bool Layout::ignored
+    \since 6.13
+
+    If this property is \c true, the item is not managed by its parent layout.
+    The layout will not set the item's \c x, \c y, \c width or \c height, the
+    item does not contribute to the size hints of the layout, it does not occupy
+    a cell in a \l GridLayout, and it is not included in \l{StackLayout::count}
+    {StackLayout.count}.
+
+    This is useful for items that are declared as children of a layout, but
+    positioned by other means, such as decorations or overlays:
+
+    \qml
+    RowLayout {
+        Rectangle { Layout.fillWidth: true }
+        Rectangle {
+            Layout.ignored: true
+            anchors.right: parent.right
+            width: 16; height: 16
+        }
+    }
+    \endqml
+
+    Unlike items that are managed by a layout, an ignored item may use
+    \l{Item::anchors}{anchors} without producing a warning.
+
+    \note When an item becomes ignored, it keeps whatever geometry the layout
+    last assigned to it. The layout only stops updating that geometry; it does
+    not restore any binding that was overwritten while the item was managed. It
+    is up to you to position and size the item afterwards.
+
+    By default this property is \c false.
+*/
+void QQuickLayoutAttached::setIgnored(bool ignored)
+{
+    if (m_ignored == ignored)
+        return;
+    m_ignored = ignored;
+    if (QQuickLayout *layout = parentLayout())
+        layout->itemIgnoredChanged(item());
+    emit ignoredChanged();
 }
 
 /*!
@@ -879,8 +924,25 @@ void QQuickLayout::invalidate(QQuickItem * /*childItem*/)
     }
 }
 
+/*!
+    \brief QQuickLayout::itemIgnoredChanged
+    \internal
+
+    Called when the Layout.ignored property of \a childItem changed. The default
+    implementation just invalidates the layout, which is sufficient for layouts
+    that rebuild their items from scratch in updateLayoutItems().
+*/
+void QQuickLayout::itemIgnoredChanged(QQuickItem *childItem)
+{
+    if (!isReady())
+        return;
+    invalidate(childItem);
+}
+
 bool QQuickLayout::shouldIgnoreItem(QQuickItem *child) const
 {
+    if (isItemIgnored(child))
+        return true;
     QQuickItemPrivate *childPrivate = QQuickItemPrivate::get(child);
     bool ignoreItem = !childPrivate->explicitVisible;
     if (!ignoreItem && childPrivate->isTransparentForPositioner())

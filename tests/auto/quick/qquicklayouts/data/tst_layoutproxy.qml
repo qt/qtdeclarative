@@ -753,5 +753,64 @@ Item {
             tryCompare(item.rect4, "itemRect", [ 133, 100,  67,  50])
             tryCompare(item.rect5, "itemRect", [ 133, 150,  67,  50])
         }
+
+        Component {
+            id: layout_proxy_ignored_Component
+            Item {
+                id: item
+                width: 200
+                height: 100
+
+                property Item rect1: Rectangle {
+                    id: redRect
+                    objectName: "red"
+                    parent: item
+                    property var itemRect: [x, y, width, height]
+                    color: "red"
+                }
+                property Item rect2: Rectangle {
+                    id: blueRect
+                    objectName: "blue"
+                    parent: item
+                    property var itemRect: [x, y, width, height]
+                    color: "blue"
+                }
+
+                property alias proxy: ignoredProxy
+                property Item layout: RowLayout {
+                    parent: item
+                    anchors.fill: parent
+                    spacing: 0
+                    LayoutItemProxy {
+                        id: ignoredProxy
+                        target: redRect
+                        Layout.ignored: true
+                        x: 10; y: 20
+                        width: 30; height: 40
+                    }
+                    LayoutItemProxy {
+                        target: blueRect
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                    }
+                }
+            }
+        }
+
+        function test_Proxy_layout_ignored()
+        {
+            // Layout.ignored applies to the proxy, which is the layout's child.
+            var item = createTemporaryObject(layout_proxy_ignored_Component, container)
+            waitForPolish(item.layout)
+
+            // The layout leaves the ignored proxy's geometry alone...
+            compare([item.proxy.x, item.proxy.y, item.proxy.width, item.proxy.height],
+                    [10, 20, 30, 40])
+            // ...and the target, which the proxy reparents to itself, keeps
+            // following the proxy's size.
+            tryCompare(item.rect1, "itemRect", [0, 0, 30, 40])
+            // blue is the only managed item, so it gets the whole layout
+            tryCompare(item.rect2, "itemRect", [0, 0, 200, 100])
+        }
     }
 }
