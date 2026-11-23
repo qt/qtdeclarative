@@ -6,17 +6,10 @@ import QtQuick.Templates as T
 
 Window {
     T.Drawer {
-        id: root
         onModalChanged: {
             if (!modal) {
                 open()
             }
         }
-    }
-    Timer {
-        interval: 100
-        running: true
-        repeat: false
-        onTriggered: root.modal = false
     }
 }
