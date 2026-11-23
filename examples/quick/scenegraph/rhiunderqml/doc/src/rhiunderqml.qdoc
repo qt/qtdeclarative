@@ -8,210 +8,176 @@
     \ingroup qtquickexamples
     \brief Shows how to render directly with \l QRhi under a Qt Quick scene.
 
+    The RHI Under QML example draws custom \l QRhi content under a Qt Quick
+    scene. QRhi is the rendering interface that Qt Quick itself uses, so the
+    example works with every graphics API that QRhi supports: OpenGL, Vulkan,
+    Metal, Direct3D 11, and Direct3D 12. A custom \l QQuickItem creates a
+    renderer and connects the renderer to the \l QQuickWindow::beforeRendering()
+    and \l QQuickWindow::beforeRenderPassRecording() signals. The renderer
+    prepares its resources in response to the first signal and records a draw
+    call in response to the second signal. The scene graph then draws the Qt
+    Quick items on top of the squircle. A QML animation changes the \c t
+    property of the item, and the renderer passes the value to the fragment
+    shader in a uniform buffer. Read this example to learn how to add portable
+    custom rendering under or over a Qt Quick scene.
+
+    An underlay or overlay is one of three ways to add custom rendering to a Qt
+    Quick scene. A \l QSGRenderNode renders inline with the items of the scene.
+    A texture item renders into a separate render target and shows the texture
+    in the scene. The \l{Scene Graph - Custom QSGRenderNode} and
+    \l{Scene Graph - RHI Texture Item} examples show these two ways.
+
     \image rhiunderqml-example.jpg {Animated squircle rendered with
            QRhi under Qt Quick scene with text overlay}
 
-    \section1 Introduction
+    \include examples-run.qdocinc
 
-    The RHI Under QML example shows how an application can make use of the \l
-    QQuickWindow::beforeRendering() and \l
-    QQuickWindow::beforeRenderPassRecording() signals to draw custom \l{QRhi}-based
-    content under a Qt Quick scene.
+    \section1 What to look for
 
-    For applications that wish to render \l QRhi content on top of the Qt Quick
-    scene, use \l QQuickWindow::beforeRendering() to upload data to buffers and
-    connect to the \l QQuickWindow::afterRenderPassRecording() signal.
+    \section2 Connecting to the render signals
 
-    In this example, we will also see how it is possible to have values that
-    are exposed to QML which affect the QRhi-based rendering. We animate the
-    threshold value using a NumberAnimation in the QML file and this float
-    value is then passed on in a uniform buffer to the fragment shader.
+    A visual item sets the \l QQuickItem::ItemHasContents flag and implements
+    \l QQuickItem::updatePaintNode(). The \c RhiSquircle item uses the render
+    signals of the window instead. Therefore, the position and the size of the
+    item have no effect, and the squircle fills the whole window.
 
-    The example is equivalent in most ways to the \l{Scene Graph - OpenGL Under
-    QML}{OpenGL Under QML}, \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11
-    Under QML}, \l{Scene Graph - Metal Under QML}{Metal Under QML}, and \l{Scene
-    Graph - Vulkan Under QML}{Vulkan Under QML} examples. Those examples render
-    the same content by directly using a 3D API. This example on the other hand
-    is fully cross-platform and portable, as it inherently supports operating
-    with all the 3D APIs supported by QRhi (such as, OpenGL, Vulkan, Metal,
-    Direct 3D 11 and 12).
-
-    \note This example demonstrates advanced, low-level functionality performing
-    portable, cross-platform 3D rendering, while relying on APIs with limited
-    compatibility guarantee from the Qt Gui module.  To be able to use the QRhi
-    APIs, the application links to \c{Qt::GuiPrivate} and includes
-    \c{<rhi/qrhi.h>}.
-
-    Adding custom rendering as an underlay/overlay is one of the three ways to integrate
-    custom 2D/3D rendering into a Qt Quick scene. The other two options are to perform
-    the rendering "inline" with the Qt Quick scene's own rendering using QSGRenderNode,
-    or to generate a whole separate render pass targeting a dedicated render target
-    (a texture) and then have an item in the scene display the texture.
-    Refer to the \l{Scene Graph - RHI Texture Item} and the
-    \l{Scene Graph - Custom QSGRenderNode} examples regarding those approaches.
-
-    \section1 Core Concepts
-
-    The beforeRendering() signal is emitted at the start of every frame, before
-    the scene graph starts its rendering, thus any \l QRhi draw calls that are
-    made as a response to this signal, will stack under the Qt Quick items.
-    However, there are two signals that are relevant here: the application's own
-    \l QRhi commands should be recorded onto the same command buffer that is
-    used by the scene graph, and what's more, the commands should belong to the
-    same render pass. beforeRendering() on its own is not sufficient for this
-    because it gets emitted at the start of the frame, before starting to record
-    a render pass via \l QRhiCommandBuffer::beginPass(). By also connecting to
-    beforeRenderPassRecording(), the application's own commands and the scene
-    graph's own rendering will end up in the right order:
-
-    \list
-    \li The scene graph's render loop calls \l QRhi::beginFrame()
-    \li \l QQuickWindow::beforeRendering() is emitted - the application prepares resources for its custom rendering
-    \li The scene graph calls \l QRhiCommandBuffer::beginPass()
-    \li \l QQuickWindow::beforeRenderPassRecording() is emitted - the application records draw calls
-    \li The scene graph records draw calls
-    \endlist
-
-    \section1 Walkthrough
-
-    The custom rendering is encapsulated within a custom QQuickItem. \c
-    RhiSquircle derives from \l QQuickItem, and is exposed to QML (note the
-    \c{QML_ELEMENT}). The QML scene instantiates \c RhiSquircle. Note however
-    that this is not a visual item: the \l QQuickItem::ItemHasContents flag is
-    not set. Thus the item's position and size has no relevance and it does not
-    reimplement \l{QQuickItem::updatePaintNode()}{updatePaintNode()}.
-
-    \snippet scenegraph/rhiunderqml/rhisquircle.h 0
-
-    Instead, when the item gets associated with a \l QQuickWindow, it connects
-    to the \l{QQuickWindow::beforeSynchronizing()} signal. Using
-    Qt::DirectConnection is important since this signal is emitted on the Qt
-    Quick render thread, if there is one. We want the connected slot to be
-    invoked on this same thread.
+    When the item gets a window, it connects
+    \l QQuickWindow::beforeSynchronizing() to \c RhiSquircle::sync() and
+    \l QQuickWindow::sceneGraphInvalidated() to \c RhiSquircle::cleanup(). The
+    item also sets the clear color of the window:
 
     \snippet scenegraph/rhiunderqml/rhisquircle.cpp init
 
-    In the scene graph's synchronizing phase, the rendering infrastructure is
-    created, if not yet done, and the data relevant for rendering is
-    synchronized, i.e. copied from the \c RhiSquircle item, that lives on the
-    main thread, to the \c SquircleRenderer object that lives on the render
-    thread. (if there is no render thread, then both objects live on the main
-    thread) Accessing data is safe because the main thread is blocked while the
-    render thread is executing its synchronize phase. See \l{Qt Quick Scene
-    Graph} for more information on the scene graph threading and rendering
-    model.
-
-    In addition to the value of \c t, the associated QQuickWindow pointer is
-    copied as well. While the \c SquircleRenderer could query
-    \l{QQuickItem::window()}{window()} on the \c RhiSquircle item even when
-    operating on the render thread, that is, in theory, not entirely safe. Hence
-    making a copy.
-
-    When setting up the \c SquircleRenderer, connections to the
-    \l{QQuickWindow::beforeRendering()}{beforeRendering()} and
-    \l{QQuickWindow::beforeRenderPassRecording()}{beforeRenderPassRecording()}
-    are made, which are the key to be able to act and inject the application's
-    custom 3D rendering commands at the appropriate time.
+    The \c RhiSquircle::sync() function runs on the render thread while the GUI
+    thread is blocked. With the basic render loop, there is no separate render
+    thread, and the function runs on the GUI thread. The function creates the
+    renderer, connects the renderer to the render signals, and copies the value
+    of \c t and the window to the renderer:
 
     \snippet scenegraph/rhiunderqml/rhisquircle.cpp sync
 
-    When \l{QQuickWindow::beforeRendering()}{beforeRendering()} is emitted, the
-    QRhi resources needed for our custom rendering, such as \l QRhiBuffer, \l
-    QRhiGraphicsPipeline, and related objects, are created if not yet done.
+    All the connections use \l Qt::DirectConnection, so the slots run on the
+    render thread that emits the signals. The renderer keeps its own copy of the
+    window pointer, because calling \l QQuickItem::window() from the render
+    thread is not fully safe.
 
-    The data in the buffers is updated (more precisely, the data update
-    operations are enqueued) using \l QRhiResourceUpdateBatch and \l
-    QRhiCommandBuffer::resourceUpdate(). The vertex buffer does not change its
-    contents once the initial set of vertices are uploaded to it. The uniform
-    buffer however is a \l{QRhiBuffer::Dynamic}{dynamic} buffer, as is typical
-    for such buffers. Its content, some regions at least, is updated for every
-    frame. Hence the unconditional call to
-    \l{QRhiResourceUpdateBatch::updateDynamicBuffer()}{updateDynamicBuffer()}
-    for offset 0 and a byte size of 4 (which is \c{sizeof(float)} since the C++
-    \c float type happens to match GLSL's 32-bit \c float). What is stored at
-    that position is the value of \c t, and that is updated in every frame,
-    meaning in every invocation of frameStart().
+    In each frame, the scene graph does these steps in this order:
 
-    There is an additional float value in the buffer, starting at offset 4. This
-    is used to cater to the coordinate system differences of the 3D APIs: when
-    \l{QRhi::isYUpInNDC()}{isYUpInNDC()} returns \c false, which is the case
-    with Vulkan in particular, the value is set to -1.0 which leads to flipping
-    the Y value in the 2 component vector that is passed on (with interpolation)
-    to the fragment shader based on which the color is calculated. This way the
-    output on the screen is identical (i.e. the top-left corner is green-ish,
-    the bottom-left is red-ish), regardless of which 3D API is in use. This
-    value is updated only once in the uniform buffer, similarly to the vertex
-    buffer. This highlights an issue low-level rendering code that aims to be
-    portable often needs to deal with: the coordinate system differences in
-    normalized device coordinates (NDC) and in images and framebuffers. For
-    example, the NDC uses a origin-at-bottom-left system everywhere except
-    Vulkan. Whereas framebuffers use an origin-at-top-left system everywhere
-    except OpenGL. Typical renderers that work with a perspective projection can
-    often be oblivious to this problem by conveniently relying on
-    \l{QRhi::clipSpaceCorrMatrix()}, which is a matrix that can be multiplied in
-    to the projection matrix, and applies both an Y flip when needed, and also
-    caters to the fact that clip space depth runs \c{-1..1} with OpenGL but
-    \c{0..1} everywhere else. However, in some cases, such as in this example,
-    this is not applicable. Rather, the application and shader logic needs to
-    perform the necessary adjustment of vertex and UV positions as appropriate
-    based on querying \l QRhi::isYUpInNDC() and \l QRhi::isYUpInFramebuffer().
+    \list 1
+        \li The render loop calls \l QRhi::beginFrame().
+        \li The window emits \l QQuickWindow::beforeRendering(). The application
+            prepares the resources for its rendering.
+        \li The scene graph calls \l QRhiCommandBuffer::beginPass().
+        \li The window emits \l QQuickWindow::beforeRenderPassRecording(). The
+            application records its draw calls.
+        \li The scene graph records the draw calls for the Qt Quick items.
+    \endlist
 
-    To gain access to the \l QRhi and \l QRhiSwapChain objects Qt Quick uses,
-    they can simply be queried from the \l QQuickWindow. Note that this assumes
-    that the QQuickWindow is a regular, on-screen window. If it used \l
-    QQuickRenderControl instead, e.g. to perform off-screen rendering into a
-    texture, querying the swapchain would be wrong since there is no swapchain
-    then.
+    To draw on top of the Qt Quick scene instead, connect to
+    \l QQuickWindow::afterRenderPassRecording(). The renderer still prepares its
+    resources in response to \l QQuickWindow::beforeRendering().
 
-    Due to the signal being emitted after Qt Quick calls \l QRhi::beginFrame(),
-    it is already possible to query the command buffer and render target from
-    the swapchain. This is what allows to conveniently issue a \l
-    QRhiCommandBuffer::resourceUpdate() on the object returned from \l
-    QRhiSwapChain::currentFrameCommandBuffer(). When creating a graphics
-    pipeline, a QRhiRenderPassDescriptor can be retrieved from the
-    QRhiRenderTarget returned from \l QRhiSwapChain::currentFrameRenderTarget().
-    (note that this means the graphics pipeline built here is suitable only for
-    rendering to the swapchain, or at best another render target that is
-    \l{QRhiRenderPassDescriptor::isCompatible()}{compatible} with it; it is
-    likely that if we wanted to render to a texture, then a different
-    QRhiRenderPassDescriptor, and so a different graphics pipeline, would be
-    needed since the texture and swapchain formats may differ)
+    \section2 Preparing the resources
+
+    The \c SquircleRenderer::frameStart() function gets the \l QRhi and the
+    \l QRhiSwapChain objects from the window. In the first frame, the function
+    loads the shaders and creates the buffers, the shader resource bindings, and
+    the graphics pipeline:
 
     \snippet scenegraph/rhiunderqml/rhisquircle.cpp frame-start
 
-    Finally, upon \l QQuickWindow::beforeRenderPassRecording(), a draw call for
-    a triangle strip with 4 vertices is recorded. This example simply draws a
-    quad in practice, and calculates the pixel colors using the logic in the
-    fragment shaders, but applications are free to do more complicated drawing:
-    creating multiple graphics pipelines and recording multiple draw calls is
-    perfectly fine as well. The important thing to keep in mind is that whatever
-    is recorded on the \l QRhiCommandBuffer retrieved from the window's
-    \l{QRhiSwapChain}{swapchain}, it is effectively prepended before the Qt Quick
-    scene graph's own rendering within the main render pass.
+    Notice these points in the code:
 
-    \note This means that if depth buffer usage with depth testing and writing
-    out depth values is involved, then the Qt Quick content may be affected by
-    the values written to the depth buffer. See \l{Qt Quick Scene Graph Default
-    Renderer} for details on the scene graph's renderer, in particular the
-    sections about the handling of \e opaque and \e{alpha blended} primitives.
+    \list
+        \li A \l QRhiResourceUpdateBatch collects the buffer updates.
+            \l QRhiCommandBuffer::resourceUpdate() then adds the updates to the
+            command buffer of the current frame.
+        \li The vertex buffer is immutable. The renderer uploads the vertices
+            only once.
+        \li The uniform buffer is dynamic. The renderer writes the value of \c t
+            at offset 0 in every frame.
+        \li The float value at offset 4 handles the differences between the
+            coordinate systems of the graphics APIs. When \l QRhi::isYUpInNDC()
+            returns \c false, as with Vulkan, the value is -1.0, and the shader
+            flips the Y coordinate. The output then looks the same with every
+            graphics API. The renderer writes this value only once. Renderers
+            that use a perspective projection can multiply the projection matrix
+            by \l QRhi::clipSpaceCorrMatrix() to handle the differences. For
+            more information, see
+            \l{Coordinate system differences between graphics APIs}.
+        \li The graphics pipeline uses the render pass descriptor of the swap
+            chain. The pipeline works only with the swap chain, or with a render
+            target that has a
+            \l{QRhiRenderPassDescriptor::isCompatible()}{compatible} render pass
+            descriptor.
+    \endlist
 
-    To get the window size in pixels, \l QRhiRenderTarget::pixelSize() is used.
-    This is convenient because this way the example does not need to calculate
-    the viewport size by other means and does not have to worry about applying
-    the \l{QWindow::devicePixelRatio()}{high DPI scale factor}, if there is any.
+    The \l QQuickWindow::swapChain() function returns a swap chain only for an
+    on-screen window. A window that uses \l QQuickRenderControl, for example to
+    render into a texture, has no swap chain.
+
+    \section2 Recording the draw call
+
+    The \c SquircleRenderer::mainPassRecordingStart() function records a draw
+    call for a triangle strip with four vertices:
 
     \snippet scenegraph/rhiunderqml/rhisquircle.cpp frame-render
 
-    The vertex and fragment shaders go through the standard QRhi shader
-    conditioning pipeline. Initially written as Vulkan-compatible GLSL, they get
-    compiled to SPIR-V and then transpiled to other shading languages by Qt's
-    tools. When using CMake, the example relies on the \c qt_add_shaders command
-    that makes it simple and convenient to bundle the shaders with the
-    application and perform the necessary processing at build time. See
-    \l{qt_add_shaders}() for details.
+    The function records its commands on the \l QRhiCommandBuffer of the swap
+    chain, before the commands of the scene graph in the main render pass. The
+    function uses QRhi commands, not native commands, so the example does not
+    call \l QQuickWindow::beginExternalCommands(). The viewport size comes from
+    \l QRhiRenderTarget::pixelSize(), which already includes the device pixel
+    ratio. The example records one draw call, but a renderer can also create
+    several graphics pipelines and record several draw calls.
 
-    Specifying \c BASE helps removing the \c{../shared} prefix, while \c PREFIX
-    adds the intended \c{/scenegraph/rhiunderqml} prefix. Thus the final path is
+    The graphics pipeline blends the squircle colors additively with the colors
+    in the render target. The scene graph clears the render target at the start
+    of the main render pass, so the result depends on the clear color. For this
+    reason, the item sets the clear color of the window to black.
+
+    \note If your rendering writes to the depth buffer, the depth values can
+    affect the Qt Quick content. For more information, see
+    \l{Qt Quick Scene Graph Default Renderer}.
+
+    \section2 Releasing the resources
+
+    The renderer owns the QRhi resources, and its destructor releases them. The
+    example deletes the renderer on the render thread. Two cases need handling:
+
+    \list
+        \li When the scene graph releases its graphics resources, it emits
+            \l QQuickWindow::sceneGraphInvalidated(), which calls
+            \c RhiSquircle::cleanup().
+        \li When the item leaves the window, the scene graph calls
+            \l QQuickItem::releaseResources(). The
+            \c RhiSquircle::releaseResources() function schedules a job that
+            deletes the renderer on the render thread.
+    \endlist
+
+    Connecting to \l QQuickWindow::sceneGraphInvalidated() alone does not cover
+    both cases. The GUI thread can delete the item before the job runs, so the
+    job stores only the renderer:
+
+    \snippet scenegraph/rhiunderqml/rhisquircle.cpp cleanup
+
+    \section1 Platform notes
+
+    The \c main.cpp file does not select a graphics API, so Qt Quick uses the
+    default graphics API of the platform. With the software adaptation of Qt
+    Quick, the example prints a warning and draws only the Qt Quick items.
+
+    QRhi has limited compatibility guarantees. To use the QRhi APIs, the example
+    links to \c Qt::GuiPrivate and includes \c{<rhi/qrhi.h>}.
+
+    The vertex and fragment shaders are Vulkan-compatible GLSL. The
+    \l{qt_add_shaders} command in \c CMakeLists.txt compiles the shaders to
+    SPIR-V at build time and translates them to the shading languages of the
+    other graphics APIs, such as HLSL and MSL. Because of this, one set of
+    shaders works with every graphics API. The command adds the resulting
+    \c{.qsb} files to the resources. The \c BASE argument removes the
+    \c{../shared} prefix, and the \c PREFIX argument adds
+    \c{/scenegraph/rhiunderqml}. The resulting path is
     \c{:/scenegraph/rhiunderqml/squircle_rhi.vert.qsb}.
 
     \badcode
@@ -228,10 +194,21 @@
         )
     \endcode
 
-    To support qmake, the example still ships the \c{.qsb} files that would
-    normally be generated at build time, and lists them in the qrc file. This
-    approach is however not recommended for new applications that use CMake as
-    the build system.
+    For qmake, the example includes prebuilt \c{.qsb} files in the
+    \c prebuilts_for_qmake directory and lists the files in the \c{.qrc} file.
+    Applications that use CMake generate the \c{.qsb} files at build time with
+    \c qt_add_shaders.
 
-    \sa {Scene Graph - RHI Texture Item}, {Scene Graph - Custom QSGRenderNode}
+    The following examples render the same content with a native graphics API:
+
+    \list
+        \li \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11 Under QML} uses
+            Direct3D 11.
+        \li \l{Scene Graph - OpenGL Under QML}{OpenGL Under QML} uses OpenGL.
+        \li \l{Scene Graph - Metal Under QML}{Metal Under QML} uses Metal.
+        \li \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML} uses Vulkan.
+    \endlist
+
+    \sa {Qt Quick Scene Graph}, {Scene Graph - RHI Texture Item},
+        {Scene Graph - Custom QSGRenderNode}
  */

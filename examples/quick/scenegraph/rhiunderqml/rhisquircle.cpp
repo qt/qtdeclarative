@@ -53,6 +53,7 @@ void RhiSquircle::handleWindowChanged(QQuickWindow *win)
 // via scheduleRenderJob(). Note that the RhiSquircle may be gone by the time
 // the QRunnable is invoked.
 
+//! [cleanup]
 void RhiSquircle::cleanup()
 {
     // This function is invoked on the render thread, if there is one.
@@ -75,6 +76,7 @@ void RhiSquircle::releaseResources()
     window()->scheduleRenderJob(new CleanupJob(m_renderer), QQuickWindow::BeforeSynchronizingStage);
     m_renderer = nullptr;
 }
+//! [cleanup]
 
 void RhiSquircle::setT(qreal t)
 {
