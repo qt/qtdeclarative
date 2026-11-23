@@ -77,6 +77,8 @@ private slots:
     void hideParent();
     void testPropertyMappings();
     void testUpdateOfInvisibleItem();
+    void subRectUniformBatching_data();
+    void subRectUniformBatching();
 
 private:
     enum PresenceFlags {
@@ -249,6 +251,42 @@ void tst_qquickshadereffect::testUpdateOfInvisibleItem()
     spy.wait(1000);
     QCOMPARE(spy.count(), 1);
 }
+
+void tst_qquickshadereffect::subRectUniformBatching_data()
+{
+    QTest::addColumn<bool>("supportsAtlasTextures");
+    QTest::newRow("supportsAtlasTextures") << true;
+    QTest::newRow("no supportsAtlasTextures") << false;
+}
+
+// QTBUG-152518: two ShaderEffects that differ only in the value of
+// qt_SubRect_source must not be batched, since a batch is rendered with the
+// uniform data of the first material.
+void tst_qquickshadereffect::subRectUniformBatching()
+{
+    QFETCH(bool, supportsAtlasTextures);
+
+    QQuickView view;
+    view.setInitialProperties({ { u"supportsAtlas"_s, supportsAtlasTextures } });
+    QVERIFY(QQuickTest::showView(view, QUrl{u"qrc:/data/subRectBatching.qml"_s}));
+
+    if (!QSGRendererInterface::isApiRhiBased(view.rendererInterface()->graphicsApi()))
+        QSKIP("ShaderEffect requires an RHI-based scene graph backend");
+
+    if (QGuiApplication::platformName() == "offscreen"_L1 || QGuiApplication::platformName() == "minimal"_L1)
+        QSKIP("Grabbing the window is not functional on this platform");
+
+    const QImage img = view.grabWindow();
+    QVERIFY(!img.isNull());
+    const qreal dpr = img.devicePixelRatio();
+    const QRgb left = img.pixel(QPoint(50, 50) * dpr);
+    const QRgb right = img.pixel(QPoint(150, 50) * dpr);
+    QVERIFY2(qRed(left) > 250 && qGreen(left) < 5 && qBlue(left) < 5,
+             qPrintable(QStringLiteral("left is 0x%1").arg(left, 8, 16, '0'_L1)));
+    QVERIFY2(qRed(right) < 5 && qGreen(right) < 5 && qBlue(right) > 250,
+             qPrintable(QStringLiteral("right is 0x%1").arg(right, 8, 16, '0'_L1)));
+}
+
 QTEST_MAIN(tst_qquickshadereffect)
 
 #include "tst_qquickshadereffect.moc"

@@ -51,6 +51,11 @@ set(resources_resource_files
     "data/testprop.frag"
     "data/testProperties.qml"
     "data/invisibleUpdate.qml"
+    "data/subRectBatching.qml"
+    "data/subRect.frag"
+    "data/subRect.frag.qsb"
+    "data/red16.png"
+    "data/blue16.png"
 )
 
 qt_internal_add_resource(tst_qquickshadereffect "resources"

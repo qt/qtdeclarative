@@ -529,13 +529,15 @@ QSGRhiShaderEffectMaterial::~QSGRhiShaderEffectMaterial()
     delete m_dummyTexture;
 }
 
-static bool hasAtlasTexture(const QList<QSGTextureProvider *> &textureProviders)
+static int compareRects(const QRectF &a, const QRectF &b)
 {
-    for (QSGTextureProvider *tp : textureProviders) {
-        if (tp && tp->texture() && tp->texture()->isAtlasTexture())
-            return true;
+    const qreal va[4] = { a.x(), a.y(), a.width(), a.height() };
+    const qreal vb[4] = { b.x(), b.y(), b.width(), b.height() };
+    for (int i = 0; i < 4; ++i) {
+        if (va[i] != vb[i])
+            return va[i] < vb[i] ? -1 : 1;
     }
-    return false;
+    return 0;
 }
 
 int QSGRhiShaderEffectMaterial::compare(const QSGMaterial *other) const
@@ -549,13 +551,9 @@ int QSGRhiShaderEffectMaterial::compare(const QSGMaterial *other) const
     if (int diff = m_textureProviders.size() - o->m_textureProviders.size())
         return diff;
 
+    // Equal constants imply that the qt_SubRect_<name> members, if any, refer
+    // to the same bindings, so usesSubRectUniform() is the same for both.
     if (m_linker.m_constants != o->m_linker.m_constants)
-        return 1;
-
-    if (hasAtlasTexture(m_textureProviders) && !m_geometryUsesTextureSubRect)
-        return -1;
-
-    if (hasAtlasTexture(o->m_textureProviders) && !o->m_geometryUsesTextureSubRect)
         return 1;
 
     for (int binding = 0, count = m_textureProviders.size(); binding != count; ++binding) {
@@ -565,9 +563,24 @@ int QSGRhiShaderEffectMaterial::compare(const QSGMaterial *other) const
             QSGTexture *t1 = tp1->texture();
             QSGTexture *t2 = tp2->texture();
             if (t1 && t2) {
+                // An atlas texture that is neither handled by the geometry nor
+                // by a qt_SubRect_<name> uniform gets removed from the atlas in
+                // updateSampledImage(), so each material ends up with a texture
+                // of its own.
+                if (t1->isAtlasTexture() && !m_geometryUsesTextureSubRect && !usesSubRectUniform(binding))
+                    return -1;
+                if (t2->isAtlasTexture() && !o->m_geometryUsesTextureSubRect && !o->usesSubRectUniform(binding))
+                    return 1;
                 const qint64 diff = t1->comparisonKey() - t2->comparisonKey();
                 if (diff != 0)
                     return diff < 0 ? -1 : 1;
+                // Textures from the same atlas have the same comparisonKey(),
+                // but a batch is rendered with the uniform data of its first
+                // material, so the qt_SubRect_<name> values must match too.
+                if (usesSubRectUniform(binding)) {
+                    if (int diff = compareRects(t1->normalizedTextureSubRect(), t2->normalizedTextureSubRect()))
+                        return diff;
+                }
             } else {
                 if (!t1 && t2)
                     return -1;
