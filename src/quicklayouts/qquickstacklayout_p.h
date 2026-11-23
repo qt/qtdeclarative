@@ -69,7 +69,7 @@ private:
     };
 
     static void collectItemSizeHints(QQuickItem *item, QSizeF *sizeHints);
-    bool shouldIgnoreItem(QQuickItem *item) const;
+    bool shouldIgnoreItem(QQuickItem *item) const override;
     void childItemsChanged(AdjustCurrentIndexPolicy adjustCurrentIndexPolicy = DontAdjustCurrentIndex);
     Q_DECLARE_PRIVATE(QQuickStackLayout)
 

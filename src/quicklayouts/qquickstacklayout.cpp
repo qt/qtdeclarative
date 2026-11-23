@@ -388,6 +388,9 @@ void QQuickStackLayout::collectItemSizeHints(QQuickItem *item, QSizeF *sizeHints
 
 bool QQuickStackLayout::shouldIgnoreItem(QQuickItem *item) const
 {
+    // Unlike the other layouts, a StackLayout must not treat an explicitly
+    // invisible child as ignored: it hides the non-current children itself (see
+    // childItemsChanged())
     return QQuickItemPrivate::get(item)->isTransparentForPositioner();
 }
 
