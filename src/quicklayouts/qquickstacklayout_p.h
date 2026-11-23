@@ -44,6 +44,7 @@ public:
     QSizeF sizeHint(Qt::SizeHint whichSizeHint) const override;
     void setAlignment(QQuickItem *item, Qt::Alignment align)  override;
     void invalidate(QQuickItem *childItem = nullptr)  override;
+    void itemIgnoredChanged(QQuickItem *childItem) override;
     void updateLayoutItems() override { }
     void rearrange(const QSizeF &) override;
     void setStretchFactor(QQuickItem *item, int stretchFactor, Qt::Orientation orient) override;

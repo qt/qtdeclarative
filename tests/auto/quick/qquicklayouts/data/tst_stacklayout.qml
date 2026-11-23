@@ -895,5 +895,148 @@ Item {
             compare(layout.count, 2)
             verifyVisibilityOfItems()
         }
+
+        Component {
+            id: layoutIgnored_Component
+            StackLayout {
+                property alias a: a
+                property alias b: b
+                property alias c: c
+                Rectangle { id: a; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: b; implicitWidth: 10; implicitHeight: 10 }
+                Rectangle { id: c; implicitWidth: 10; implicitHeight: 10 }
+            }
+        }
+
+        function test_layoutIgnoredCount()
+        {
+            let layout = createTemporaryObject(layoutIgnored_Component, container)
+            waitForPolish(layout)
+            compare(layout.count, 3)
+
+            layout.b.Layout.ignored = true
+            waitForPolish(layout)
+
+            compare(layout.count, 2)
+            compare(layout.itemAt(0), layout.a)
+            compare(layout.itemAt(1), layout.c)
+            compare(layout.a.StackLayout.index, 0)
+            compare(layout.c.StackLayout.index, 1)
+            // The ignored item is no longer part of the stack
+            compare(layout.b.StackLayout.index, -1)
+            compare(layout.b.StackLayout.isCurrentItem, false)
+        }
+
+        function test_layoutIgnoredCurrentItem()
+        {
+            let layout = createTemporaryObject(layoutIgnored_Component, container)
+            layout.currentIndex = 1
+            waitForPolish(layout)
+            compare(layout.b.visible, true)
+
+            // Ignoring the current item must not leave two items visible: the
+            // layout hands b's visibility back and picks a new current item.
+            layout.b.Layout.ignored = true
+            waitForPolish(layout)
+
+            compare(layout.count, 2)
+            compare(layout.b.visible, true)
+            compare(layout.b.StackLayout.index, -1)
+            compare(layout.b.StackLayout.isCurrentItem, false)
+            let visibleManagedItems = 0
+            for (var i = 0; i < layout.count; ++i) {
+                if (layout.itemAt(i).visible)
+                    ++visibleManagedItems
+            }
+            compare(visibleManagedItems, 1)
+        }
+
+        function test_layoutIgnoredKeepsVisibility()
+        {
+            // The layout does not restore the visibility of an item it stops
+            // managing, just like it doesn't when an item is removed from it.
+            // A non-current item was hidden by the layout, and stays hidden.
+            let layout = createTemporaryObject(layoutIgnored_Component, container)
+            waitForPolish(layout)
+            compare(layout.c.visible, false)
+
+            layout.c.Layout.ignored = true
+            waitForPolish(layout)
+            compare(layout.c.visible, false)
+
+            // Un-ignoring hands the item back to the layout, which takes over
+            // its visibility again, so it cannot get stuck invisible.
+            layout.c.Layout.ignored = false
+            layout.currentIndex = 2
+            waitForPolish(layout)
+            compare(layout.c.visible, true)
+        }
+
+        Component {
+            id: layoutIgnoredSingle_Component
+            StackLayout {
+                currentIndex: 0
+                property alias a: a
+                Rectangle { id: a; implicitWidth: 10; implicitHeight: 10 }
+            }
+        }
+
+        function test_layoutIgnoredLastChild()
+        {
+            // Ignoring the only child empties the layout while currentIndex is
+            // explicitly set, which must not trip up rearrange().
+            let layout = createTemporaryObject(layoutIgnoredSingle_Component, container)
+            waitForPolish(layout)
+            compare(layout.count, 1)
+
+            layout.a.Layout.ignored = true
+            waitForPolish(layout)
+
+            compare(layout.count, 0)
+            compare(layout.itemAt(0), null)
+            compare(layout.implicitWidth, 0)
+            compare(layout.implicitHeight, 0)
+        }
+
+        function test_layoutIgnoredSizeHints()
+        {
+            let layout = createTemporaryObject(layoutIgnored_Component, container)
+            layout.b.Layout.ignored = true
+            layout.b.Layout.preferredWidth = 1000
+            waitForPolish(layout)
+
+            compare(layout.implicitWidth, 10)
+            compare(layout.implicitHeight, 10)
+        }
+
+        Component {
+            id: layoutIgnoredEmpty_Component
+            StackLayout { }
+        }
+
+        Component {
+            id: layoutIgnoredItem_Component
+            Rectangle {
+                Layout.ignored: true
+                implicitWidth: 20; implicitHeight: 10
+            }
+        }
+
+        function test_layoutIgnoredAttachedOnEmptyStack()
+        {
+            // indexOf() returns -1 for an ignored item, which must not be
+            // confused with the currentIndex of an empty StackLayout.
+            let layout = createTemporaryObject(layoutIgnoredEmpty_Component, container)
+
+            waitForPolish(layout)
+            compare(layout.currentIndex, -1)
+
+            let item = createTemporaryObject(layoutIgnoredItem_Component, container)
+            waitForPolish(layout)
+
+            compare(layout.count, 0)
+            compare(item.StackLayout.index, -1)
+            compare(item.StackLayout.isCurrentItem, false)
+        }
     }
 }

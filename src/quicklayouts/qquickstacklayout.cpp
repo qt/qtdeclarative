@@ -60,6 +60,7 @@
         \li \l{Layout.maximumHeight}
         \li \l{Layout.fillWidth}
         \li \l{Layout.fillHeight}
+        \li \l{Layout.ignored}
     \endlist
 
     Read more about attached properties \l{QML Object Attributes}{here}.
@@ -279,6 +280,29 @@ void QQuickStackLayout::invalidate(QQuickItem *childItem)
         parentLayout->invalidate(this);
 }
 
+void QQuickStackLayout::itemIgnoredChanged(QQuickItem *childItem)
+{
+    if (!isReady())
+        return;
+
+    // Note that this must happen before the cached size hints are discarded
+    // below, since invalidate() re-creates the entry for childItem.
+    invalidate(childItem);
+
+    if (isItemIgnored(childItem)) {
+        // The item is no longer one of ours, so clear the state we imposed on
+        // it. This mirrors what itemChange() does for ItemChildRemovedChange,
+        // except that the item is still a child, so it keeps its layout().
+        if (QQuickStackLayoutAttached *attached = attachedStackLayoutObject(childItem)) {
+            attached->setIndex(-1);
+            attached->setIsCurrentItem(false);
+        }
+        m_cachedItemSizeHints.remove(childItem);
+    }
+
+    childItemsChanged(AdjustCurrentIndex);
+}
+
 void QQuickStackLayout::childItemsChanged(AdjustCurrentIndexPolicy adjustCurrentIndexPolicy)
 {
     Q_D(QQuickStackLayout);
@@ -391,7 +415,7 @@ bool QQuickStackLayout::shouldIgnoreItem(QQuickItem *item) const
     // Unlike the other layouts, a StackLayout must not treat an explicitly
     // invisible child as ignored: it hides the non-current children itself (see
     // childItemsChanged())
-    return QQuickItemPrivate::get(item)->isTransparentForPositioner();
+    return isItemIgnored(item) || QQuickItemPrivate::get(item)->isTransparentForPositioner();
 }
 
 void QQuickStackLayout::itemSiblingOrderChanged(QQuickItem *)
