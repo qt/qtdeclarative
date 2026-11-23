@@ -51,9 +51,9 @@ void QQmlJSBasicBlocks::dumpDOTGraph()
         for (int originOffset : std::as_const(block.jumpOrigins)) {
             const auto originBlockIt = basicBlockForInstruction(blocks, originOffset);
             const auto isBackEdge = originOffset > blockOffset && originBlockIt->second.jumpIsUnconditional;
-            s << "    %1 -> %2%3\n"_L1.arg(QString::number(originBlockIt.key()))
-                            .arg(QString::number(blockOffset))
-                            .arg(isBackEdge ? " [color=blue]"_L1 : ""_L1);
+            s << "    %1 -> %2%3\n"_L1.arg(QString::number(originBlockIt.key()),
+                                           QString::number(blockOffset),
+                                           isBackEdge ? " [color=blue]"_L1 : ""_L1);
         }
     }
 
@@ -74,8 +74,7 @@ void QQmlJSBasicBlocks::dumpDOTGraph()
         dump = dump.replace("\n"_L1, "\\l"_L1); // new line + left aligned
         dump = dump.replace("<"_L1, "\\<"_L1).replace(">"_L1, "\\>"_L1); // escape < and > for "SetUnwindHandler <null>" instruction
         s << "    %1 [shape=record, fontname=\"Monospace\", label=\"{Block %1: | %2}\"]\n"_L1
-                        .arg(QString::number(blockOffset))
-                        .arg(dump);
+                        .arg(QString::number(blockOffset), dump);
     }
     s << "}\n"_L1;
 

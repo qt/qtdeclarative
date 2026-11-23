@@ -958,9 +958,8 @@ QQmlJSMetaMethod QQmlJSTypePropagator::bestMatchForCall(const QList<QQmlJSMetaMe
 
         const auto arguments = method.parameters();
         if (argc != arguments.size()) {
-            errors->append(
-                    u"Function expects %1 arguments, but %2 were provided"_s.arg(arguments.size())
-                            .arg(argc));
+            errors->append(u"Function expects %1 arguments, but %2 were provided"_s
+                                   .arg(QString::number(arguments.size()), QString::number(argc)));
             continue;
         }
 
@@ -969,9 +968,8 @@ QQmlJSMetaMethod QQmlJSTypePropagator::bestMatchForCall(const QList<QQmlJSMetaMe
         for (int i = 0; i < argc; ++i) {
             const auto argumentType = arguments[i].type();
             if (argumentType.isNull()) {
-                errors->append(
-                        u"type %1 for argument %2 cannot be resolved"_s.arg(arguments[i].typeName())
-                                .arg(i));
+                errors->append(u"type %1 for argument %2 cannot be resolved"_s
+                                       .arg(arguments[i].typeName(), QString::number(i)));
                 exactMatch = false;
                 fuzzyMatch = false;
                 break;
@@ -992,9 +990,9 @@ QQmlJSMetaMethod QQmlJSTypePropagator::bestMatchForCall(const QList<QQmlJSMetaMe
                 continue;
             }
 
-            errors->append(
-                    u"argument %1 contains %2 but is expected to contain the type %3"_s.arg(i).arg(
-                            content.descriptiveName(), arguments[i].typeName()));
+            errors->append(u"argument %1 contains %2 but is expected to contain the type %3"_s
+                                   .arg(QString::number(i), content.descriptiveName(),
+                                        arguments[i].typeName()));
             fuzzyMatch = false;
             break;
         }
@@ -2481,8 +2479,8 @@ QQmlJSTypePropagator::startInstruction(QV4::Moth::Instr::Type type)
             const VirtualRegister &newType = registerIt.value();
             if (!newType.content.isValid()) {
                 addError(u"When reached from offset %1, %2 is undefined"_s
-                                 .arg(stateToMerge.originatingOffset)
-                                 .arg(registerName(registerIndex)));
+                                 .arg(QString::number(stateToMerge.originatingOffset),
+                                      registerName(registerIndex)));
                 return SkipInstruction;
             }
 

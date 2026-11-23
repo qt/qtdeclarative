@@ -65,10 +65,9 @@ void AotStatsReporter::formatDetailedStats(QTextStream &s) const
             s << "  " << formatSuccessRate(entries.size(), successes, skips) << "\n";
 
             for (const auto &stat : std::as_const(entries)) {
-                s << u"    %1: [%2:%3:%4]\n"_s.arg(stat.functionName)
-                                .arg(QFileInfo(filename).fileName())
-                                .arg(stat.line)
-                                .arg(stat.column);
+                s << u"    %1: [%2:%3:%4]\n"_s
+                                .arg(stat.functionName, QFileInfo(filename).fileName(),
+                                     QString::number(stat.line), QString::number(stat.column));
                 s << u"      result: "_s;
                 switch (stat.codegenResult) {
                 case QQmlJS::CodegenResult::Success: s << u"Success\n"_s;
@@ -136,12 +135,13 @@ QString AotStatsReporter::formatSuccessRate(int codegens, int successes, int ski
     if (codegens == 0)
         return u"No attempted compilations"_s;
 
+    const QString percentage = u"%1"_s.arg(double(successes) / codegens * 100, 0, 'g', 4);
     return u"%1 of %2 (%3%4) %5bindings or functions compiled to Cpp successfully"_s
-            .arg(successes)
-            .arg(codegens)
-            .arg(double(successes) / codegens * 100, 0, 'g', 4)
-            .arg(u"%"_s)
-            .arg(skips ? u"(%1 skipped) "_s.arg(skips) : u""_s);
+            .arg(QString::number(successes),
+                 QString::number(codegens),
+                 percentage,
+                 u"%"_s,
+                 skips ? u"(%1 skipped) "_s.arg(skips) : u""_s);
 }
 
 } // namespace QQmlJS

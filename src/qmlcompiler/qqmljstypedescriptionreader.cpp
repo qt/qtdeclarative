@@ -827,9 +827,11 @@ void QQmlJSTypeDescriptionReader::checkMetaObjectRevisions(
             addWarning(numberLit->firstSourceLocation(),
                        tr("Meta object revision and export version differ.\n"
                           "Revision %1 corresponds to version %2.%3; it should be %4.%5.")
-                       .arg(metaObjectRevision)
-                       .arg(metaObjectVersion.majorVersion()).arg(metaObjectVersion.minorVersion())
-                       .arg(exportVersion.majorVersion()).arg(exportVersion.minorVersion()));
+                               .arg(QString::number(metaObjectRevision),
+                                    QString::number(metaObjectVersion.majorVersion()),
+                                    QString::number(metaObjectVersion.minorVersion()),
+                                    QString::number(exportVersion.majorVersion()),
+                                    QString::number(exportVersion.minorVersion())));
             (*exports)[exportIndex] = QQmlJSScope::Export(entry.package(), entry.type(),
                                                           exportVersion, metaObjectVersion);
         }

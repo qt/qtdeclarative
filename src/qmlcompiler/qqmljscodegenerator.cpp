@@ -148,8 +148,8 @@ static QString registerName(int registerIndex, int offset)
     if (offset < 0)
         return u"s.a%1"_s.arg(registerIndex - QQmlJSCompilePass::Argc);
     if (registerIndex < 0)
-        return u"s.c%1_%2"_s.arg(-registerIndex).arg(offset);
-    return u"s.v%1_%2"_s.arg(registerIndex).arg(offset);
+        return u"s.c%1_%2"_s.arg(QString::number(-registerIndex), QString::number(offset));
+    return u"s.v%1_%2"_s.arg(QString::number(registerIndex), QString::number(offset));
 }
 
 QQmlJSAotFunction QQmlJSCodeGenerator::run(const Function *function, bool basicBlocksValidationFailed)
@@ -226,8 +226,9 @@ QT_WARNING_POP
                        "with basic blocks validation but compiled without it.\n"_L1;
     }
 
-    result.code += u"// %1 at line %2, column %3\n"_s
-            .arg(m_context->name).arg(m_context->line).arg(m_context->column);
+    result.code += u"// %1 at line %2, column %3\n"_s.arg(m_context->name,
+                                                          QString::number(m_context->line),
+                                                          QString::number(m_context->column));
 
     QStringList initializations;
     QStringList markings;
@@ -284,8 +285,8 @@ QT_WARNING_POP
                     && storedType == m_typeResolver->varType()
                     && originalContained != m_typeResolver->varType();
             if (needsQVariantWrapping) {
-                originalValue = u"QVariant(%1, argv[%2])"_s.arg(metaTypeFromName(originalContained))
-                                        .arg(QString::number(argumentIndex + 1));
+                originalValue = u"QVariant(%1, argv[%2])"_s.arg(metaTypeFromName(originalContained),
+                                                                QString::number(argumentIndex + 1));
             } else {
                 originalValue = u"(*static_cast<"_s + castTargetName(originalArgument.storedType())
                         + u"*>(argv["_s + QString::number(argumentIndex + 1) + u"]))"_s;
@@ -1982,7 +1983,7 @@ QString QQmlJSCodeGenerator::initAndCall(
     return u"const auto doCall = [&]() {\n"_s
             + argumentPreparation
             + u"    void *args[] = {" + args + u"};\n"_s
-            + u"    return aotContext->"_s + callMethodTemplate.arg(u"args"_s).arg(argc) + u";\n"
+            + u"    return aotContext->"_s + callMethodTemplate.arg(u"args"_s, QString::number(argc)) + u";\n"
             + u"};\n"_s
             + u"const auto doInit = [&]() {\n"_s
             + u"    aotContext->"_s + initMethod + u";\n"
@@ -2509,8 +2510,8 @@ void QQmlJSCodeGenerator::generate_CallPropertyLookup(int index, int base, int a
 
         m_body += initAndCall(
                 argc, argv,
-                u"callObjectPropertyLookup(%1, %2, %3, %4)"_s.arg(index).arg(inputPointer),
-                initMethodTemplate.arg(index).arg(inputPointer), &outVar);
+                u"callObjectPropertyLookup(%1, %2, %3, %4)"_s.arg(QString::number(index), inputPointer),
+                initMethodTemplate.arg(QString::number(index), inputPointer), &outVar);
     } else {
         const QQmlJSScope::ConstPtr originalScope
                 = m_typeResolver->original(scopeContent).containedType();
@@ -2520,9 +2521,9 @@ void QQmlJSCodeGenerator::generate_CallPropertyLookup(int index, int base, int a
 
         m_body += initAndCall(
                 argc, argv,
-                u"callValueLookup(%1, %2, %3, %4)"_s.arg(index).arg(inputPointer),
+                u"callValueLookup(%1, %2, %3, %4)"_s.arg(QString::number(index), inputPointer),
                 u"initCallValueLookup(%1, %2, %3)"_s
-                        .arg(index).arg(metaObject(originalScope)),
+                        .arg(QString::number(index), metaObject(originalScope)),
                 &outVar);
     }
 
