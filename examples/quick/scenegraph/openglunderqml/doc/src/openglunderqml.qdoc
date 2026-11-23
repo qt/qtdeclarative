@@ -9,134 +9,130 @@
     \examplecategory {Mobile}
     \brief Shows how to render OpenGL under a Qt Quick scene.
 
+    The OpenGL Under QML example draws custom OpenGL content under a Qt Quick
+    scene. A custom \l QQuickItem creates a renderer. The renderer creates a
+    \l QOpenGLShaderProgram in the first frame and records its draw call before
+    the scene graph draws the Qt Quick items. A QML animation changes the size
+    of the squircle. Read this example to learn how to mix native OpenGL
+    rendering with Qt Quick.
+
     \image openglunderqml-example.jpg {Animated squircle rendered with
            OpenGL under Qt Quick scene with text overlay}
 
-    The OpenGL under QML example shows how an application can make use
-    of the \l QQuickWindow::beforeRendering() signal to draw custom
-    OpenGL content under a Qt Quick scene. This signal is emitted at
-    the start of every frame, before the scene graph starts its
-    rendering, thus any OpenGL draw calls that are made as a response
-    to this signal, will stack under the Qt Quick items.
+    \include examples-run.qdocinc
 
-    As an alternative, applications that wish to render OpenGL content
-    on top of the Qt Quick scene, can do so by connecting to the \l
-    QQuickWindow::afterRendering() signal.
+    \section1 What to look for
 
-    In this example, we will also see how it is possible to have
-    values that are exposed to QML which affect the OpenGL
-    rendering. We animate the threshold value using a NumberAnimation
-    in the QML file and this value is used by the OpenGL shader
-    program that draws the squircles.
+    \section2 Connecting to the render signals
 
-    The example is equivalent in most ways to the \l{Scene Graph - Direct3D 11
-    Under QML}{Direct3D 11 Under QML}, \l{Scene Graph - Metal Under QML}{Metal
-    Under QML}, and \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML}
-    examples, they all render the same custom content, just via different
-    native APIs.
-
-    \snippet scenegraph/openglunderqml/squircle.h 2
-
-    First of all, we need an object we can expose to QML. This is a
-    subclass of QQuickItem so we can easily access \l QQuickItem::window().
-    We expose it to QML using the QML_ELEMENT macro.
-
-    \snippet scenegraph/openglunderqml/squircle.h 1
-
-    Then we need an object to take care of the rendering. This
-    instance needs to be separated from the QQuickItem because the
-    item lives in the GUI thread and the rendering potentially happens
-    on the render thread. Since we want to connect to \l
-    QQuickWindow::beforeRendering(), we make the renderer a QObject.
-    The renderer contains a copy of all the state it needs,
-    independent of the GUI thread.
-
-    \note Don't be tempted to merge the two objects into
-    one. QQuickItems may be deleted on the GUI thread while the render
-    thread is rendering.
-
-    Lets move on to the implementation.
-
-    \snippet scenegraph/openglunderqml/squircle.cpp 7
-
-    The constructor of the \c Squircle class simply initializes the
-    values and connects to the window changed signal which we will use
-    to prepare our renderer.
+    When the item gets a window, it connects
+    \l QQuickWindow::beforeSynchronizing() to \c Squircle::sync() and
+    \l QQuickWindow::sceneGraphInvalidated() to \c Squircle::cleanup(). Both
+    connections use \l Qt::DirectConnection, so the slots run on the render
+    thread that emits the signals:
 
     \snippet scenegraph/openglunderqml/squircle.cpp 1
 
-    Once we have a window, we attach to the \l
-    QQuickWindow::beforeSynchronizing() signal which we will use to
-    create the renderer and to copy state into it safely. We also
-    connect to the \l QQuickWindow::sceneGraphInvalidated() signal to
-    handle the cleanup of the renderer.
-
-    \note Since the Squircle object has affinity to the GUI thread and
-    the signals are emitted from the rendering thread, it is crucial
-    that the connections are made with \l
-    Qt::DirectConnection. Failing to do so, will result in that the
-    slots are invoked on the wrong thread with no OpenGL context
-    present.
-
-    \snippet scenegraph/openglunderqml/squircle.cpp 3
-
-    The default behavior of the scene graph is to clear the framebuffer before
-    rendering. This is fine since we will insert our own rendering code after
-    this clear is enqueued. Make sure however that we clear to the desired
-    color (black).
+    The \c Squircle::sync() function runs on the render thread while the GUI
+    thread is blocked. With the basic render loop, there is no separate render
+    thread, and the function runs on the GUI thread. The function creates the
+    renderer, connects the renderer to the render signals, and copies the QML
+    property values to the renderer:
 
     \snippet scenegraph/openglunderqml/squircle.cpp 9
 
-    We use the \c sync() function to initialize the renderer and to copy the
-    state in our item into the renderer. When the renderer is created, we also
-    connect the \l QQuickWindow::beforeRendering() and \l
-    QQuickWindow::beforeRenderPassRecording() to the renderer's \c init() and
-    \c paint() slots.
+    These connections also use \l Qt::DirectConnection. The OpenGL context of
+    the scene graph is current on the render thread when the slots run.
 
-    \note The \l QQuickWindow::beforeSynchronizing() signal is emitted
-    on the rendering thread while the GUI thread is blocked, so it is
-    safe to simply copy the value without any additional protection.
+    The renderer is a separate object from the item. The GUI thread can delete
+    the item while the render thread is rendering. Therefore, the renderer keeps
+    its own copy of the state that it needs.
 
-    \snippet scenegraph/openglunderqml/squircle.cpp 6
+    \section2 Preparing the OpenGL resources
 
-    In the \c cleanup() function we delete the renderer which in turn cleans up
-    its own resources. This is complemented by reimplementing \l
-    QQuickWindow::releaseResources() since just connecting to the
-    sceneGraphInvalidated() signal is not sufficient on its own to handle all
-    cases.
-
-    \snippet scenegraph/openglunderqml/squircle.cpp 8
-
-    When the value of \c t changes, we call \l QQuickWindow::update()
-    rather than \l QQuickItem::update() because the former will force
-    the entire window to be redrawn, even when the scene graph has not
-    changed since the last frame.
+    The scene graph emits \l QQuickWindow::beforeRendering() at the start of
+    each frame, before the render pass starts. In response, the
+    \c SquircleRenderer::init() function creates the vertex buffer and the
+    shader program in the first frame:
 
     \snippet scenegraph/openglunderqml/squircle.cpp 4
 
-    In the SquircleRenderer's \c init() function we start by initializing the
-    shader program if not yet done. The OpenGL context is current on the thread
-    when the slot is invoked.
+    The function uses the OpenGL context of the scene graph, so the resources
+    work in the render pass of the scene graph.
+
+    \section2 Recording the draw call
+
+    The scene graph emits \l QQuickWindow::beforeRenderPassRecording() after the
+    main render pass starts and before the scene graph records the commands for
+    the Qt Quick items:
 
     \snippet scenegraph/openglunderqml/squircle.cpp 5
 
-    We use the shader program to draw the squircle in \c paint().
+    To record native commands, call \l QQuickWindow::beginExternalCommands()
+    before the commands and \l QQuickWindow::endExternalCommands() after the
+    commands. Always call both functions as a pair. When the commands start, the
+    OpenGL state can have any settings, so the \c paint() function sets the
+    viewport, the depth test, and the blending that the squircle needs. To draw
+    on top of the Qt Quick scene instead, connect to
+    \l QQuickWindow::afterRenderPassRecording().
 
-    \snippet scenegraph/openglunderqml/main.cpp 1
+    The blending adds the squircle colors to the colors in the framebuffer. The
+    scene graph clears the framebuffer before the render pass, so the result
+    depends on the clear color. The item sets the clear color of the window to
+    black:
 
-    The application's \c main() function instantiates a QQuickView and
-    launches the \c main.qml file.
+    \snippet scenegraph/openglunderqml/squircle.cpp 3
+
+    \section2 Animating the shader input
+
+    The \c Squircle.t property controls the squircle size. The QML code animates
+    the property between 0 and 1. In each frame, the renderer writes the value
+    into the \c t uniform of the shader:
 
     \snippet scenegraph/openglunderqml/main.qml 1
 
-    We import the Squircle QML type with the name we registered in the
-    \c main() function. We then instantiate it and create a running
-    NumberAnimation on its \c t property.
+    \section2 Releasing the resources
 
-    \snippet scenegraph/openglunderqml/main.qml 2
+    The renderer owns the OpenGL resources, so the example deletes the renderer
+    on the render thread while the OpenGL context is current. Two cases need
+    handling:
 
-    Then we overlay a short descriptive text, so that it is clearly
-    visible that we are in fact rendering OpenGL under our Qt Quick
-    scene.
+    \list
+        \li When the scene graph releases its graphics resources, it emits
+            \l QQuickWindow::sceneGraphInvalidated(), which calls
+            \c Squircle::cleanup().
+        \li When the item leaves the window, the scene graph calls
+            \l QQuickItem::releaseResources(). The
+            \c Squircle::releaseResources() function schedules a job that
+            deletes the renderer on the render thread.
+    \endlist
 
-  */
+    Connecting to \l QQuickWindow::sceneGraphInvalidated() alone does not cover
+    both cases. The GUI thread can delete the item before the job runs, so the
+    job stores only the renderer:
+
+    \snippet scenegraph/openglunderqml/squircle.cpp 6
+
+    \section1 Platform notes
+
+    The example runs on every platform that supports OpenGL or OpenGL ES,
+    including mobile platforms. The example requires the OpenGL backend of the
+    scene graph. On some platforms, such as Windows and macOS, the scene graph
+    uses a different backend by default. The \c main.cpp file selects the OpenGL
+    backend before it creates the window:
+
+    \snippet scenegraph/openglunderqml/main.cpp 2
+
+    The following examples render the same content with other graphics APIs:
+
+    \list
+        \li \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11 Under QML} uses
+            Direct3D 11.
+        \li \l{Scene Graph - Metal Under QML}{Metal Under QML} uses Metal.
+        \li \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML} uses Vulkan.
+        \li \l{Scene Graph - RHI Under QML}{RHI Under QML} uses \l QRhi, so it
+            works with Direct3D, Metal, OpenGL, and Vulkan.
+    \endlist
+
+    \sa {Qt Quick Scene Graph}, QQuickWindow, QSGRendererInterface
+*/

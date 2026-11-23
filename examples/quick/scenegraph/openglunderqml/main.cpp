@@ -12,7 +12,9 @@ int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
 
+//! [2]
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+//! [2]
 
     QQuickView view;
     view.setResizeMode(QQuickView::SizeRootObjectToView);
