@@ -8,78 +8,136 @@
     \ingroup qtquickexamples
     \brief Shows how to render directly with Vulkan under a Qt Quick scene.
 
+    The Vulkan Under QML example draws custom Vulkan content under a Qt Quick
+    scene. A custom \l QQuickItem creates a renderer. The renderer gets the
+    Vulkan device, the render pass, and the command buffer from
+    \l QSGRendererInterface and records its draw call before the scene graph
+    draws the Qt Quick items. A QML animation changes the size of the squircle.
+    Read this example to learn how to mix native Vulkan rendering with Qt Quick.
+
     \image vulkanunderqml-example.jpg {Animated squircle rendered with
            Vulkan under Qt Quick scene with text overlay}
 
-    \note Compiling this example requires an SDK. See \l{Vulkan Integration} for
+    \include examples-run.qdocinc
+
+    \section1 What to look for
+
+    \section2 Connecting to the render signals
+
+    When the item gets a window, it connects
+    \l QQuickWindow::beforeSynchronizing() to \c VulkanSquircle::sync() and
+    \l QQuickWindow::sceneGraphInvalidated() to \c VulkanSquircle::cleanup().
+    Both connections use \l Qt::DirectConnection, so the slots run on the render
+    thread that emits the signals:
+
+    \snippet scenegraph/vulkanunderqml/vulkansquircle.cpp 4
+
+    The \c VulkanSquircle::sync() function runs on the render thread while the
+    GUI thread is blocked. With the basic render loop, there is no separate
+    render thread, and the function runs on the GUI thread. The function creates
+    the renderer, connects the renderer to the render signals, and copies the
+    QML property values to the renderer:
+
+    \snippet scenegraph/vulkanunderqml/vulkansquircle.cpp 1
+
+    These connections also use \l Qt::DirectConnection.
+
+    \section2 Getting the native Vulkan objects
+
+    The scene graph emits \l QQuickWindow::beforeRendering() at the start of
+    each frame, before the main render pass starts. In the first frame, the
+    renderer queries the Vulkan objects that the scene graph uses:
+
+    \snippet scenegraph/vulkanunderqml/vulkansquircle.cpp 2
+
+    The renderer uses the \l QVulkanInstance, the physical device, and the
+    device of the scene graph. The renderer creates its graphics pipeline with
+    the render pass of the scene graph, so that the pipeline works in the main
+    render pass.
+
+    \section2 Recording the draw call
+
+    The scene graph emits \l QQuickWindow::beforeRenderPassRecording() after the
+    main render pass starts and before the scene graph records the commands for
+    the Qt Quick items. In response, the
+    \c SquircleRenderer::mainPassRecordingStart() function records the draw
+    call:
+
+    \snippet scenegraph/vulkanunderqml/vulkansquircle.cpp 3
+
+    To record native commands, call \l QQuickWindow::beginExternalCommands()
+    before the commands and \l QQuickWindow::endExternalCommands() after the
+    commands. Always call both functions as a pair. Query the command buffer
+    after the call to \l QQuickWindow::beginExternalCommands(). The command
+    buffer can be a new secondary command buffer, so do not assume that any
+    state persists. Set all the state that the draw call needs. To draw on top
+    of the Qt Quick scene instead, connect to
+    \l QQuickWindow::afterRenderPassRecording().
+
+    The uniform buffer has one slot for each frame in flight. The renderer uses
+    \l QQuickWindow::graphicsStateInfo() to select the slot for the current
+    frame.
+
+    The graphics pipeline blends the squircle colors additively with the colors
+    in the framebuffer. The scene graph clears the framebuffer at the start of
+    the main render pass, so the result depends on the clear color. For this
+    reason, the item sets the clear color of the window to black in
+    \c VulkanSquircle::handleWindowChanged().
+
+    \section2 Animating the shader input
+
+    The \c VulkanSquircle.t property controls the squircle size. The QML code
+    animates the property between 0 and 1. In each frame, the renderer writes
+    the value into the uniform buffer of the shader:
+
+    \snippet scenegraph/vulkanunderqml/main.qml 1
+
+    \section2 Releasing the resources
+
+    The renderer owns the Vulkan resources, and its destructor releases them.
+    The example deletes the renderer on the render thread. Two cases need
+    handling:
+
+    \list
+        \li When the scene graph releases its graphics resources, it emits
+            \l QQuickWindow::sceneGraphInvalidated(), which calls
+            \c VulkanSquircle::cleanup().
+        \li When the item leaves the window, the scene graph calls
+            \l QQuickItem::releaseResources(). The
+            \c VulkanSquircle::releaseResources() function schedules a job that
+            deletes the renderer on the render thread.
+    \endlist
+
+    Connecting to \l QQuickWindow::sceneGraphInvalidated() alone does not cover
+    both cases. The GUI thread can delete the item before the job runs, so the
+    job stores only the renderer:
+
+    \snippet scenegraph/vulkanunderqml/vulkansquircle.cpp 5
+
+    \section1 Platform notes
+
+    The example runs only on platforms where Qt is built with Vulkan support. To
+    compile the example, you need a Vulkan SDK. See \l{Vulkan Integration} for
     information on what to install.
 
-    \section1 Overview
+    The example requires the Vulkan backend of the scene graph. The \c main.cpp
+    file selects the backend before it creates the window:
 
-    This example makes use of the \l QQuickWindow::beforeRendering()
-    and \l QQuickWindow::beforeRenderPassRecording() signals to draw custom Vulkan
-    content under a Qt Quick scene. QML is used to render a text label on top.
+    \snippet scenegraph/vulkanunderqml/main.cpp 1
 
-    The example is equivalent in most ways to the \l{Scene Graph - OpenGL Under
-    QML}{OpenGL Under QML}, \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11
-    Under QML}, and \l{Scene Graph - Metal Under QML}{Metal Under QML}
-    examples, they all render the same custom content, just via different
-    native APIs.
+    The example loads prebuilt SPIR-V shaders, \c squircle.vert.spv and
+    \c squircle.frag.spv, from the Qt resource system.
 
-    The particulars of utilizing QML will be covered in this documentation
-    without delving into the detail of custom Vulkan rendering.
+    The following examples render the same content with other graphics APIs:
 
-    \section1 Affecting Vulkan rendering from QML
+    \list
+        \li \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11 Under QML} uses
+            Direct3D 11.
+        \li \l{Scene Graph - OpenGL Under QML}{OpenGL Under QML} uses OpenGL.
+        \li \l{Scene Graph - Metal Under QML}{Metal Under QML} uses Metal.
+        \li \l{Scene Graph - RHI Under QML}{RHI Under QML} uses \l QRhi, so it
+            works with Direct3D, Metal, OpenGL, and Vulkan.
+    \endlist
 
-    The example shows how to use values that are exposed to QML to control
-    Vulkan rendering.
-
-    To expose the threshold value \c t to QML, in the definition of \c  VulkanSquircle,
-    we use the \l Q_OBJECT, \l Q_PROPERTY, and \l QML_ELEMENT macros like so:
-
-    \quotefromfile scenegraph/vulkanunderqml/vulkansquircle.h
-    \skipto class VulkanSquircle
-    \printto public:
-
-    We then go on to declare public and private items:
-
-    \printto };
-
-    Then in \c main.qml we animate the threshold value using a \l NumberAnimation.
-
-    \quotefromfile scenegraph/vulkanunderqml/main.qml
-    \skipto VulkanSquircle {
-    \printto running: true
-    The \c t variable is ultimately used by the SPIR-V shader program that draws
-    the squircles.
-
-    \section1 Using signals to render custom Vulkan content
-
-    The \l QQuickWindow::beforeRendering()
-    and \l QQuickWindow::beforeRenderPassRecording() signals are what are used.
-
-    The QQuickWindow::beforeRendering() signal is emitted at the start of
-    every frame, before the scene graph starts its rendering. This means any Vulkan
-    draw calls that are made as a response to this signal, will stack under the
-    Qt Quick items. There are two signals because the custom Vulkan commands
-    are recorded onto the same command buffer used by the scene graph.
-
-    The beforeRendering() function on its own is not sufficient for this, because
-    it gets emitted at the start of the frame, before recording the start of a
-    \c renderpass instance by using
-    \l{https://www.khronos.org/registry/vulkan/specs/1.1-extensions/man/html/vkCmdBeginRenderPass.html}{vkCmdBeginRenderPass}.
-
-    The solution: by connecting to beforeRenderPassRecording(), the application's
-    own commands and the scene graph's scaffolding will end up in the right order.
-
-    Connecting the signals is done by the \c sync() function:
-
-    \quotefromfile scenegraph/vulkanunderqml/vulkansquircle.cpp
-    \skipto void VulkanSquircle::sync()
-    \printto m_renderer->setWindow(window());
-
-    Another way you can render Vulkan content on top of the Qt Quick scene is by
-    connecting to the \l QQuickWindow::afterRendering() and
-    \l QQuickWindow::afterRenderPassRecording() signals.
-
-  */
+    \sa {Qt Quick Scene Graph}, QQuickWindow, QSGRendererInterface
+*/

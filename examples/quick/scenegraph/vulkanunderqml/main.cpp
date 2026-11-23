@@ -9,7 +9,9 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
 
     // This example needs Vulkan. It will not run otherwise.
+//! [1]
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Vulkan);
+//! [1]
 
     QQuickView view;
     view.setResizeMode(QQuickView::SizeRootObjectToView);

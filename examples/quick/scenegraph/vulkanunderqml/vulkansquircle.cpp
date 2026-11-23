@@ -75,6 +75,7 @@ void VulkanSquircle::setT(qreal t)
         window()->update();
 }
 
+//! [4]
 void VulkanSquircle::handleWindowChanged(QQuickWindow *win)
 {
     if (win) {
@@ -85,6 +86,7 @@ void VulkanSquircle::handleWindowChanged(QQuickWindow *win)
         win->setColor(Qt::black);
     }
 }
+//! [4]
 
 // The safe way to release custom graphics resources is to both connect to
 // sceneGraphInvalidated() and implement releaseResources(). To support
@@ -92,6 +94,7 @@ void VulkanSquircle::handleWindowChanged(QQuickWindow *win)
 // via scheduleRenderJob(). Note that the VulkanSquircle may be gone by the time
 // the QRunnable is invoked.
 
+//! [5]
 void VulkanSquircle::cleanup()
 {
     delete m_renderer;
@@ -112,6 +115,7 @@ void VulkanSquircle::releaseResources()
     window()->scheduleRenderJob(new CleanupJob(m_renderer), QQuickWindow::BeforeSynchronizingStage);
     m_renderer = nullptr;
 }
+//! [5]
 
 SquircleRenderer::~SquircleRenderer()
 {
@@ -136,6 +140,7 @@ SquircleRenderer::~SquircleRenderer()
     qDebug("released");
 }
 
+//! [1]
 void VulkanSquircle::sync()
 {
     if (!m_renderer) {
@@ -152,6 +157,7 @@ void VulkanSquircle::sync()
     m_renderer->setT(m_t);
     m_renderer->setWindow(window());
 }
+//! [1]
 
 void SquircleRenderer::frameStart()
 {
@@ -178,6 +184,7 @@ static const float vertices[] = {
 
 const int UBUF_SIZE = 4;
 
+//! [3]
 void SquircleRenderer::mainPassRecordingStart()
 {
     // This example demonstrates the simple case: prepending some commands to
@@ -226,6 +233,7 @@ void SquircleRenderer::mainPassRecordingStart()
 
     m_window->endExternalCommands();
 }
+//! [3]
 
 void SquircleRenderer::prepareShader(Stage stage)
 {
@@ -261,6 +269,7 @@ void SquircleRenderer::init(int framesInFlight)
     Q_ASSERT(framesInFlight <= 3);
     m_initialized = true;
 
+//! [2]
     QSGRendererInterface *rif = m_window->rendererInterface();
     QVulkanInstance *inst = reinterpret_cast<QVulkanInstance *>(
                 rif->getResource(m_window, QSGRendererInterface::VulkanInstanceResource));
@@ -277,6 +286,7 @@ void SquircleRenderer::init(int framesInFlight)
     VkRenderPass rp = *reinterpret_cast<VkRenderPass *>(
                 rif->getResource(m_window, QSGRendererInterface::RenderPassResource));
     Q_ASSERT(rp);
+//! [2]
 
     // For simplicity we just use host visible buffers instead of device local + staging.
 
