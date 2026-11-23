@@ -2887,17 +2887,17 @@ void tst_QQuickPopup::noDimmer()
     QVERIFY2(helper.ready, helper.failureMessage());
 
     QQuickWindow *window = helper.window;
-    window->show();
-    QVERIFY(QTest::qWaitForWindowExposed(window));
-
     auto *drawer = window->contentItem()->findChild<QQuickDrawer *>();
     QVERIFY(drawer);
 
     drawer->open();
-    auto dimmer = QQuickPopupPrivate::get(drawer)->dimmer;
-    QVERIFY(dimmer);
-    // this must not crash
-    QTRY_VERIFY(!drawer->isModal());
+    QVERIFY(QQuickPopupPrivate::get(drawer)->dimmer);
+
+    // Recreates the overlay of the open drawer, and onModalChanged opens it
+    // again. This must not crash.
+    drawer->setModal(false);
+    QVERIFY(!drawer->isModal());
+    QVERIFY(!QQuickPopupPrivate::get(drawer)->dimmer);
 }
 
 // The test verifies that press and release events for items that are ancestors of the overlay,
