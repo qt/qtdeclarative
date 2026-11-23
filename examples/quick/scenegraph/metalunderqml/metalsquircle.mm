@@ -100,6 +100,7 @@ SquircleRenderer::SquircleRenderer()
 // via scheduleRenderJob(). Note that the MetalSquircle may be gone by the time
 // the QRunnable is invoked.
 
+//! [4]
 void MetalSquircle::cleanup()
 {
     delete m_renderer;
@@ -120,6 +121,7 @@ void MetalSquircle::releaseResources()
     window()->scheduleRenderJob(new CleanupJob(m_renderer), QQuickWindow::BeforeSynchronizingStage);
     m_renderer = nullptr;
 }
+//! [4]
 
 SquircleRenderer::~SquircleRenderer()
 {
@@ -136,6 +138,7 @@ SquircleRenderer::~SquircleRenderer()
     [m_fs.second release];
 }
 
+//! [1]
 void MetalSquircle::sync()
 {
     if (!m_renderer) {
@@ -152,7 +155,9 @@ void MetalSquircle::sync()
     m_renderer->setT(m_t);
     m_renderer->setWindow(window());
 }
+//! [1]
 
+//! [2]
 void SquircleRenderer::frameStart()
 {
     QSGRendererInterface *rif = m_window->rendererInterface();
@@ -171,6 +176,7 @@ void SquircleRenderer::frameStart()
     if (!m_initialized)
         init(m_window->graphicsStateInfo().framesInFlight);
 }
+//! [2]
 
 static const float vertices[] = {
     -1, -1,
@@ -181,6 +187,7 @@ static const float vertices[] = {
 
 const int UBUF_SIZE = 4;
 
+//! [3]
 void SquircleRenderer::mainPassRecordingStart()
 {
     // This example demonstrates the simple case: prepending some commands to
@@ -216,6 +223,7 @@ void SquircleRenderer::mainPassRecordingStart()
 
     m_window->endExternalCommands();
 }
+//! [3]
 
 void SquircleRenderer::prepareShader(Stage stage)
 {

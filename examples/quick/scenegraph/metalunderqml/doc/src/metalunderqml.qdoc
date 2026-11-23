@@ -8,40 +8,114 @@
     \ingroup qtquickexamples
     \brief Shows how to render directly with Metal under a Qt Quick scene.
 
+    The Metal Under QML example draws custom Metal content under a Qt Quick
+    scene. A custom \l QQuickItem creates a renderer. The renderer gets the
+    Metal device and the render command encoder from \l QSGRendererInterface and
+    records its draw call before the scene graph draws the Qt Quick items. A QML
+    animation changes the size of the squircle. Read this example to learn how
+    to mix native Metal rendering with Qt Quick.
+
     \image metalunderqml-example.jpg {Animated squircle rendered with
            Metal under Qt Quick scene with text overlay}
 
-    The Metal Under QML example shows how an application can make use
-    of the \l QQuickWindow::beforeRendering() and \l
-    QQuickWindow::beforeRenderPassRecording() signals to draw custom
-    Metal content under a Qt Quick scene. This signal is emitted at
-    the start of every frame, before the scene graph starts its
-    rendering, thus any Metal draw calls that are made as a response
-    to this signal, will stack under the Qt Quick items. There are two
-    signals, because the custom Metal commands are recorded onto the
-    same command buffer with the same render command encoder that the
-    scene graph uses. beforeRendering() on its own is not sufficient
-    for this because it gets emitted at the start of the frame, before
-    having an
+    \include examples-run.qdocinc
+
+    \section1 What to look for
+
+    \section2 Connecting to the render signals
+
+    The \c MetalSquircle::sync() function runs on the render thread while the
+    GUI thread is blocked. With the basic render loop, there is no separate
+    render thread, and the function runs on the GUI thread. The function creates
+    the renderer, connects the renderer to the render signals, and copies the
+    QML property values to the renderer:
+
+    \snippet scenegraph/metalunderqml/metalsquircle.mm 1
+
+    Both connections use \l Qt::DirectConnection, so the slots run on the render
+    thread that emits the signals.
+
+    \section2 Getting the Metal device
+
+    The scene graph emits \l QQuickWindow::beforeRendering() at the start of
+    each frame, before the main render pass starts. In response, the renderer
+    queries the Metal device that the scene graph uses:
+
+    \snippet scenegraph/metalunderqml/metalsquircle.mm 2
+
+    On the first frame, the renderer creates its resources on the device of the
+    scene graph, so the resources work in the render pass of the scene graph.
+    The resources include one uniform buffer for each frame in flight.
+    \l QQuickWindow::graphicsStateInfo() reports the number of frames in flight.
+
+    \section2 Recording the draw call
+
+    The scene graph emits \l QQuickWindow::beforeRenderPassRecording() after the
+    main render pass starts and before the scene graph records the commands for
+    the Qt Quick items. The render command encoder exists only after the main
+    render pass starts, so the example needs this second signal. In response,
+    the renderer gets the
     \l{https://developer.apple.com/documentation/metal/mtlrendercommandencoder}{MTLRenderCommandEncoder}
-    available. By also connecting to beforeRenderPassRecording(), the
-    application can gain access to the necessary native objects.
+    of the main render pass and records the draw commands with this encoder:
 
-    As an alternative, applications that wish to render Metal content
-    on top of the Qt Quick scene, can do so by connecting to the \l
-    QQuickWindow::afterRendering() and \l
-    QQuickWindow::afterRenderPassRecording() signals.
+    \snippet scenegraph/metalunderqml/metalsquircle.mm 3
 
-    In this example, we will also see how it is possible to have
-    values that are exposed to QML which affect the Metal
-    rendering. We animate the threshold value using a NumberAnimation
-    in the QML file and this value is used by the Metal shader
-    program that draws the squircles.
+    To record native commands, call \l QQuickWindow::beginExternalCommands()
+    before the commands and \l QQuickWindow::endExternalCommands() after the
+    commands. Always call both functions as a pair. To draw on top of the Qt
+    Quick scene instead, connect to \l QQuickWindow::afterRenderPassRecording().
 
-    The example is equivalent in most ways to the \l{Scene Graph - OpenGL Under
-    QML}{OpenGL Under QML}, \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11
-    Under QML}, and \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML}
-    examples, they all render the same custom content, just via different
-    native APIs.
+    \section2 Animating the shader input
 
-  */
+    The \c MetalSquircle.t property controls the squircle size. The QML code
+    animates the property between 0 and 1. In each frame, the renderer writes
+    the value into the uniform buffer of the current frame slot. The fragment
+    shader reads this buffer:
+
+    \snippet scenegraph/metalunderqml/main.qml 1
+
+    \section2 Releasing the resources
+
+    The renderer owns the Metal resources, and its destructor releases them. The
+    example deletes the renderer on the render thread. Two cases need handling:
+
+    \list
+        \li When the scene graph releases its graphics resources, it emits
+            \l QQuickWindow::sceneGraphInvalidated(), which calls
+            \c MetalSquircle::cleanup().
+        \li When the item leaves the window, the scene graph calls
+            \l QQuickItem::releaseResources(). The
+            \c MetalSquircle::releaseResources() function schedules a job that
+            deletes the renderer on the render thread.
+    \endlist
+
+    Connecting to \l QQuickWindow::sceneGraphInvalidated() alone does not cover
+    both cases. The GUI thread can delete the item before the job runs, so the
+    job stores only the renderer:
+
+    \snippet scenegraph/metalunderqml/metalsquircle.mm 4
+
+    \section1 Platform notes
+
+    The example runs on macOS and iOS only. The example requires the Metal
+    backend of the scene graph. The \c main.cpp file selects the backend before
+    it creates the window:
+
+    \snippet scenegraph/metalunderqml/main.cpp 1
+
+    The example compiles the Metal shaders from source at runtime with the
+    \c newLibraryWithSource method of \c MTLDevice.
+
+    The following examples render the same content with other graphics APIs:
+
+    \list
+        \li \l{Scene Graph - Direct3D 11 Under QML}{Direct3D 11 Under QML} uses
+            Direct3D 11.
+        \li \l{Scene Graph - OpenGL Under QML}{OpenGL Under QML} uses OpenGL.
+        \li \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML} uses Vulkan.
+        \li \l{Scene Graph - RHI Under QML}{RHI Under QML} uses \l QRhi, so it
+            works with Direct3D, Metal, OpenGL, and Vulkan.
+    \endlist
+
+    \sa {Qt Quick Scene Graph}, QQuickWindow, QSGRendererInterface
+*/
