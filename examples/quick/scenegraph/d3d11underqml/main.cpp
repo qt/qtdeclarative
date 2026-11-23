@@ -9,7 +9,9 @@ int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
 
+//! [1]
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Direct3D11);
+//! [1]
 
     QQuickView view;
     view.setResizeMode(QQuickView::SizeRootObjectToView);

@@ -96,6 +96,7 @@ SquircleRenderer::SquircleRenderer()
 // via scheduleRenderJob(). Note that the D3D11Squircle may be gone by the time
 // the QRunnable is invoked.
 
+//! [4]
 void D3D11Squircle::cleanup()
 {
     delete m_renderer;
@@ -116,6 +117,7 @@ void D3D11Squircle::releaseResources()
     window()->scheduleRenderJob(new CleanupJob(m_renderer), QQuickWindow::BeforeSynchronizingStage);
     m_renderer = nullptr;
 }
+//! [4]
 
 SquircleRenderer::~SquircleRenderer()
 {
@@ -146,6 +148,7 @@ SquircleRenderer::~SquircleRenderer()
         m_blendState->Release();
 }
 
+//! [1]
 void D3D11Squircle::sync()
 {
     if (!m_renderer) {
@@ -157,7 +160,9 @@ void D3D11Squircle::sync()
     m_renderer->setT(m_t);
     m_renderer->setWindow(window());
 }
+//! [1]
 
+//! [2]
 void SquircleRenderer::frameStart()
 {
     QSGRendererInterface *rif = m_window->rendererInterface();
@@ -178,6 +183,7 @@ void SquircleRenderer::frameStart()
     if (!m_initialized)
         init();
 }
+//! [2]
 
 static const float vertices[] = {
     -1, -1,
@@ -186,6 +192,7 @@ static const float vertices[] = {
     1, 1
 };
 
+//! [3]
 void SquircleRenderer::mainPassRecordingStart()
 {
     m_window->beginExternalCommands();
@@ -228,6 +235,7 @@ void SquircleRenderer::mainPassRecordingStart()
 
     m_window->endExternalCommands();
 }
+//! [3]
 
 void SquircleRenderer::prepareShader(Stage stage)
 {

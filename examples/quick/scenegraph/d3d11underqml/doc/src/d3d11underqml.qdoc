@@ -8,29 +8,107 @@
     \ingroup qtquickexamples
     \brief Shows how to render directly with Direct3D 11 under a Qt Quick scene.
 
+    The Direct3D 11 Under QML example draws custom Direct3D 11 content under a
+    Qt Quick scene. A custom \l QQuickItem creates a renderer. The renderer gets
+    the Direct3D 11 device from \l QSGRendererInterface and records its draw
+    call before the scene graph draws the Qt Quick items. A QML animation
+    changes the size of the squircle. Read this example to learn how to mix
+    native Direct3D 11 rendering with Qt Quick.
+
     \image d3d11underqml-example.jpg {Animated squircle rendered with
            Direct3D 11 under Qt Quick scene with text overlay}
 
-    The Direct3D 11 Under QML example shows how an application can make use
-    of the \l QQuickWindow::beforeRendering() signal to draw custom
-    D3D11 content under a Qt Quick scene. This signal is emitted at
-    the start of every frame, before the scene graph starts its
-    rendering, thus any D3D11 draw calls that are made as a response
-    to this signal, will stack under the Qt Quick items.
+    \include examples-run.qdocinc
 
-    As an alternative, applications that wish to render D3D11 content
-    on top of the Qt Quick scene, can do so by connecting to the \l
-    QQuickWindow::afterRendering() signal.
+    \section1 What to look for
 
-    In this example, we will also see how it is possible to have
-    values that are exposed to QML which affect the D3D11
-    rendering. We animate the threshold value using a NumberAnimation
-    in the QML file and this value is used by the HLSL shader
-    program that draws the squircles.
+    \section2 Connecting to the render signals
 
-    The example is equivalent in most ways to the \l{Scene Graph - OpenGL Under
-    QML}{OpenGL Under QML}, \l{Scene Graph - Metal Under QML}{Metal Under QML},
-    and \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML} examples, they all
-    render the same custom content, just via different native APIs.
+    The \c D3D11Squircle::sync() function runs on the render thread while the
+    GUI thread is blocked. With the basic render loop, there is no separate
+    render thread, and the function runs on the GUI thread. The function creates
+    the renderer, connects the renderer to the render signals, and copies the
+    QML property values to the renderer:
 
-  */
+    \snippet scenegraph/d3d11underqml/d3d11squircle.cpp 1
+
+    Both connections use \l Qt::DirectConnection, so the slots run on the render
+    thread that emits the signals.
+
+    \section2 Getting the native Direct3D 11 objects
+
+    The scene graph emits \l QQuickWindow::beforeRendering() at the start of
+    each frame, before the render pass starts. In response, the renderer queries
+    the Direct3D 11 device and device context that the scene graph uses:
+
+    \snippet scenegraph/d3d11underqml/d3d11squircle.cpp 2
+
+    The renderer creates its resources on the device of the scene graph, so the
+    resources work in the render pass of the scene graph.
+
+    \section2 Recording the draw call
+
+    The scene graph emits \l QQuickWindow::beforeRenderPassRecording() after the
+    main render pass starts and before the scene graph records the commands for
+    the Qt Quick items:
+
+    \snippet scenegraph/d3d11underqml/d3d11squircle.cpp 3
+
+    To record native commands, call \l QQuickWindow::beginExternalCommands()
+    before the commands and \l QQuickWindow::endExternalCommands() after the
+    commands. Always call both functions as a pair. To draw on top of the Qt
+    Quick scene instead, connect to \l QQuickWindow::afterRenderPassRecording().
+
+    \section2 Animating the shader input
+
+    The \c D3D11Squircle.t property controls the squircle size. The QML code
+    animates the property between 0 and 1. In each frame, the renderer writes
+    the value into the constant buffer of the shader:
+
+    \snippet scenegraph/d3d11underqml/main.qml 1
+
+    \section2 Releasing the resources
+
+    The renderer owns the Direct3D 11 resources, and its destructor releases
+    them. The example deletes the renderer on the render thread. Two cases need
+    handling:
+
+    \list
+        \li When the scene graph releases its graphics resources, it emits
+            \l QQuickWindow::sceneGraphInvalidated(), which calls
+            \c D3D11Squircle::cleanup().
+        \li When the item leaves the window, the scene graph calls
+            \l QQuickItem::releaseResources(). The
+            \c D3D11Squircle::releaseResources() function schedules a job that
+            deletes the renderer on the render thread.
+    \endlist
+
+    Connecting to \l QQuickWindow::sceneGraphInvalidated() alone does not cover
+    both cases. The GUI thread can delete the item before the job runs, so the
+    job stores only the renderer:
+
+    \snippet scenegraph/d3d11underqml/d3d11squircle.cpp 4
+
+    \section1 Platform notes
+
+    The example runs on Windows only. The example requires the Direct3D 11
+    backend of the scene graph. The \c main.cpp file selects the backend before
+    it creates the window:
+
+    \snippet scenegraph/d3d11underqml/main.cpp 1
+
+    The example compiles the HLSL shaders at runtime with \c D3DCompile(), so
+    the example links to \c d3dcompiler and \c d3d11.
+
+    The following examples render the same content with other graphics APIs:
+
+    \list
+        \li \l{Scene Graph - OpenGL Under QML}{OpenGL Under QML} uses OpenGL.
+        \li \l{Scene Graph - Metal Under QML}{Metal Under QML} uses Metal.
+        \li \l{Scene Graph - Vulkan Under QML}{Vulkan Under QML} uses Vulkan.
+        \li \l{Scene Graph - RHI Under QML}{RHI Under QML} uses \l QRhi, so it
+            works with Direct3D, Metal, OpenGL, and Vulkan.
+    \endlist
+
+    \sa {Qt Quick Scene Graph}, QQuickWindow, QSGRendererInterface
+*/
