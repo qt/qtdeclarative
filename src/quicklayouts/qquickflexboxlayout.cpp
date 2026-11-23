@@ -485,9 +485,9 @@ void QQuickFlexboxLayout::updateLayoutItems()
     const QList<QQuickItem *> items = childItems();
     for (auto *childItem : items) {
         Q_ASSERT(childItem);
-        checkAnchors(childItem);
         if (shouldIgnoreItem(childItem))
             continue;
+        checkAnchors(childItem);
         // Create and set the attached properties of the flex item and add it as child
         auto *flexLayoutItem = new QQuickFlexboxLayoutItem(childItem);
         if (auto *flexItemAttachedProperties = attachedFlexboxLayoutObject(childItem))

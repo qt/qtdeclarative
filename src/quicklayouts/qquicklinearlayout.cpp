@@ -703,10 +703,10 @@ void QQuickGridLayout::insertLayoutItems()
 
     const auto items = childItems();
     for (QQuickItem *child : items) {
-        checkAnchors(child);
         // Will skip all items with effective maximum width/height == 0
         if (shouldIgnoreItem(child))
             continue;
+        checkAnchors(child);
         QQuickLayoutAttached *info = attachedLayoutObject(child, false);
 
         Qt::Alignment alignment;
@@ -934,11 +934,11 @@ void QQuickLinearLayout::insertLayoutItems()
     const auto items = childItems();
     for (QQuickItem *child : items) {
         Q_ASSERT(child);
-        checkAnchors(child);
 
         // Will skip all items with effective maximum width/height == 0
         if (shouldIgnoreItem(child))
             continue;
+        checkAnchors(child);
         QQuickLayoutAttached *info = attachedLayoutObject(child, false);
 
         Qt::Alignment alignment;
