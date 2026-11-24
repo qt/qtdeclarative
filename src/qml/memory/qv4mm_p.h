@@ -23,6 +23,9 @@
 #include <private/qv4mmdefs_p.h>
 #include <QList>
 
+#include <variant>
+#include <vector>
+
 #define MM_DEBUG 0
 
 QT_BEGIN_NAMESPACE
@@ -85,6 +88,13 @@ struct GCIteratorStorage {
     PersistentValueStorage::Iterator it{nullptr, 0};
 };
 
+// The QObjectWrappers that InitCallDestroyObjects has determined to be unreachable, and that
+// CallDestroyObjects destroys, whatever happens in between.
+struct GCDestroyListStorage {
+    std::vector<Heap::QObjectWrapper *> wrappers;
+    std::size_t next = 0; // Index into wrappers to resume destructions from on the next slice
+};
+
 struct GCStateMachine {
     Q_GADGET_EXPORT(Q_QML_EXPORT)
 
@@ -121,7 +131,7 @@ public:
     };
 
     struct GCStateInfo {
-        using ExtraData = std::variant<std::monostate, GCIteratorStorage>;
+        using ExtraData = std::variant<std::monostate, GCIteratorStorage, GCDestroyListStorage>;
         GCState (*execute)(GCStateMachine *, ExtraData &) = nullptr;  // Function to execute for this state, returns true if ready to transition
         bool breakAfter{false};
     };

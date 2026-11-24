@@ -6,6 +6,7 @@
 #include <QQmlEngine>
 #include <QLoggingCategory>
 #include <QQmlComponent>
+#include <QQmlProperty>
 #include <QRandomGenerator>
 #include <QVariantList>
 
@@ -95,6 +96,11 @@ private slots:
     void constObjectWrapperOnlyConstInSingleEngine();
     void markObjectWrappersAfterMarkWeakValues();
     void destroyObjectThroughCopyClearsJsWrapper();
+    void keepObjectTakenOverByCppDuringMarking_data();
+    void keepObjectTakenOverByCppDuringMarking();
+    void keepObjectMovedUnderMarkedRoot_data();
+    void keepObjectMovedUnderMarkedRoot();
+    void takeOverAfterDestroyDecision();
     void variantAssociationObjectMarksMember();
     void jittedSetLookupDoesNotLeaveGarbageOnJSStack();
 
@@ -1133,6 +1139,174 @@ void tst_qv4mm::destroyObjectThroughCopyClearsJsWrapper()
     // Not the Value in ddata->jsWrapper, but it holds the same wrapper.
     copy->destroyObject(/*lastCall=*/false);
     QVERIFY(ddata->jsWrapper.isNullOrUndefined());
+}
+
+static void startGcAndRunUntil(QV4::ExecutionEngine *v4, QV4::GCState targetState)
+{
+    QCOMPARE(v4->memoryManager->gcBlocked, QV4::MemoryManager::Unblocked);
+    QV4::GCStateMachine *sm = v4->memoryManager->gcStateMachine.get();
+    sm->reset();
+    v4->memoryManager->gcBlocked = QV4::MemoryManager::NormalBlocked;
+    while (sm->state != targetState) {
+        QV4::GCStateInfo &stateInfo = sm->stateInfoMap[int(sm->state)];
+        sm->state = stateInfo.execute(sm, sm->stateData);
+    }
+}
+
+static void verifyMembers(QQmlEngine &engine, QObject *leaf)
+{
+    QCOMPARE(QQmlProperty::read(leaf, "value").toInt(), 42);
+    const QJSValue wrapper = engine.newQObject(leaf);
+    QVERIFY(wrapper.property("ping").isCallable());
+    QCOMPARE(wrapper.property("ping").callWithInstance(wrapper).toInt(), 42);
+}
+
+enum class CppOwnershipChangeVia { ExplicitCppOwnership, SetParent };
+void tst_qv4mm::keepObjectTakenOverByCppDuringMarking_data()
+{
+    QTest::addColumn<CppOwnershipChangeVia>("cppOwnershipVia");
+    QTest::addRow("setParent") << CppOwnershipChangeVia::SetParent;
+    QTest::addRow("setObjectOwnership") << CppOwnershipChangeVia::ExplicitCppOwnership;
+}
+
+void tst_qv4mm::keepObjectTakenOverByCppDuringMarking()
+{
+    QFETCH(CppOwnershipChangeVia, cppOwnershipVia);
+
+    QQmlEngine engine;
+    QV4::ExecutionEngine *v4 = engine.handle();
+    QQmlComponent component(&engine, testFileUrl("memberLeaf.qml"));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+
+    const auto createLeaf = [&](QObject *parent) -> QObject * {
+        QObject *leaf = component.create();
+        if (!leaf)
+            return nullptr;
+        QJSEngine::setObjectOwnership(leaf, QJSEngine::JavaScriptOwnership);
+        leaf->setParent(parent);
+        QV4::QObjectWrapper::ensureWrapper(v4, leaf);
+        return leaf;
+    };
+
+    QPointer<QObject> referenced = new QObject;
+    QJSEngine::setObjectOwnership(referenced, QJSEngine::JavaScriptOwnership);
+    QV4::QObjectWrapper::ensureWrapper(v4, referenced);
+
+    QPointer<QObject> child = createLeaf(nullptr);
+    QPointer<QObject> grandChild = createLeaf(child);
+    QVERIFY(child && grandChild && referenced);
+    QVERIFY(QQmlProperty::write(child, "other", QVariant::fromValue<QObject *>(referenced)));
+
+    // Nothing references any of the objects. MarkWeakValues doesn't mark them.
+    startGcAndRunUntil(v4, QV4::GCState(QV4::GCState::MarkWeakValues + 1));
+
+    // C++ takes over. This writes nothing into the JS heap.
+    QObject holder;
+    const auto cleanup = qScopeGuard([&] { delete child; });
+    if (cppOwnershipVia == CppOwnershipChangeVia::ExplicitCppOwnership)
+        QJSEngine::setObjectOwnership(child, QJSEngine::CppOwnership);
+    else
+        child->setParent(&holder);
+
+    QVERIFY(v4->memoryManager->tryForceGCCompletion());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+
+    for (QObject *o : { child.get(), grandChild.get() }) {
+        QVERIFY(o);
+        verifyMembers(engine, o);
+        if (QTest::currentTestFailed())
+            return;
+    }
+
+    QVERIFY(referenced);
+    QCOMPARE(qvariant_cast<QObject *>(QQmlProperty::read(child, "other")), referenced.get());
+}
+
+enum class RootReachableVia { Wrapper, WrapperAfterCppOwnership, ConstWrapper };
+void tst_qv4mm::keepObjectMovedUnderMarkedRoot_data()
+{
+    QTest::addColumn<RootReachableVia>("rootReachableVia");
+    QTest::addRow("wrapper") << RootReachableVia::Wrapper;
+    QTest::addRow("wrapper, after C++ ownership") << RootReachableVia::WrapperAfterCppOwnership;
+    QTest::addRow("const wrapper") << RootReachableVia::ConstWrapper;
+}
+
+// When we mark the wrapper of a parentless object, we mark the wrappers of the descendants it
+// has at that moment. An object moved into its tree afterwards has to be kept alive, too.
+void tst_qv4mm::keepObjectMovedUnderMarkedRoot()
+{
+    QFETCH(RootReachableVia, rootReachableVia);
+
+    QQmlEngine engine;
+    QV4::ExecutionEngine *v4 = engine.handle();
+    QQmlComponent component(&engine, testFileUrl("memberLeaf.qml"));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+
+    QPointer<QObject> root = new QObject;
+    QPointer<QObject> leaf = component.create();
+    QVERIFY(leaf);
+    for (QObject *o : { root.get(), leaf.get() })
+        QJSEngine::setObjectOwnership(o, QJSEngine::JavaScriptOwnership);
+    QV4::QObjectWrapper::ensureWrapper(v4, leaf);
+
+    // Only the root is reachable from JS. Wrappers of the same object mark each other. A root
+    // that only has a const wrapper, though, has no wrapper in QQmlData::jsWrapper.
+    const QJSValue rootRef = rootReachableVia == RootReachableVia::ConstWrapper
+            ? QJSValuePrivate::fromReturnedValue(QV4::QObjectWrapper::wrapConst(v4, root))
+            : engine.newQObject(root);
+    if (rootReachableVia == RootReachableVia::WrapperAfterCppOwnership)
+        QJSEngine::setObjectOwnership(root, QJSEngine::CppOwnership);
+
+    // Marking is done. The root's wrapper has been marked, and its descendants with it.
+    startGcAndRunUntil(v4, QV4::GCState::InitCallDestroyObjects);
+
+    leaf->setParent(root);
+    if (rootReachableVia == RootReachableVia::WrapperAfterCppOwnership)
+        QJSEngine::setObjectOwnership(root, QJSEngine::JavaScriptOwnership);
+
+    QVERIFY(v4->memoryManager->tryForceGCCompletion());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+
+    QVERIFY(root);
+    const auto cleanup = qScopeGuard([&] { delete root; });
+    QVERIFY(leaf);
+    verifyMembers(engine, leaf);
+}
+
+// Once the GC has decided what to destroy, taking an object over is too late. The object
+// was unreachable, and its JavaScript state is lost.
+void tst_qv4mm::takeOverAfterDestroyDecision()
+{
+    QQmlEngine engine;
+    QV4::ExecutionEngine *v4 = engine.handle();
+    QQmlComponent component(&engine, testFileUrl("memberLeaf.qml"));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+
+    QPointer<QObject> floatingParent = component.create();
+    QPointer<QObject> child = component.create();
+    QVERIFY(floatingParent && child);
+    child->setParent(floatingParent);
+    for (QObject *o : { floatingParent.get(), child.get() }) {
+        QJSEngine::setObjectOwnership(o, QJSEngine::JavaScriptOwnership);
+        QV4::QObjectWrapper::ensureWrapper(v4, o);
+    }
+
+    // InitCallDestroyObjects has run, but no wrapper has been destroyed yet.
+    startGcAndRunUntil(v4, QV4::GCState(QV4::GCState::CallDestroyObjects));
+
+    QObject holder;
+    child->setParent(&holder);
+
+    QVERIFY(v4->memoryManager->tryForceGCCompletion());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+
+    QVERIFY(!floatingParent);
+    QVERIFY(child);
+    QCOMPARE(child->parent(), &holder);
+    QCOMPARE(QQmlProperty::read(child, "value").toInt(), 0);
 }
 
 void tst_qv4mm::variantAssociationObjectMarksMember()
