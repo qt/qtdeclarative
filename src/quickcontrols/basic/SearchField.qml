@@ -39,6 +39,7 @@ T.SearchField {
 
         contentItem: Text {
             text: delegate.model[control.textRole]
+            textFormat: control.textFormat
             font.weight: control.currentIndex === index ? Font.DemiBold : Font.Normal
             color: delegate.highlighted ? palette.highlightedText : palette.windowText
             elide: Text.ElideRight

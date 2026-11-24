@@ -51,6 +51,7 @@ NativeStyle.DefaultComboBox {
         required property int index
 
         text: model[control.textRole]
+        textFormat: control.textFormat
         highlighted: control.highlightedIndex === index
         hoverEnabled: control.hoverEnabled
         background.implicitWidth: ListView.view.width

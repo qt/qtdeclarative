@@ -37,6 +37,7 @@ T.SearchField {
 
         contentItem: Text {
             text: delegate.model[control.textRole]
+            textFormat: control.textFormat
             font.weight: control.currentIndex === index ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter

@@ -306,6 +306,62 @@ TestCase {
         compare(control.currentText, "")
     }
 
+    function test_textFormat() {
+        let control = createTemporaryObject(comboBox, testCase,
+                                            { model: ["Apple", "Orange", "Banana"] })
+        verify(control)
+        compare(control.textFormat, Text.AutoText)
+
+        let textFormatSpy = signalSpy.createObject(control,
+                                                   { target: control, signalName: "textFormatChanged" })
+        verify(textFormatSpy.valid)
+
+        control.popup.open()
+        tryCompare(control.popup, "opened", true)
+
+        let listview = control.popup.contentItem
+        verify(listview)
+        tryVerify(() => listview.itemAtIndex(2) !== null)
+
+        for (let i = 0; i < 3; ++i)
+            compare(listview.itemAtIndex(i).textFormat, Text.AutoText)
+
+        control.textFormat = Text.PlainText
+        compare(control.textFormat, Text.PlainText)
+        compare(textFormatSpy.count, 1)
+        for (let i = 0; i < 3; ++i)
+            compare(listview.itemAtIndex(i).textFormat, Text.PlainText)
+
+        control.textFormat = Text.PlainText
+        compare(textFormatSpy.count, 1)
+
+        control.textFormat = undefined
+        compare(control.textFormat, Text.AutoText)
+        compare(textFormatSpy.count, 2)
+        for (let i = 0; i < 3; ++i)
+            compare(listview.itemAtIndex(i).textFormat, Text.AutoText)
+    }
+
+    function test_textFormatWarning() {
+        // Rich text in the items is warned about when the format is not set explicitly
+        ignoreWarning(/Rich text support has implicitly been enabled/)
+        let control = createTemporaryObject(comboBox, testCase, { model: ["<b>Apple</b>"] })
+        verify(control)
+        control.popup.open()
+        tryCompare(control.popup, "opened", true)
+        tryVerify(() => control.popup.contentItem.itemAtIndex(0) !== null)
+    }
+
+    function test_textFormatNoWarning() {
+        failOnWarning(/Rich text support has implicitly been enabled/)
+        let control = createTemporaryObject(comboBox, testCase,
+                                            { model: ["<b>Apple</b>"], textFormat: Text.PlainText })
+        verify(control)
+        control.popup.open()
+        tryCompare(control.popup, "opened", true)
+        tryVerify(() => control.popup.contentItem.itemAtIndex(0) !== null)
+    }
+
     function test_textAt() {
         let control = createTemporaryObject(comboBox, testCase)
         verify(control)

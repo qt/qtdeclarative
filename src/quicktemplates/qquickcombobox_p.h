@@ -19,6 +19,7 @@
 #include <QtCore/qloggingcategory.h>
 #include <QtQmlModels/private/qtqmlmodels-config_p.h>
 #include <QtQuickTemplates2/private/qquickcontrol_p.h>
+#include <QtQuick/private/qquicktext_p.h>
 
 QT_REQUIRE_CONFIG(qml_delegate_model);
 
@@ -73,6 +74,8 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickComboBox : public QQuickControl
         WRITE setImplicitContentWidthPolicy NOTIFY implicitContentWidthPolicyChanged FINAL REVISION(6, 0))
     // 6.12 (Qt 6.12)
     Q_PROPERTY(bool highlightOnHover READ highlightOnHover WRITE setHighlightOnHover NOTIFY highlightOnHoverChanged REVISION(6, 12))
+    // 6.13 (Qt 6.13)
+    Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat RESET resetTextFormat NOTIFY textFormatChanged REVISION(6, 13))
     QML_NAMED_ELEMENT(ComboBox)
     QML_ADDED_IN_VERSION(2, 0)
 
@@ -105,6 +108,10 @@ public:
 
     QString valueRole() const;
     void setValueRole(const QString &role);
+
+    QQuickText::TextFormat textFormat() const;
+    void setTextFormat(QQuickText::TextFormat textFormat);
+    void resetTextFormat();
 
     QQmlComponent *delegate() const;
     void setDelegate(QQmlComponent *delegate);
@@ -219,6 +226,8 @@ Q_SIGNALS:
     Q_REVISION(6, 0) void implicitContentWidthPolicyChanged();
     // 6.12 (Qt 6.12)
     Q_REVISION(6, 12) void highlightOnHoverChanged();
+    // 6.13 (Qt 6.13)
+    Q_REVISION(6, 13) void textFormatChanged();
 
 protected:
     bool eventFilter(QObject *object, QEvent *event) override;

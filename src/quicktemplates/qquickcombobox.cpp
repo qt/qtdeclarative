@@ -9,11 +9,13 @@
 #include "qquickpopup_p_p.h"
 #include "qquickdeferredexecute_p_p.h"
 #include "qquickpopupwindow_p_p.h"
+#include "qquicktemplatesutils_p.h"
 
 #include <QtCore/qregularexpression.h>
 #include <QtCore/qabstractitemmodel.h>
 #include <QtCore/qglobal.h>
 #include <QtGui/qinputmethod.h>
+#include <QtGui/qtextdocument.h>
 #include <QtGui/qguiapplication.h>
 #include <QtGui/private/qguiapplication_p.h>
 #include <QtGui/qpa/qplatformtheme.h>
@@ -332,6 +334,8 @@ public:
     QString currentText;
     QString displayText;
     QString valueRole;
+    std::optional<QQuickText::TextFormat> textFormat;
+    bool textFormatWarningDisplayed = false;
     QVariant currentValue;
     QQuickItem *pressedItem = nullptr;
     QQmlInstanceModel *delegateModel = nullptr;
@@ -473,6 +477,11 @@ void QQuickComboBoxPrivate::createdItem(int index, QObject *object)
         button->setFocusPolicy(Qt::NoFocus);
         connect(button, &QQuickAbstractButton::clicked, this, &QQuickComboBoxPrivate::itemClicked);
         connect(button, &QQuickAbstractButton::hoveredChanged, this, &QQuickComboBoxPrivate::itemHovered);
+    }
+
+    if (!textFormat && !textFormatWarningDisplayed && Qt::mightBeRichText(q->textAt(index))) {
+        QQuickTemplatesUtils::warnAboutImplicitRichText(q);
+        textFormatWarningDisplayed = true;
     }
 
     if (index == currentIndex && !q->isEditable())
@@ -1361,6 +1370,44 @@ void QQuickComboBox::setValueRole(const QString &role)
     if (isComponentComplete())
         d->updateCurrentElements();
     emit valueRoleChanged();
+}
+
+/*!
+    \since QtQuick.Controls 6.13
+    \qmlproperty enumeration QtQuick.Controls::ComboBox::textFormat
+
+    This property holds the format of the text of the items in the popup list.
+
+    The supported values are the same as for \l {Text::textFormat}{Text.textFormat}.
+    The default value is \c Text.AutoText.
+
+    \note This property is applied by the default \l delegate. A custom delegate
+    needs to take it into account itself.
+
+    \sa textRole
+*/
+QQuickText::TextFormat QQuickComboBox::textFormat() const
+{
+    Q_D(const QQuickComboBox);
+    return d->textFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickComboBox::setTextFormat(QQuickText::TextFormat textFormat)
+{
+    Q_D(QQuickComboBox);
+    const bool changed = textFormat != this->textFormat();
+    d->textFormat = textFormat;
+    if (changed)
+        emit textFormatChanged();
+}
+
+void QQuickComboBox::resetTextFormat()
+{
+    Q_D(QQuickComboBox);
+    const bool changed = textFormat() != QQuickText::AutoText;
+    d->textFormat.reset();
+    if (changed)
+        emit textFormatChanged();
 }
 
 /*!

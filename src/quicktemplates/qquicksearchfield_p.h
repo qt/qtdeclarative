@@ -17,6 +17,7 @@
 //
 
 #include <QtQuickTemplates2/private/qquickcontrol_p.h>
+#include <QtQuick/private/qquicktext_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -53,6 +54,8 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickSearchField : public QQuickControl
     Q_PROPERTY(int selectionEnd READ selectionEnd NOTIFY selectionEndChanged REVISION(6, 12))
     Q_PROPERTY(int cursorPosition READ cursorPosition WRITE setCursorPosition
                        NOTIFY cursorPositionChanged REVISION(6, 12))
+    Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat
+                       RESET resetTextFormat NOTIFY textFormatChanged REVISION(6, 13))
 
     QML_NAMED_ELEMENT(SearchField)
     QML_ADDED_IN_VERSION(6, 10)
@@ -78,6 +81,10 @@ public:
 
     QString textRole() const;
     void setTextRole(const QString &textRole);
+
+    QQuickText::TextFormat textFormat() const;
+    void setTextFormat(QQuickText::TextFormat textFormat);
+    void resetTextFormat();
 
     bool isLive() const;
     void setLive(const bool live);
@@ -134,6 +141,7 @@ Q_SIGNALS:
     Q_REVISION(6, 12) void selectionStartChanged();
     Q_REVISION(6, 12) void selectionEndChanged();
     Q_REVISION(6, 12) void cursorPositionChanged();
+    Q_REVISION(6, 13) void textFormatChanged();
 
     void searchButtonPressed();
     void clearButtonPressed();

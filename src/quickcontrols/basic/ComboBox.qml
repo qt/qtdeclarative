@@ -27,6 +27,7 @@ T.ComboBox {
 
         width: ListView.view.width
         text: model[control.textRole]
+        textFormat: control.textFormat
         palette.text: control.palette.text
         palette.highlightedText: control.palette.highlightedText
         font.weight: control.currentIndex === index ? Font.DemiBold : Font.Normal

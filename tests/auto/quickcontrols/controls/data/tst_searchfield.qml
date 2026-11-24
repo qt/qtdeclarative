@@ -181,6 +181,81 @@ TestCase {
             compare(StyleInfo.styleName, "iOS")
     }
 
+    property var textFormatFruitArray: [
+        { name: "Apple" },
+        { name: "Apricot" },
+        { name: "Avocado" }
+    ]
+
+    function test_textFormat() {
+        if (StyleInfo.styleName === "iOS")
+            skip("iOS style does not provide a popup for SearchField.")
+
+        let control = createTemporaryObject(searchField, testCase,
+                                            { suggestionModel: textFormatFruitArray, textRole: "name" })
+        verify(control)
+        compare(control.textFormat, Text.AutoText)
+
+        let textFormatSpy = signalSpy.createObject(control,
+                                                   { target: control, signalName: "textFormatChanged" })
+        verify(textFormatSpy.valid)
+
+        control.contentItem.text = "a"
+        compare(control.suggestionCount, 3)
+        tryCompare(control.popup, "opened", true)
+
+        let listview = control.popup.contentItem
+        verify(listview)
+        tryVerify(() => listview.itemAtIndex(2) !== null)
+
+        for (let i = 0; i < 3; ++i)
+            compare(listview.itemAtIndex(i).contentItem.textFormat, Text.AutoText)
+
+        control.textFormat = Text.PlainText
+        compare(control.textFormat, Text.PlainText)
+        compare(textFormatSpy.count, 1)
+        for (let i = 0; i < 3; ++i)
+            compare(listview.itemAtIndex(i).contentItem.textFormat, Text.PlainText)
+
+        control.textFormat = Text.PlainText
+        compare(textFormatSpy.count, 1)
+
+        control.textFormat = undefined
+        compare(control.textFormat, Text.AutoText)
+        compare(textFormatSpy.count, 2)
+        for (let i = 0; i < 3; ++i)
+            compare(listview.itemAtIndex(i).contentItem.textFormat, Text.AutoText)
+    }
+
+    function test_textFormatWarning() {
+        if (StyleInfo.styleName === "iOS")
+            skip("iOS style does not provide a popup for SearchField.")
+
+        // Rich text in the items is warned about when the format is not set explicitly
+        ignoreWarning(/Rich text support has implicitly been enabled/)
+        let control = createTemporaryObject(searchField, testCase,
+                                            { suggestionModel: [{ name: "<b>Apple</b>" }],
+                                              textRole: "name" })
+        verify(control)
+        control.contentItem.text = "a"
+        tryCompare(control.popup, "opened", true)
+        tryVerify(() => control.popup.contentItem.itemAtIndex(0) !== null)
+    }
+
+    function test_textFormatNoWarning() {
+        if (StyleInfo.styleName === "iOS")
+            skip("iOS style does not provide a popup for SearchField.")
+
+        failOnWarning(/Rich text support has implicitly been enabled/)
+        let control = createTemporaryObject(searchField, testCase,
+                                            { suggestionModel: [{ name: "<b>Apple</b>" }],
+                                              textRole: "name", textFormat: Text.PlainText })
+        verify(control)
+        control.contentItem.text = "a"
+        tryCompare(control.popup, "opened", true)
+        tryVerify(() => control.popup.contentItem.itemAtIndex(0) !== null)
+    }
+
     Component {
         id: suggestion
         SearchField {

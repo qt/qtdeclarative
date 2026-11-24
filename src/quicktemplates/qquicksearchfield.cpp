@@ -11,7 +11,9 @@
 #include <private/qqmldelegatemodel_p.h>
 #include "qquickabstractbutton_p.h"
 #include "qquickabstractbutton_p_p.h"
+#include "qquicktemplatesutils_p.h"
 #include <QtQml/qqmlcomponent.h>
+#include <QtGui/qtextdocument.h>
 #include <QtQuick/private/qquickaccessibleattached_p.h>
 #if QT_CONFIG(quick_itemview)
 #  include <QtQuick/private/qquickitemview_p.h>
@@ -267,6 +269,8 @@ public:
     int cursorPosition = 0;
     QString text;
     QString textRole;
+    std::optional<QQuickText::TextFormat> textFormat;
+    bool textFormatWarningDisplayed = false;
     QString placeholderText;
     bool hasCurrentIndex = false;
     bool live = true;
@@ -389,7 +393,6 @@ void QQuickSearchFieldPrivate::itemHovered()
 
 void QQuickSearchFieldPrivate::createdItem(int index, QObject *object)
 {
-    Q_UNUSED(index);
     Q_Q(QQuickSearchField);
     QQuickItem *item = qobject_cast<QQuickItem *>(object);
     if (item && !item->parentItem()) {
@@ -407,6 +410,11 @@ void QQuickSearchFieldPrivate::createdItem(int index, QObject *object)
                 &QQuickSearchFieldPrivate::itemClicked);
         connect(button, &QQuickAbstractButton::hoveredChanged, this,
                 &QQuickSearchFieldPrivate::itemHovered);
+    }
+
+    if (!textFormat && !textFormatWarningDisplayed && Qt::mightBeRichText(textAt(index))) {
+        QQuickTemplatesUtils::warnAboutImplicitRichText(q);
+        textFormatWarningDisplayed = true;
     }
 }
 
@@ -936,6 +944,45 @@ void QQuickSearchField::setTextRole(const QString &textRole)
         return;
 
     d->textRole = textRole;
+}
+
+/*!
+    \since 6.13
+    \qmlproperty enumeration QtQuick.Controls::SearchField::textFormat
+
+    This property holds the format of the text of the items in the suggestion
+    model shown in the popup list.
+
+    The supported values are the same as for \l {Text::textFormat}{Text.textFormat}.
+    The default value is \c Text.AutoText.
+
+    \note This property is applied by the default \l delegate. A custom delegate
+    needs to take it into account itself.
+
+    \sa textRole
+*/
+QQuickText::TextFormat QQuickSearchField::textFormat() const
+{
+    Q_D(const QQuickSearchField);
+    return d->textFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickSearchField::setTextFormat(QQuickText::TextFormat textFormat)
+{
+    Q_D(QQuickSearchField);
+    const bool changed = textFormat != this->textFormat();
+    d->textFormat = textFormat;
+    if (changed)
+        emit textFormatChanged();
+}
+
+void QQuickSearchField::resetTextFormat()
+{
+    Q_D(QQuickSearchField);
+    const bool changed = textFormat() != QQuickText::AutoText;
+    d->textFormat.reset();
+    if (changed)
+        emit textFormatChanged();
 }
 
 /*!

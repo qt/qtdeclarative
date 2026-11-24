@@ -43,6 +43,7 @@ T.SearchField {
 
         contentItem: Text {
             text: delegate.model[control.textRole]
+            textFormat: control.textFormat
             color: delegate.enabled ? delegate.Material.foreground : delegate.Material.hintTextColor
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
