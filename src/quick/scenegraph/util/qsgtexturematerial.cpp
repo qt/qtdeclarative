@@ -281,7 +281,11 @@ int QSGOpaqueTextureMaterial::compare(const QSGMaterial *o) const
     const qint64 diff = m_texture->comparisonKey() - other->texture()->comparisonKey();
     if (diff != 0)
         return diff < 0 ? -1 : 1;
-    return int(m_filtering) - int(other->m_filtering);
+    if (m_filtering != other->m_filtering)
+        return int(m_filtering) - int(other->m_filtering);
+    if (horizontalWrapMode() != other->horizontalWrapMode())
+        return int(horizontalWrapMode()) - int(other->horizontalWrapMode());
+    return int(verticalWrapMode()) - int(other->verticalWrapMode());
 }
 
 
