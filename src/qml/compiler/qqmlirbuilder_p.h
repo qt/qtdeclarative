@@ -635,7 +635,7 @@ private:
 
 struct Q_QML_COMPILER_EXPORT QmlUnitGenerator
 {
-    void generate(Document &output, const QV4::CompiledData::DependentTypesHasher &dependencyHasher = QV4::CompiledData::DependentTypesHasher());
+    void generate(Document &output);
 
 private:
     char *writeBindings(char *bindingPtr, const Object *o) const;

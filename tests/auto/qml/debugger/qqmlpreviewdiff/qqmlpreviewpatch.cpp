@@ -2356,8 +2356,6 @@ private:
                 Unit *unit = reinterpret_cast<Unit *>(m_patchedData.data());
                 std::memcpy(unit->md5Checksum, newMetadata.md5Checksum,
                             sizeof(newMetadata.md5Checksum));
-                std::memcpy(unit->dependencyMD5Checksum, newMetadata.dependencyMD5Checksum,
-                            sizeof(newMetadata.dependencyMD5Checksum));
                 return;
             }
         }

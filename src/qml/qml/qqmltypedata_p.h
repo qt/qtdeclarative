@@ -87,8 +87,8 @@ private:
             QV4::CompiledData::ResolvedTypeReferenceMap *resolvedTypeCache
             ) const;
     void saveToDiskCache();
-    void compile(QV4::CompiledData::ResolvedTypeReferenceMap *resolvedTypeCache,
-                 const QV4::CompiledData::DependentTypesHasher &dependencyHasher);
+    void persistRuntimeData();
+    void compile(QV4::CompiledData::ResolvedTypeReferenceMap *resolvedTypeCache);
     QQmlError createTypeAndPropertyCaches(
             const QQmlRefPointer<QQmlTypeNameCache> &typeNameCache,
             const QV4::CompiledData::ResolvedTypeReferenceMap &resolvedTypeCache);
@@ -150,7 +150,6 @@ private:
 
     bool checkCompositeSingletons();
     void createQQmlType();
-    bool rebuildFromSource();
 };
 
 QT_END_NAMESPACE

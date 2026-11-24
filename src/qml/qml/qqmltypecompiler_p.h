@@ -47,22 +47,21 @@ struct QQmlTypeCompiler
 {
     Q_DECLARE_TR_FUNCTIONS(QQmlTypeCompiler)
 public:
-    QQmlTypeCompiler(QQmlTypeData *typeData, QmlIR::Document *document,
-                     const QV4::CompiledData::DependentTypesHasher &dependencyHasher);
+    QQmlTypeCompiler(QQmlTypeData *typeData, QmlIR::Document *document);
 
     QQmlRefPointer<QV4::CompiledData::CompilationUnit> compile();
 
     QList<QQmlError> compilationErrors() const { return errors; }
 
-    static QList<QQmlError> computeRuntimeData(
-            QV4::CompiledData::CompilationUnit *unit, QQmlTypeLoader *typeLoader,
-            const QQmlImports *imports);
+    static QList<QQmlError>
+    computeRuntimeData(QV4::CompiledData::CompilationUnit *unit, QQmlTypeLoader *typeLoader,
+                       const QQmlImports *imports,
+                       const QV4::CompiledData::DependentTypesHasher &dependencyHasher);
 
 private:
     void recordError(const QQmlJS::DiagnosticMessage &message);
 
     QList<QQmlError> errors;
-    const QV4::CompiledData::DependentTypesHasher &dependencyHasher;
     QmlIR::Document *document;
     QQmlTypeData *typeData;
 };

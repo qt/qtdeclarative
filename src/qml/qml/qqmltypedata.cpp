@@ -393,52 +393,6 @@ void QQmlTypeData::createQQmlType()
     }
 }
 
-bool QQmlTypeData::rebuildFromSource()
-{
-    // Clear and re-build everything.
-
-    m_typeReferences.clear();
-    m_scripts.clear();
-    m_namespaces.clear();
-    m_compositeSingletons.clear();
-
-    m_resolvedTypes.clear();
-    m_typesResolved = false;
-
-    m_qmlType = QQmlType();
-    m_typeClassName.clear();
-
-    m_inlineComponentData.clear();
-    m_compiledData.reset();
-
-    m_implicitImportLoaded = false;
-
-    m_importCache.adopt(new QQmlImports);
-    m_unresolvedImports.clear();
-
-    if (!loadFromSource())
-        return false;
-
-    continueLoadFromIR();
-
-    if (!resolveTypes())
-        return false;
-
-    if (!checkScripts())
-        return false;
-
-    if (!checkDependencies())
-        return false;
-
-    if (!checkCompositeSingletons())
-        return false;
-
-    createQQmlType();
-
-    setupICs(m_document, &m_inlineComponentData, finalUrl(), m_compiledData);
-    return true;
-}
-
 void QQmlTypeData::done()
 {
     assertTypeLoaderThread();
@@ -486,60 +440,38 @@ void QQmlTypeData::done()
     const bool verifyCaches = !m_compiledData
             || (m_compiledData->resolvedTypes.isEmpty() && !m_compiledData->typeNameCache);
 
+    // We may call the dependency hasher twice but the types can't change between. Cache the result.
+    QByteArray dependencyHash;
+    const auto dependencyHasher = [&dependencyHash, &resolvedTypeCache, this]() {
+        if (dependencyHash.isEmpty()) {
+            dependencyHash =
+                    typeLoader()->hashDependencies(&resolvedTypeCache, m_compositeSingletons);
+        }
+        return dependencyHash;
+    };
+
     if (verifyCaches) {
-        QQmlError error = buildTypeResolutionCaches(&typeNameCache, &resolvedTypeCache);
-        if (error.isValid()) {
+        if (const QQmlError error = buildTypeResolutionCaches(&typeNameCache, &resolvedTypeCache);
+                error.isValid()) {
             setError(error);
             qDeleteAll(resolvedTypeCache);
             return;
         }
-    }
 
-    const auto dependencyHasher = [&resolvedTypeCache, this]() {
-        return typeLoader()->hashDependencies(&resolvedTypeCache, m_compositeSingletons);
-    };
-
-    // verify if any dependencies changed if we're using a cache
-    if (m_document.isNull() && verifyCaches) {
-        // qmlcachegen doesn't know the dependencies. It doesn't store anything that depends on them.
-        const bool hasDependencyChecksum = !(m_compiledData->unitData()->flags
-                                             & QV4::CompiledData::Unit::PendingTypeCompilation);
-        const QQmlError error = createTypeAndPropertyCaches(typeNameCache, resolvedTypeCache);
-        if (error.isValid()
-                || (hasDependencyChecksum && !m_compiledData->verifyChecksum(dependencyHasher))) {
-
-            if (error.isValid()) {
-                qCDebug(DBG_DISK_CACHE)
-                        << "Failed to create property caches for"
-                        << m_compiledData->fileName()
-                        << "because" << error.description();
-            } else {
-                qCDebug(DBG_DISK_CACHE)
-                        << "Checksum mismatch for cached version of"
-                        << m_compiledData->fileName();
+        if (m_document.isNull()) {
+            if (m_compiledData->hasImmutableRuntimeData()
+                    && !m_compiledData->runtimeData->verifyChecksum(dependencyHasher)) {
+                // Clearing the runtime data unlinks the immutable chunk and allows a mutable one
+                // to be allocated below.
+                m_compiledData->clearRuntimeData();
             }
-
-            resolvedTypeCache.clear();
-            typeNameCache.reset();
-
-            if (!rebuildFromSource())
+        } else {
+            // Compile the document, producing m_compiledData, but not runtime data.
+            compile(&resolvedTypeCache);
+            if (isError())
                 return;
-
-            const QQmlError error = buildTypeResolutionCaches(&typeNameCache, &resolvedTypeCache);
-            if (error.isValid()) {
-                setError(error);
-                qDeleteAll(resolvedTypeCache);
-                return;
-            }
         }
-    }
 
-    if (!m_document.isNull()) {
-        Q_ASSERT(verifyCaches);
-        // Compile component
-        compile(&resolvedTypeCache, dependencyHasher);
-        if (isError())
-            return;
         if (const QQmlError error = createTypeAndPropertyCaches(typeNameCache, resolvedTypeCache);
                 error.isValid()) {
             setError(error);
@@ -547,33 +479,42 @@ void QQmlTypeData::done()
         }
     }
 
-    {
-        m_compiledData->inlineComponentData = m_inlineComponentData;
+    m_compiledData->inlineComponentData = m_inlineComponentData;
 
-        if (!m_compiledData->hasImmutableRuntimeData()) {
-            if (QList<QQmlError> errors = QQmlTypeCompiler::computeRuntimeData(
-                        m_compiledData.data(), typeLoader(), m_importCache.data());
-                    !errors.isEmpty()) {
-                setError(errors);
-                return;
-            }
-
-            if (!m_document.isNull())
-                saveToDiskCache();
+    if (m_compiledData->hasImmutableRuntimeData()) {
+        // The immutable runtime data is valid and we don't have to re-generate it.
+        // We've either just checked above or we didn't need to check because !verifyCaches.
+    } else {
+        if (const QList<QQmlError> errors = QQmlTypeCompiler::computeRuntimeData(
+                    m_compiledData.data(), typeLoader(), m_importCache.data(), dependencyHasher);
+                !errors.isEmpty()) {
+            setError(errors);
+            return;
         }
 
-        {
-            // Sanity check property bindings
-            QQmlPropertyValidator validator(typeLoader(), m_importCache.data(), m_compiledData);
-            QList<QQmlError> errors = validator.validate();
-            if (!errors.isEmpty()) {
-                setError(errors);
-                return;
-            }
+        if (!m_document.isNull()) {
+            // If we've compiled from source, save the whole thing to disk.
+            saveToDiskCache();
+        } else if (!(m_compiledData->unitData()->flags
+                     & QV4::CompiledData::Unit::PendingTypeCompilation)) {
+            // Otherwise, if we've re-compiled from a partially valid .qmlc file, persist
+            // the now-fixed runtime data with the still-valid base unit.
+            // We must not rely on the source code (and its content hash and timestamp) to be
+            // available since we haven't used it.
+            persistRuntimeData();
         }
-
-        m_compiledData->finalizeCompositeType(qmlType());
     }
+
+    {
+        // Sanity check property bindings
+        QQmlPropertyValidator validator(typeLoader(), m_importCache.data(), m_compiledData);
+        if (const QList<QQmlError> errors = validator.validate(); !errors.isEmpty()) {
+            setError(errors);
+            return;
+        }
+    }
+
+    m_compiledData->finalizeCompositeType(qmlType());
 
     {
         QQmlType type = QQmlMetaType::qmlType(url());
@@ -842,14 +783,37 @@ void QQmlTypeData::saveToDiskCache()
     }
 }
 
-void QQmlTypeData::compile(QV4::CompiledData::ResolvedTypeReferenceMap *resolvedTypeCache,
-                           const QV4::CompiledData::DependentTypesHasher &dependencyHasher)
+void QQmlTypeData::persistRuntimeData()
+{
+    if (!m_backupSourceCode.isCacheable() || !m_typeLoader->writeCacheFile())
+        return;
+
+    QString errorString;
+    if (!m_compiledData->persistRuntimeData(url(), &errorString)) {
+        qCDebug(DBG_DISK_CACHE) << "Could not persist runtime data for"
+                                << m_compiledData->fileName() << ":" << errorString;
+        return;
+    }
+
+    if (!m_compiledData->loadFromDisk(
+                url(), QDateTime::fromMSecsSinceEpoch(m_compiledData->unitData()->sourceTimeStamp),
+                [this]() {
+                    return QByteArray(m_compiledData->unitData()->sourceChecksum,
+                                      sizeof(QV4::CompiledData::Unit::sourceChecksum));
+                },
+                &errorString)) {
+        qCDebug(DBG_DISK_CACHE) << "Error re-loading persisted runtime data of"
+                                << m_compiledData->fileName() << "from disk:" << errorString;
+    }
+}
+
+void QQmlTypeData::compile(QV4::CompiledData::ResolvedTypeReferenceMap *resolvedTypeCache)
 {
     assertTypeLoaderThread();
 
     Q_ASSERT(m_compiledData.isNull());
 
-    QQmlTypeCompiler compiler(this, m_document.data(), dependencyHasher);
+    QQmlTypeCompiler compiler(this, m_document.data());
     auto compilationUnit = compiler.compile();
     if (!compilationUnit) {
         qDeleteAll(*resolvedTypeCache);

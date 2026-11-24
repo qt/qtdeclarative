@@ -225,29 +225,55 @@ bool CompilationUnit::saveToDisk(
     // Runtime-generated cache files are validated by content hash. sourceTimeStamp and
     // sourceChecksum live before md5Checksum and are therefore not covered by it, so we can patch
     // them without recomputing the integrity checksum. We only patch a copy of the header and
-    // leave the in-memory unit alone. We also keep the md5Checksum: It identifies the base unit
-    // and other units depend on it.
-    Q_ASSERT(!base->runtimeDataSize);
-    const quint32 baseSize = base->unitSize;
+    // leave the in-memory unit alone.
 
     Unit header;
     memcpy(&header, base, sizeof(Unit));
     header.sourceTimeStamp = -1;
     memcpy(header.sourceChecksum, checksum.constData(), sizeof(header.sourceChecksum));
-    header.flags |= quint32(Unit::StaticData);
+    return writeWithRuntimeData(unitUrl, &header, errorString);
+}
 
-    // The runtime data is appended after the base unit.
+bool CompilationUnit::persistRuntimeData(const QUrl &unitUrl, QString *errorString)
+{
+    if (!QQmlFile::isLocalFile(unitUrl)) {
+        *errorString = QStringLiteral("File has to be a local file.");
+        return false;
+    }
+
+    Unit header;
+
+    // Keep the sourceTimeStamp and sourceChecksum as they were.
+    // We don't have source code here.
+    memcpy(&header, unitData(), sizeof(Unit));
+
+    return writeWithRuntimeData(unitUrl, &header, errorString);
+}
+
+/*!
+ * \internal
+ *
+ * Writes the base unit with the given header, followed by the runtime data. The base unit may
+ * already carry (older) runtime data. We drop that and append our current runtime data. We keep
+ * the md5Checksum: It identifies the base unit and other units depend on it.
+ */
+bool CompilationUnit::writeWithRuntimeData(
+        const QUrl &unitUrl, Unit *header, QString *errorString) const
+{
+    const Unit *base = unitData();
+    const quint32 baseSize = base->runtimeDataSize ? quint32(base->offsetToRuntimeData)
+                                                   : quint32(base->unitSize);
     const quint32 runtimeDataOffset = alignedTo<RuntimeDataBlock>(baseSize);
     const quint32 runtimeDataSize = quint32(runtimeDataStorage.size());
-    if (runtimeDataSize > 0) {
-        header.offsetToRuntimeData = runtimeDataOffset;
-        header.runtimeDataSize = runtimeDataSize;
-        header.unitSize = runtimeDataOffset + runtimeDataSize;
-    }
+
+    header->flags |= quint32(Unit::StaticData);
+    header->offsetToRuntimeData = runtimeDataSize > 0 ? runtimeDataOffset : 0;
+    header->runtimeDataSize = runtimeDataSize;
+    header->unitSize = runtimeDataSize > 0 ? runtimeDataOffset + runtimeDataSize : baseSize;
 
     const QString cachePath = localCacheFilePath(unitUrl);
     if (!SaveableUnitPointer::writeDataToFile(
-                cachePath, reinterpret_cast<const char *>(&header), sizeof(Unit),
+                cachePath, reinterpret_cast<const char *>(header), sizeof(Unit),
                 reinterpret_cast<const char *>(base) + sizeof(Unit), sizeof(Unit),
                 baseSize - sizeof(Unit), runtimeDataStorage.constData(), runtimeDataOffset,
                 runtimeDataSize, errorString)) {
@@ -300,19 +326,19 @@ void CompiledData::CompilationUnit::finalizeCompositeType(const QQmlType &type)
     }
 }
 
-bool CompilationUnit::verifyChecksum(const DependentTypesHasher &dependencyHasher) const
+bool RuntimeDataBlock::verifyChecksum(const DependentTypesHasher &dependencyHasher) const
 {
     if (!dependencyHasher) {
-        for (size_t i = 0; i < sizeof(data->dependencyMD5Checksum); ++i) {
-            if (data->dependencyMD5Checksum[i] != 0)
+        for (size_t i = 0; i < sizeof(dependencyMD5Checksum); ++i) {
+            if (dependencyMD5Checksum[i] != 0)
                 return false;
         }
         return true;
     }
     const QByteArray checksum = dependencyHasher();
-    return checksum.size() == sizeof(data->dependencyMD5Checksum)
-            && memcmp(data->dependencyMD5Checksum, checksum.constData(),
-                      sizeof(data->dependencyMD5Checksum)) == 0;
+    return checksum.size() == sizeof(dependencyMD5Checksum)
+            && memcmp(dependencyMD5Checksum, checksum.constData(),
+                      sizeof(dependencyMD5Checksum)) == 0;
 }
 
 QQmlType CompilationUnit::qmlTypeForComponent(const QString &inlineComponentName) const
@@ -342,6 +368,7 @@ void CompilationUnit::allocateRuntimeData()
     char *base = runtimeDataStorage.data();
 
     RuntimeDataBlock *block = reinterpret_cast<RuntimeDataBlock *>(base);
+    memset(block->dependencyMD5Checksum, 0, sizeof(block->dependencyMD5Checksum));
     block->nObjects = nObjects;
 
     quint32_le *objectOffsetTable = reinterpret_cast<quint32_le *>(base + sizeof(RuntimeDataBlock));

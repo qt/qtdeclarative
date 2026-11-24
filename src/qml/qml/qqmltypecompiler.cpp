@@ -21,12 +21,8 @@ DEFINE_BOOL_CONFIG_OPTION(
 
 Q_LOGGING_CATEGORY(lcQmlTypeCompiler, "qt.qml.typecompiler");
 
-QQmlTypeCompiler::QQmlTypeCompiler(
-        QQmlTypeData *typeData, QmlIR::Document *parsedQML,
-        const QV4::CompiledData::DependentTypesHasher &dependencyHasher)
-    : dependencyHasher(dependencyHasher)
-    , document(parsedQML)
-    , typeData(typeData)
+QQmlTypeCompiler::QQmlTypeCompiler(QQmlTypeData *typeData, QmlIR::Document *parsedQML)
+    : document(parsedQML), typeData(typeData)
 {
 }
 
@@ -50,7 +46,7 @@ QQmlRefPointer<QV4::CompiledData::CompilationUnit> QQmlTypeCompiler::compile()
     // Generate QML compiled type data structures
 
     QmlIR::QmlUnitGenerator qmlGenerator;
-    qmlGenerator.generate(*document, dependencyHasher);
+    qmlGenerator.generate(*document);
 
     if (!errors.isEmpty())
         return nullptr;
@@ -79,7 +75,7 @@ public:
     {
     }
 
-    QList<QQmlError> build()
+    QList<QQmlError> build(const QV4::CompiledData::DependentTypesHasher &dependencyHasher)
     {
         Q_ASSERT(unit->runtimeData);
         for (int i = 0, count = unit->objectCount(); i < count; ++i) {
@@ -102,6 +98,15 @@ public:
             computeBindingOrder(i);
             foldEnums(i);
         }
+
+        if (dependencyHasher) {
+            const QByteArray checksum = dependencyHasher();
+            if (checksum.size() == sizeof(unit->runtimeData->dependencyMD5Checksum)) {
+                memcpy(unit->runtimeDataForWrite()->dependencyMD5Checksum, checksum.constData(),
+                       sizeof(unit->runtimeData->dependencyMD5Checksum));
+            }
+        }
+
         return errors;
     }
 
@@ -685,9 +690,9 @@ private:
 
 QList<QQmlError> QQmlTypeCompiler::computeRuntimeData(
         QV4::CompiledData::CompilationUnit *unit, QQmlTypeLoader *typeLoader,
-        const QQmlImports *imports)
+        const QQmlImports *imports, const QV4::CompiledData::DependentTypesHasher &dependencyHasher)
 {
-    return RuntimeDataBuilder(unit, typeLoader, imports).build();
+    return RuntimeDataBuilder(unit, typeLoader, imports).build(dependencyHasher);
 }
 
 QT_END_NAMESPACE
