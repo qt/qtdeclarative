@@ -18,6 +18,10 @@
 
 #include "qquickabstractdialog_p.h"
 
+#include <QtQuick/private/qquicktext_p.h>
+
+#include <optional>
+
 QT_BEGIN_NAMESPACE
 
 class Q_QUICKDIALOGS2_EXPORT QQuickMessageDialog : public QQuickAbstractDialog
@@ -29,6 +33,7 @@ private:
     Q_PROPERTY(QString informativeText READ informativeText WRITE setInformativeText NOTIFY informativeTextChanged FINAL)
     Q_PROPERTY(QString detailedText READ detailedText WRITE setDetailedText NOTIFY detailedTextChanged FINAL)
     Q_PROPERTY(QPlatformDialogHelper::StandardButtons buttons READ buttons WRITE setButtons NOTIFY buttonsChanged FINAL)
+    Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat RESET resetTextFormat NOTIFY textFormatChanged REVISION(6, 13))
     QML_EXTENDED_NAMESPACE(QPlatformDialogHelper)
     QML_NAMED_ELEMENT(MessageDialog)
     QML_ADDED_IN_VERSION(6, 3)
@@ -48,11 +53,16 @@ public:
     QPlatformDialogHelper::StandardButtons buttons() const;
     void setButtons(QPlatformDialogHelper::StandardButtons buttons);
 
+    QQuickText::TextFormat textFormat() const;
+    void setTextFormat(QQuickText::TextFormat textFormat);
+    void resetTextFormat();
+
 Q_SIGNALS:
     void textChanged();
     void informativeTextChanged();
     void detailedTextChanged();
     void buttonsChanged();
+    Q_REVISION(6, 13) void textFormatChanged();
 
     void buttonClicked(QPlatformDialogHelper::StandardButton button,
                        QPlatformDialogHelper::ButtonRole role);
@@ -69,6 +79,8 @@ protected:
 private:
     QSharedPointer<QMessageDialogOptions> m_options;
     QPlatformDialogHelper::ButtonRole m_roleOfLastButtonPressed = QPlatformDialogHelper::NoRole;
+    std::optional<QQuickText::TextFormat> m_textFormat;
+    bool m_textFormatWarningDisplayed = false;
 };
 
 QT_END_NAMESPACE

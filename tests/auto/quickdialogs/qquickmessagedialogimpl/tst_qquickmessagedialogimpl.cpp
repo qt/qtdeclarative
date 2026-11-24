@@ -47,6 +47,8 @@ private slots:
     void changeInformativeText();
     void changeStandardButtons();
     void detailedText();
+    void textFormat_data();
+    void textFormat();
     void resultReflectsLastStandardButtonPressed();
     void checkModality_data();
     void checkModality();
@@ -284,6 +286,76 @@ void tst_QQuickMessageDialogImpl::detailedText()
              "The 'show details' button should only become visible when the dialog is re-opened.");
 
     dialogHelper.dialog->close();
+}
+
+void tst_QQuickMessageDialogImpl::textFormat_data()
+{
+    QTest::addColumn<QQuickText::TextFormat>("textFormat");
+    QTest::newRow("AutoText") << QQuickText::AutoText;
+    QTest::newRow("PlainText") << QQuickText::PlainText;
+    QTest::newRow("RichText") << QQuickText::RichText;
+    QTest::newRow("StyledText") << QQuickText::StyledText;
+    QTest::newRow("MarkdownText") << QQuickText::MarkdownText;
+}
+
+void tst_QQuickMessageDialogImpl::textFormat()
+{
+    QTest::failOnWarning(QRegularExpression(".*"));
+    QFETCH(QQuickText::TextFormat, textFormat);
+    DialogTestHelper<QQuickMessageDialog, QQuickMessageDialogImpl> dialogHelper(
+            this, "messageDialog.qml");
+    QVERIFY2(dialogHelper.isWindowInitialized(), dialogHelper.failureMessage());
+    QVERIFY(dialogHelper.waitForWindowActive());
+
+    QQuickMessageDialog *dialog = dialogHelper.dialog;
+    dialog->setTitle("Title");
+    dialog->setText("Text");
+    dialog->setInformativeText("Informative text");
+    QCOMPARE(dialog->textFormat(), QQuickText::AutoText);
+
+    QSignalSpy textFormatSpy(dialog, &QQuickMessageDialog::textFormatChanged);
+    QVERIFY(textFormatSpy.isValid());
+
+    const int expectedChanges = textFormat == QQuickText::AutoText ? 0 : 1;
+    dialog->setTextFormat(textFormat);
+    QCOMPARE(dialog->textFormat(), textFormat);
+    QCOMPARE(textFormatSpy.size(), expectedChanges);
+
+    dialog->setTextFormat(textFormat);
+    QCOMPARE(textFormatSpy.size(), expectedChanges);
+
+    QVERIFY(dialogHelper.openDialog());
+    QTRY_VERIFY(dialogHelper.isQuickDialogOpen());
+
+    auto *titleLabel = qobject_cast<QQuickLabel *>(dialogHelper.quickDialog->header());
+    QVERIFY(titleLabel);
+    auto *textLabel = dialogHelper.quickDialog->findChild<QQuickLabel *>("textLabel");
+    QVERIFY(textLabel);
+    auto *informativeTextLabel =
+            dialogHelper.quickDialog->findChild<QQuickLabel *>("informativeTextLabel");
+    QVERIFY(informativeTextLabel);
+
+    QCOMPARE(dialogHelper.quickDialog->titleFormat(), textFormat);
+    QCOMPARE(titleLabel->textFormat(), textFormat);
+    QCOMPARE(textLabel->textFormat(), textFormat);
+    QCOMPARE(informativeTextLabel->textFormat(), textFormat);
+
+    dialog->close();
+    QTRY_VERIFY(!dialogHelper.isQuickDialogOpen());
+
+    // Resetting the format goes back to AutoText the next time the dialog is shown.
+    dialog->resetTextFormat();
+    QCOMPARE(dialog->textFormat(), QQuickText::AutoText);
+    QCOMPARE(textFormatSpy.size(), expectedChanges * 2);
+
+    QVERIFY(dialogHelper.openDialog());
+    QTRY_VERIFY(dialogHelper.isQuickDialogOpen());
+    QCOMPARE(dialogHelper.quickDialog->titleFormat(), QQuickText::AutoText);
+    QCOMPARE(titleLabel->textFormat(), QQuickText::AutoText);
+    QCOMPARE(textLabel->textFormat(), QQuickText::AutoText);
+    QCOMPARE(informativeTextLabel->textFormat(), QQuickText::AutoText);
+
+    dialog->close();
 }
 
 void tst_QQuickMessageDialogImpl::resultReflectsLastStandardButtonPressed()

@@ -6,6 +6,9 @@
 
 #include <QtQuickDialogs2QuickImpl/private/qquickplatformmessagedialog_p.h>
 #include <QtQuickDialogs2QuickImpl/private/qquickmessagedialogimpl_p.h>
+#include <QtQuickTemplates2/private/qquicktemplatesutils_p.h>
+
+#include <QtGui/qtextdocument.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -219,6 +222,40 @@ void QQuickMessageDialog::setButtons(QPlatformDialogHelper::StandardButtons butt
     emit buttonsChanged();
 }
 
+/*!
+    \since 6.13
+    \qmlproperty enumeration QtQuick.Dialogs::MessageDialog::textFormat
+
+    This property holds the format of the \l {Dialog::}{title}, \l text and
+    \l informativeText of the message dialog.
+
+    The supported values are the same as for \l {Text::textFormat}{Text.textFormat}.
+    The default value is \c Text.AutoText.
+
+    \note This property only affects the non-native message dialog. Native
+    message dialogs always display the texts as plain text.
+*/
+QQuickText::TextFormat QQuickMessageDialog::textFormat() const
+{
+    return m_textFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickMessageDialog::setTextFormat(QQuickText::TextFormat textFormat)
+{
+    const bool changed = textFormat != this->textFormat();
+    m_textFormat = textFormat;
+    if (changed)
+        emit textFormatChanged();
+}
+
+void QQuickMessageDialog::resetTextFormat()
+{
+    const bool changed = textFormat() != QQuickText::AutoText;
+    m_textFormat.reset();
+    if (changed)
+        emit textFormatChanged();
+}
+
 void QQuickMessageDialog::handleClick(QPlatformDialogHelper::StandardButton button,
                                       QPlatformDialogHelper::ButtonRole role)
 {
@@ -245,8 +282,17 @@ void QQuickMessageDialog::onShow(QPlatformDialogHelper *dialog)
                 qobject_cast<QPlatformMessageDialogHelper *>(dialog))
         messageDialog->setOptions(m_options); // setOptions only assigns a member and isn't virtual
 
-    if (QQuickPlatformMessageDialog *messageDialog = qobject_cast<QQuickPlatformMessageDialog *>(dialog))
+    if (QQuickPlatformMessageDialog *messageDialog = qobject_cast<QQuickPlatformMessageDialog *>(dialog)) {
         messageDialog->dialog()->setPopupType(m_popupType);
+        messageDialog->dialog()->setTitleFormat(textFormat());
+    }
+
+    if (!m_textFormat && !m_textFormatWarningDisplayed
+        && (Qt::mightBeRichText(title()) || Qt::mightBeRichText(text())
+            || Qt::mightBeRichText(informativeText()))) {
+        QQuickTemplatesUtils::warnAboutImplicitRichText(this);
+        m_textFormatWarningDisplayed = true;
+    }
 
     QQuickAbstractDialog::onShow(dialog);
 }

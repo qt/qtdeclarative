@@ -63,6 +63,7 @@ MessageDialogImpl {
             id: textLabel
             objectName: "textLabel"
             text: control.text
+            textFormat: control.titleFormat
             visible: text.length > 0
             wrapMode: Text.Wrap
             width: parent.width - parent.leftPadding - parent.rightPadding
@@ -72,6 +73,7 @@ MessageDialogImpl {
             id: informativeTextLabel
             objectName: "informativeTextLabel"
             text: control.informativeText
+            textFormat: control.titleFormat
             visible: text.length > 0
             wrapMode: Text.Wrap
             width: parent.width - parent.leftPadding - parent.rightPadding
