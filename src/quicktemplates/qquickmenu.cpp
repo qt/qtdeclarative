@@ -1,5 +1,6 @@
 // Copyright (C) 2020 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+// Qt-Security score:significant reason:default
 
 #include "qquickmenu_p.h"
 #include "qquickmenu_p_p.h"
@@ -523,14 +524,16 @@ void QQuickMenuPrivate::setNativeMenuVisible(bool visible)
     this->visible = visible;
     syncWithNativeMenu();
 
-    QPoint offset;
-    QWindow *window = effectiveWindow(qGuiApp->topLevelWindows().first(), &offset);
-
     if (visible) {
-        lastDevicePixelRatio = window->devicePixelRatio();
+        QPoint offset;
+        QWindow *window = nullptr;
+        if (parentItem)
+            window = effectiveWindow(parentItem->window(), &offset);
+
+        lastDevicePixelRatio = window ? window->devicePixelRatio() : qGuiApp->devicePixelRatio();
 
         const QPointF globalPos = parentItem->mapToGlobal(x, y);
-        const QPoint windowPos = window->mapFromGlobal(globalPos.toPoint());
+        const QPoint windowPos = window ? window->mapFromGlobal(globalPos.toPoint()) : parentItem->mapToScene(QPoint(x, y)).toPoint();
         QRect targetRect(windowPos, QSize(0, 0));
         auto *daPriv = QQuickItemPrivate::get(parentItem)->deliveryAgentPrivate();
         Q_ASSERT(daPriv);

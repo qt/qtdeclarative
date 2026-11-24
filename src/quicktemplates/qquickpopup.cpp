@@ -1,5 +1,6 @@
 // Copyright (C) 2017 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+// Qt-Security score:significant reason:default
 
 #include "qquickpopup_p.h"
 #include "qquickpopup_p_p.h"
@@ -737,11 +738,11 @@ bool QQuickPopupPrivate::handleTouchEvent(QQuickItem *item, QTouchEvent *event)
 
             switch (point.state()) {
             case QEventPoint::Pressed:
-                return handlePress(item, item->mapToScene(point.position()), event->timestamp());
+                return handlePress(item, point.scenePosition(), event->timestamp());
             case QEventPoint::Updated:
-                return handleMove(item, item->mapToScene(point.position()), event->timestamp());
+                return handleMove(item, point.scenePosition(), event->timestamp());
             case QEventPoint::Released:
-                return handleRelease(item, item->mapToScene(point.position()), event->timestamp());
+                return handleRelease(item, point.scenePosition(), event->timestamp());
             default:
                 break;
             }
@@ -1112,17 +1113,27 @@ void QQuickPopupPrivate::adjustPopupItemParentAndWindow()
         if (visible) {
             if (!popupWindow) {
                 popupWindow = new QQuickPopupWindow(q, window);
-                popupWindow->setWidth(popupItem->width() + windowInsets().left() + windowInsets().right());
-                popupWindow->setHeight(popupItem->height() + windowInsets().top() + windowInsets().bottom());
-                popupWindow->setModality(modal ? Qt::ApplicationModal : Qt::NonModal);
+                // Changing the visual parent can cause the popup item's implicit width/height to change.
+                // We store the initial size here first, to ensure that we're resizing the window to the correct size.
+                const qreal initialWidth = popupItem->width() + windowInsets().left() + windowInsets().right();
+                const qreal initialHeight = popupItem->height() + windowInsets().top() + windowInsets().bottom();
+                popupItem->setParentItem(popupWindow->contentItem());
+                popupWindow->resize(qCeil(initialWidth), qCeil(initialHeight));
+                if (popupWndModality != Qt::NonModal)
+                    popupWindow->setModality(popupWndModality);
+                else
+                    popupWindow->setModality(modal ? Qt::ApplicationModal : Qt::NonModal);
                 popupItem->resetTitle();
                 popupWindow->setTitle(m_title);
             }
             popupItem->setParentItem(popupWindow->contentItem());
             popupItem->forceActiveFocus(Qt::PopupFocusReason);
         }
-        if (popupWindow)
-            popupWindow->setVisible(visible);
+        if (popupWindow && popupWindow->transientParent()) {
+            auto *transientParentPriv = QQuickWindowPrivate::get(qobject_cast<QQuickWindow *>(popupWindow->transientParent()));
+            if (!transientParentPriv->inDestructor)
+                popupWindow->setVisible(visible);
+        }
     } else {
         if (visible) {
             popupItem->setParentItem(overlay);
@@ -1145,6 +1156,7 @@ void QQuickPopupPrivate::adjustPopupItemParentAndWindow()
                 if (!hasZ)
                     popupItem->setZ(qMax(topPopupItem->z(), popupItem->z()));
             }
+            q->setModal((popupWndModality != Qt::NonModal) || modal);
         }
 
         popupItem->setTitle(m_title);
@@ -3195,6 +3207,7 @@ bool QQuickPopup::overlayEvent(QQuickItem *item, QEvent *event)
     // If \a item doesn't belong to any of these popups, but exists in an overlay subtree, we shouldn't filter the event,
     // since the item is supposed to be independent of any active popups.
     auto *overlay = QQuickOverlay::overlay(d->window);
+    Q_ASSERT(overlay);
     const QList<QQuickItem *> paintOrderChildItems = QQuickOverlayPrivate::get(overlay)->paintOrderChildItems();
     const qsizetype targetItemPaintOrderIndex = paintOrderChildItems.indexOf(findRootOfOverlaySubtree(item, overlay));
     const qsizetype popupItemPaintOrderIndex = paintOrderChildItems.indexOf(d->popupItem);
@@ -3415,6 +3428,12 @@ bool QQuickPopup::setAccessibleProperty(const char *propertyName, const QVariant
 {
     Q_D(QQuickPopup);
     return d->popupItem->setAccessibleProperty(propertyName, value);
+}
+
+void QQuickPopup::setWindowModality(const Qt::WindowModality modality)
+{
+    Q_D(QQuickPopup);
+    d->popupWndModality = modality;
 }
 
 QT_END_NAMESPACE

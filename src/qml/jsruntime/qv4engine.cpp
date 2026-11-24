@@ -114,6 +114,7 @@ int ExecutionEngine::s_maxCallDepth = -1;
 int ExecutionEngine::s_jitCallCountThreshold = 3;
 int ExecutionEngine::s_maxJSStackSize = 4 * 1024 * 1024;
 int ExecutionEngine::s_maxGCStackSize = 2 * 1024 * 1024;
+int ExecutionEngine::s_stackSizeSoftLimit = -1;
 
 ReturnedValue throwTypeError(const FunctionObject *b, const QV4::Value *, const QV4::Value *, int)
 {
@@ -161,6 +162,17 @@ static QtMetaContainerPrivate::QMetaSequenceInterface emptySequenceInterface()
     iface.destroyIteratorFn = [](const void *) {};
     iface.copyIteratorFn = [](void *, const void *) {};
     iface.diffIteratorFn = [](const void *, const void *) { return qsizetype(0); };
+
+    iface.createConstIteratorFn = [](const void *, QMetaSequenceInterface::Position) -> void * {
+        return nullptr;
+    };
+    iface.advanceConstIteratorFn = [](void *, qsizetype) {};
+    iface.compareConstIteratorFn = [](const void *, const void *) {
+        return true; /*all iterators are nullptr*/
+    };
+    iface.destroyConstIteratorFn = [](const void *) {};
+    iface.copyConstIteratorFn = [](void *, const void *) {};
+    iface.diffConstIteratorFn = [](const void *, const void *) { return qsizetype(0); };
     return iface;
 }
 
@@ -304,6 +316,12 @@ void ExecutionEngine::initializeStaticMembers()
     if (ok && envMaxGCStackSize > 0)
         s_maxGCStackSize = envMaxGCStackSize;
 
+    const int envStackSizeSoftLimit = qEnvironmentVariableIntValue("QV4_STACK_SOFT_LIMIT", &ok);
+    if (ok && envStackSizeSoftLimit > -1)
+        s_stackSizeSoftLimit = envStackSizeSoftLimit;
+    else
+        s_stackSizeSoftLimit = -1;
+
     if (qEnvironmentVariableIsSet("QV4_CRASH_ON_STACKOVERFLOW")) {
         s_maxCallDepth = std::numeric_limits<qint32>::max();
     } else {
@@ -362,13 +380,10 @@ ExecutionEngine::ExecutionEngine(QJSEngine *jsEngine)
         }
     }
 
-    if (s_maxCallDepth < 0) {
-        const StackProperties stack = stackProperties();
-        cppStackBase = stack.base;
-        cppStackLimit = stack.softLimit;
-    } else {
+    if (s_maxCallDepth < 0)
+        setCppStackProperties();
+    else
         callDepth = 0;
-    }
 
     // We allocate guard pages around our stacks.
     const size_t guardPages = 2 * WTF::pageSize();
@@ -2347,7 +2362,18 @@ void ExecutionEngine::createQtObject()
 {
     QV4::Scope scope(this);
     QtObject *qtObject = new QtObject(this);
-    QJSEngine::setObjectOwnership(qtObject, QJSEngine::JavaScriptOwnership);
+
+    if (publicEngine) {
+        // If we have a public engine, parent to that one so that we don't delete
+        // the instance on QQmlEngine::clearSingletons() we still need it as property
+        // of the global object after all.
+        QJSEngine::setObjectOwnership(qtObject, QJSEngine::CppOwnership);
+        qtObject->setParent(publicEngine);
+    } else {
+        // If we don't have a public engine, the object isn't exposed as a singleton.
+        // We can use JavaScript ownership to have it deleted by the last GC run.
+        QJSEngine::setObjectOwnership(qtObject, QJSEngine::JavaScriptOwnership);
+    }
 
     QV4::ScopedObject qtObjectWrapper(
                 scope, QV4::QObjectWrapper::wrap(this, qtObject));

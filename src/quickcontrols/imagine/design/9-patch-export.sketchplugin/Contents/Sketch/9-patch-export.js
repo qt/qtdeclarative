@@ -3,6 +3,7 @@
 // This plugin crops upscaled 9-patch PNG assets when exported from Sketch,
 // to ensure that 9-patch borders remain 1px wide when upscaled.
 //
+// Qt-Security score:significant reason:default
 function onExportSlices(context) {
     var exports = context.actionContext.exports;
     for (var i = 0; i < exports.count(); ++i) {

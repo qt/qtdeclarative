@@ -27,6 +27,8 @@ set(cpp_sources
     objectwithmethod.h
     person.cpp person.h
     qmlusing.h
+    recursiveObject.h
+    refuseWrite.h
     resettable.h
     scriptstringholder.h
     sequenceToIterable.h
@@ -53,6 +55,7 @@ set(qml_files
     BaseMember.qml
     BindingExpression.qml
     Categorizer.qml
+    CategorizerBase.qml
     CxxTypeFromDir.qml
     CxxTypeFromImplicit.qml
     Cycle1.qml
@@ -141,9 +144,11 @@ set(qml_files
     dateConversions.qml
     deadShoeSize.qml
     deadStoreLoop.qml
+    detachedListAssignment.qml
     detachedreferences.qml
     dialog.qml
     dialogButtonBox.qml
+    dynamicObjectProperty.qml
     dynamicscene.qml
     enforceSignature.qml
     enumConversion.qml
@@ -219,6 +224,8 @@ set(qml_files
     listPropertyAsModel.qml
     listToString.qml
     listlength.qml
+    markJSValue.qml
+    markRecursive.qml
     math.qml
     mathMinMax.qml
     mathOperations.qml
@@ -284,6 +291,7 @@ set(qml_files
     shadowedPrimitiveCmpEqNull.qml
     shared/Slider.qml
     shifts.qml
+    sideEffectOnArgument.qml
     signal.qml
     signalHandler.qml
     signalIndexMismatch.qml
@@ -332,6 +340,7 @@ set(qml_files
     versionmismatch.qml
     voidConversion.qml
     voidfunction.qml
+    writeBackReferenceObject.qml
     writeback.qml
     dummy_imports.qml
 )

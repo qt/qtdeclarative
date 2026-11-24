@@ -95,21 +95,6 @@ static ReturnedValue doGetIndexed(Heap::Sequence *p, qsizetype index)
     return v->asReturnedValue();
 }
 
-template<typename Compare>
-void sortSequence(Sequence *sequence, const Compare &compare)
-{
-    /* non-const */ Heap::Sequence *p = sequence->d();
-
-    QSequentialIterable iterable(p->metaSequence(), p->listType(), p->storagePointer());
-    if (iterable.canRandomAccessIterate()) {
-        std::sort(QSequentialIterable::RandomAccessIterator(iterable.mutableBegin()),
-                  QSequentialIterable::RandomAccessIterator(iterable.mutableEnd()),
-                  compare);
-    } else {
-        qWarning() << "Container has no suitable iterator for sorting";
-    }
-}
-
 static void *createVariantData(QMetaType type, QVariant *variant)
 {
     if (type == QMetaType::fromType<QVariant>())
@@ -179,40 +164,6 @@ struct SequenceOwnPropertyKeyIterator : ObjectOwnPropertyKeyIterator
     }
 };
 
-struct SequenceCompareFunctor
-{
-    SequenceCompareFunctor(QV4::ExecutionEngine *v4, const QV4::Value &compareFn)
-        : m_v4(v4), m_compareFn(&compareFn)
-    {}
-
-    bool operator()(const QVariant &lhs, const QVariant &rhs)
-    {
-        QV4::Scope scope(m_v4);
-        ScopedFunctionObject compare(scope, m_compareFn);
-        if (!compare)
-            return m_v4->throwTypeError();
-        Value *argv = scope.alloc(2);
-        argv[0] = m_v4->fromVariant(lhs);
-        argv[1] = m_v4->fromVariant(rhs);
-        QV4::ScopedValue result(scope, compare->call(m_v4->globalObject, argv, 2));
-        if (scope.hasException())
-            return false;
-        return result->toNumber() < 0;
-    }
-
-private:
-    QV4::ExecutionEngine *m_v4;
-    const QV4::Value *m_compareFn;
-};
-
-struct SequenceDefaultCompareFunctor
-{
-    bool operator()(const QVariant &lhs, const QVariant &rhs)
-    {
-        return lhs.toString() < rhs.toString();
-    }
-};
-
 void Heap::Sequence::initTypes(QMetaType listType, QMetaSequence metaSequence)
 {
     m_listType = listType.iface();
@@ -235,7 +186,7 @@ void Heap::Sequence::init(
     QMetaType listType, QMetaSequence metaSequence, const void *container,
     Heap::Object *object, int propertyIndex, Heap::ReferenceObject::Flags flags)
 {
-    ReferenceObject::init(object, propertyIndex, flags);
+    ReferenceObject::init(object, propertyIndex, flags | IsDirty);
     initTypes(listType, metaSequence);
 
     if (isStoredInline()) {
@@ -740,7 +691,6 @@ QV4::ReturnedValue SequencePrototype::method_setLength(
 
 void SequencePrototype::init()
 {
-    defineDefaultProperty(QStringLiteral("sort"), method_sort, 1);
     defineDefaultProperty(engine()->id_valueOf(), method_valueOf, 0);
     defineAccessorProperty(QStringLiteral("length"), method_getLength, method_setLength);
     defineDefaultProperty(QStringLiteral("shift"), method_shift, 0);
@@ -749,40 +699,6 @@ void SequencePrototype::init()
 ReturnedValue SequencePrototype::method_valueOf(const FunctionObject *f, const Value *thisObject, const Value *, int)
 {
     return Encode(thisObject->toString(f->engine()));
-}
-
-ReturnedValue SequencePrototype::method_sort(const FunctionObject *b, const Value *thisObject, const Value *argv, int argc)
-{
-    Scope scope(b);
-    QV4::ScopedObject o(scope, thisObject);
-    if (!o || !o->isV4SequenceType())
-        THROW_TYPE_ERROR();
-
-    if (argc >= 2)
-        return o.asReturnedValue();
-
-    Sequence *s = o->as<Sequence>();
-    if (!s)
-        return o.asReturnedValue();
-
-    Heap::Sequence *p = s->d();
-    if (!p->isStoredInline())
-        return ArrayPrototype::method_sort(b, thisObject, argv, argc);
-
-    if (p->isReadOnly())
-        THROW_TYPE_ERROR();
-    if (p->isReference() && !p->loadReference())
-        THROW_TYPE_ERROR();
-
-    if (argc == 1 && argv[0].as<FunctionObject>())
-        sortSequence(s, SequenceCompareFunctor(b->engine(), argv[0]));
-    else
-        sortSequence(s, SequenceDefaultCompareFunctor());
-
-    if (p->object())
-        p->storeReference();
-
-    return o.asReturnedValue();
 }
 
 ReturnedValue SequencePrototype::method_shift(

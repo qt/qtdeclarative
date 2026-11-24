@@ -54,6 +54,7 @@ private slots:
     void clearCacheDuringInsertion();
     void viewUpdatedOnDelegateChoiceAffectingRoleChange();
     void proxyModelWithDelayedSourceModelInListView();
+    void recursiveDrain();
 };
 
 class BaseAbstractItemModel : public QAbstractItemModel
@@ -854,6 +855,17 @@ void tst_QQmlDelegateModel::proxyModelWithDelayedSourceModelInListView()
     QVERIFY(listView);
     const auto delegateModel = QQuickItemViewPrivate::get(listView)->model;
     QTRY_COMPARE(listView->count(), 1);
+}
+
+void tst_QQmlDelegateModel::recursiveDrain()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("recursiveDrain.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+
+    QTRY_VERIFY(o->property("height").toDouble() < 4.0);
 }
 
 QTEST_MAIN(tst_QQmlDelegateModel)

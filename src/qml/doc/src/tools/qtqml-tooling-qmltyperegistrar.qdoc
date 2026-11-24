@@ -9,6 +9,6 @@
 \ingroup qtqml-tooling-internal
 
 \c qmltyperegistrar generates C++ code to register C++ classes to QML and a
-\c{.qmltypes} file containing a JSON description of the classes.
+\c{.qmltypes} file containing a QML description of the classes.
 
 */

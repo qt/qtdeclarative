@@ -1290,6 +1290,11 @@ void TestQmllint::dirtyQmlSnippet_data()
                u"Foo {}\n"_s
             << Result{ { { "Component is missing required property bla from Foo"_L1, 2, 1 },
                          { "Component is missing required property bla from Foo"_L1, 3, 1 } } };
+    QTest::newRow("unspecializedList")
+            << u"property list l"_s
+            << Result{ { { "list was not found. Did you add all imports and dependencies? list is "
+                           "not a type. It requires an element type argument (eg. list<int>)"_L1,
+                           1, 1 } } };
 }
 
 void TestQmllint::dirtyQmlSnippet()
@@ -1318,13 +1323,16 @@ void TestQmllint::cleanQmlSnippet_data()
             << u"Item { Component { id: comp; required property var bla; } }"_s;
     QTest::newRow("requiredInInlineComponent")
             << u"Item { component Foo: Item { required property var bla; } }"_s;
+    QTest::newRow("ambiguity-enum-and-chained-attached-property")
+            << u"import EnumList\nFlexboxLayout { direction: FlexboxLayout.Row; }"_s;
 }
 
 void TestQmllint::cleanQmlSnippet()
 {
     QFETCH(QString, code);
 
-    const QString qmlCode = "import QtQuick\nItem {%1}"_L1.arg(code);
+    const QString qmlCode =
+            code.startsWith("import"_L1) ? code : "import QtQuick\nItem {%1}"_L1.arg(code);
     const Result result = Result::clean();
 
     QJsonArray warnings;
@@ -1437,6 +1445,7 @@ void TestQmllint::cleanQmlCode_data()
     QTest::newRow("jsmoduleimport") << QStringLiteral("jsmoduleimport.qml");
     QTest::newRow("overridescript") << QStringLiteral("overridescript.qml");
     QTest::newRow("multiExtension") << QStringLiteral("multiExtension.qml");
+    QTest::newRow("requiredPropertySetViaOnBinding") << QStringLiteral("requiredPropertySetViaOnBinding.qml");
     QTest::newRow("segFault") << QStringLiteral("SegFault.qml");
     QTest::newRow("grouped scope failure") << QStringLiteral("groupedScope.qml");
     QTest::newRow("layouts depends quick") << QStringLiteral("layouts.qml");

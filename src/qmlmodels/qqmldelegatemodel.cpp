@@ -611,8 +611,11 @@ QQmlDelegateModel::ReleaseFlags QQmlDelegateModelPrivate::release(QObject *objec
 
 void QQmlDelegateModelPrivate::destroyCacheItem(QQmlDelegateModelItem *cacheItem)
 {
-    emitDestroyingItem(cacheItem->object);
-    cacheItem->destroyObject();
+    if (QObject *object = cacheItem->object) {
+        emitDestroyingItem(object);
+        cacheItem->destroyObject();
+    }
+
     if (cacheItem->incubationTask) {
         releaseIncubator(cacheItem->incubationTask);
         cacheItem->incubationTask = nullptr;
@@ -3955,16 +3958,29 @@ void QQmlReusableDelegateModelItemsPool::drain(int maxPoolTime, std::function<vo
     // items should stay in "circulation", even if they are not recycled right away.
     qCDebug(lcItemViewDelegateRecycling) << "pool size before drain:" << m_reusableItemsPool.size();
 
-    for (auto it = m_reusableItemsPool.begin(); it != m_reusableItemsPool.end();) {
-        auto modelItem = *it;
-        modelItem->poolTime++;
-        if (modelItem->poolTime <= maxPoolTime) {
-            ++it;
-        } else {
-            it = m_reusableItemsPool.erase(it);
-            releaseItem(modelItem);
-        }
+    if (maxPoolTime == 0) {
+        // Special-case 0 because it's so common and so easy to handle.
+        const QList<QQmlDelegateModelItem *> removed = std::exchange(m_reusableItemsPool, {});
+        for (QQmlDelegateModelItem *item : removed)
+            releaseItem(item);
+        qCDebug(lcItemViewDelegateRecycling) << "pool size after drain: 0";
+        return;
     }
+
+    const auto begin = m_reusableItemsPool.begin();
+    const auto oldEnd = m_reusableItemsPool.end();
+    const auto newEnd = std::stable_partition(
+            begin, oldEnd,
+            [maxPoolTime](QQmlDelegateModelItem *item) { return item->poolTime < maxPoolTime; });
+    std::for_each(begin, newEnd, [](QQmlDelegateModelItem *item) { ++item->poolTime; });
+
+    QVarLengthArray<QQmlDelegateModelItem *> removed;
+    removed.reserve(oldEnd - newEnd);
+    std::move(newEnd, oldEnd, std::back_inserter(removed));
+    m_reusableItemsPool.erase(newEnd, oldEnd);
+
+    for (QQmlDelegateModelItem *item : removed)
+        releaseItem(item);
 
     qCDebug(lcItemViewDelegateRecycling) << "pool size after drain:" << m_reusableItemsPool.size();
 }

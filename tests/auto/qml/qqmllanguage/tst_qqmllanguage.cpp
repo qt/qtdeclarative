@@ -491,6 +491,16 @@ private slots:
 
     void assignWrongTypeToObjectList();
 
+    void colorWithoutQuick();
+
+    void referenceObjectDoesNotFetchBeforeNotify_data();
+    void referenceObjectDoesNotFetchBeforeNotify();
+    void referenceObjectFetchesAfterNotify();
+    void dateObjectFetchesAfterNotify();
+    void referenceToSingletonReadsBackOnlyWhenRequired();
+    void referenceToBindableReadsBackOnlyWhenRequired();
+    void referenceObjectChainReadsBackAsRequiredBasedOnParentSignals();
+
 private:
     QQmlEngine engine;
     QStringList defaultImportPathList;
@@ -8962,11 +8972,6 @@ void tst_qqmllanguage::jsonArrayPropertyBehavesLikeAnArray() {
     QVERIFY(o->property("jsonArrayWasShifted").toBool());
     QVERIFY(o->property("jsonArrayWasSpliced").toBool());
     QVERIFY(o->property("jsonArrayWasUnshifted").toBool());
-    QEXPECT_FAIL(
-        "",
-        "The sort method for sequences will not currently work with QJsonArray. See QTBUG-125400.",
-        Continue
-    );
     QVERIFY(o->property("jsonArrayWasSorted").toBool());
 }
 
@@ -9316,6 +9321,114 @@ void tst_qqmllanguage::assignWrongTypeToObjectList()
     QVERIFY(!component.isReady());
     QVERIFY(QRegularExpression(".*Cannot assign object of type \"QQuickFrameAnimation\""_L1
         + " to list property \"animations\"; expected \"QQuickAbstractAnimation\""_L1).match(component.errorString()).hasMatch());
+}
+
+void tst_qqmllanguage::colorWithoutQuick()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("colorWithoutQuick.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+    MyTypeObject *t = qobject_cast<MyTypeObject *>(o.data());
+    QVERIFY(t);
+    const QColor expected = QColor::fromString("grey");
+    QVERIFY(expected.isValid());
+    QCOMPARE(t->colorProperty(), expected);
+}
+
+void tst_qqmllanguage::referenceObjectDoesNotFetchBeforeNotify_data() {
+    QTest::addColumn<QString>("filepath");
+
+    QTest::newRow("Accessing Sequence length") << "referenceObjectDoesNotFetchWithoutNotifyEventSequenceLength.qml";
+    QTest::newRow("Stringify the property") << "referenceObjectDoesNotFetchWithoutNotifyEventStringify.qml";
+    QTest::newRow("Spread on list") << "referenceObjectDoesNotFetchWithoutNotifyEventSpread.qml";
+    QTest::newRow("DateObject") << "referenceObjectDoesNotFetchWithoutNotifyEventDateObject.qml";
+}
+
+void tst_qqmllanguage::referenceObjectDoesNotFetchBeforeNotify() {
+    QFETCH(QString, filepath);
+
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl(filepath));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+
+    auto *readCounter = qobject_cast<ReadCounter *>(o.data());
+    QVERIFY(readCounter);
+
+    QCOMPARE(readCounter->timesRead, 1);
+}
+
+void tst_qqmllanguage::referenceObjectFetchesAfterNotify() {
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("referenceObjectFetchesAfterNotify.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+
+    auto *readCounter = qobject_cast<ReadCounter *>(o.data());
+    QVERIFY(readCounter);
+
+    QCOMPARE(readCounter->timesRead, readCounter->property("accessesCount").toInt());
+}
+
+void tst_qqmllanguage::dateObjectFetchesAfterNotify() {
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("dateObjectFetchesAfterNotify.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+
+    auto *readCounter = qobject_cast<ReadCounter *>(o.data());
+    QVERIFY(readCounter);
+
+    QEXPECT_FAIL("", "Date object is not a reference object in 6.8.", Continue);
+    QCOMPARE(readCounter->timesRead, readCounter->property("accessesCount").toInt());
+}
+
+void tst_qqmllanguage::referenceToSingletonReadsBackOnlyWhenRequired() {
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("referenceToSingletonReadsBackOnlyWhenRequired.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+
+    auto *component = qobject_cast<QObject *>(o.data());
+    QVERIFY(component);
+
+    QObject *rawSingleton = nullptr;
+    getSingletonInstance(engine, "referenceToSingletonReadsBackOnlyWhenRequired.qml", "singletonInstance", &rawSingleton);
+
+    ReadCounter* readCounterSingleton = qobject_cast<ReadCounter*>(rawSingleton);
+
+    QCOMPARE(readCounterSingleton->timesRead, 8);
+    QCOMPARE(component->property("finalQualityLevel").toInt(), readCounterSingleton->getValueType().quality());
+}
+
+void tst_qqmllanguage::referenceToBindableReadsBackOnlyWhenRequired() {
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("referenceToBindableReadsBackOnlyWhenRequired.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+
+    auto *readCounter = qobject_cast<ReadCounter *>(o.data());
+    QVERIFY(readCounter);
+
+    QCOMPARE(readCounter->timesRead, 5);
+    QCOMPARE(readCounter->property("finalLength").toInt(), readCounter->bindableProperty().value().size());
+}
+
+void tst_qqmllanguage::referenceObjectChainReadsBackAsRequiredBasedOnParentSignals() {
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("referenceObjectChainReadsBackAsRequiredBasedOnParentSignals.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+
+    auto *readCounter = qobject_cast<ReadCounter *>(o.data());
+    QVERIFY(readCounter);
+
+    auto inner = readCounter->getInner();
+
+    QEXPECT_FAIL("", "Date object is not a reference object in 6.8.", Continue);
+    QCOMPARE(inner.timesRead, 8);
 }
 
 QTEST_MAIN(tst_qqmllanguage)

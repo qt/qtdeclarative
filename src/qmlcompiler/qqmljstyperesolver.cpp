@@ -1,5 +1,6 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+// Qt-Security score:significant
 
 #include "qqmljstyperesolver_p.h"
 
@@ -312,7 +313,7 @@ QQmlJSRegisterContent QQmlJSTypeResolver::typeForArithmeticUnaryOperation(
         return builtinType(int32Type());
     case UnaryOperator::Plus:
         if (isIntegral(operand))
-            return operand;
+            return builtinType(comparableType(containedType(operand)));
         Q_FALLTHROUGH();
     default:
         if (equals(containedType(operand), boolType()))
@@ -1597,12 +1598,13 @@ QQmlJSRegisterContent QQmlJSTypeResolver::memberType(
     if (type.isType()) {
         const auto content = type.type();
         const auto result = memberType(content, name, type.resultLookupIndex(), lookupIndex);
-        if (result.isValid())
+        if (result.isValid() && result.variant() != QQmlJSRegisterContent::ObjectAttached)
             return result;
 
-        // If we didn't find anything and it's an attached type,
-        // we might have an enum of the attaching type.
-        return memberEnumType(type.scopeType(), name);
+        // prioritize enums over chained attached types
+        if (auto enumResult = memberEnumType(type.scopeType(), name); enumResult.isValid())
+            return enumResult;
+        return result;
     }
     if (type.isProperty())
         return memberType(type.property().type(), name, type.resultLookupIndex(), lookupIndex);

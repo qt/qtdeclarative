@@ -25,6 +25,14 @@ static QJSValue myQJSValueQObjectSingleton(QQmlEngine *engine, QJSEngine *script
     return value;
 }
 
+static QObject *readCounterSingleton(QQmlEngine *engine, QJSEngine *scriptEngine)
+{
+    Q_UNUSED(engine);
+    Q_UNUSED(scriptEngine);
+
+    return new ReadCounter();
+}
+
 void registerTypes()
 {
     qmlRegisterInterface<MyInterface>("MyInterface", 1);
@@ -191,6 +199,8 @@ void registerTypes()
     qmlRegisterTypesAndRevisions<NestedVectors>("Test", 1);
 
     qmlRegisterTypesAndRevisions<BindablePoint>("Test", 1);
+    qmlRegisterTypesAndRevisions<ReadCounter>("Test", 1);
+    qmlRegisterSingletonType<ReadCounter>("Test", 1, 0, "ReadCounterSingleton", readCounterSingleton);
 }
 
 QVariant myCustomVariantTypeConverter(const QString &data)

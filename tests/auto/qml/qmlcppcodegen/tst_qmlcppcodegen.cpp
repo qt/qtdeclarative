@@ -11,6 +11,7 @@
 #include <data/listprovider.h>
 #include <data/objectwithmethod.h>
 #include <data/qmlusing.h>
+#include <data/refuseWrite.h>
 #include <data/resettable.h>
 #include <data/sequenceToIterable.h>
 #include <data/takenumber.h>
@@ -94,8 +95,10 @@ private slots:
     void dateConstruction();
     void dateConversions();
     void deadShoeSize();
+    void detachedListAssignment();
     void detachedReferences();
     void dialogButtonBox();
+    void dynamicObjectProperty();
     void enumConversion();
     void enumFromBadSingleton();
     void enumLookup();
@@ -224,6 +227,7 @@ private slots:
     void reduceWithNullThis();
     void readEnumFromInstance();
     void readonlyListProperty();
+    void refuseWrite();
     void registerElimination();
     void registerPropagation();
     void renameAdjust();
@@ -243,6 +247,7 @@ private slots:
     void shadowedAsCasts();
     void shadowedMethod();
     void shadowedPrimitiveCmpEqNull();
+    void sideEffectOnArgument();
     void shifts();
     void signalHandler();
     void signalIndexMismatch();
@@ -1064,6 +1069,20 @@ void tst_QmlCppCodegen::collectGarbageDuringAotCode()
     QCOMPARE(inner->objectName(), u"dynamic"_s);
 
     QCOMPARE(o->property("gcRun").toInt(), 1);
+
+    QQmlComponent c2(&engine, QUrl(u"qrc:/qt/qml/TestTypes/markRecursive.qml"_s));
+    QVERIFY2(c2.isReady(), qPrintable(c2.errorString()));
+    QScopedPointer<QObject> o2(c2.create());
+    QVERIFY(!o2.isNull());
+
+    QTRY_COMPARE_GT(o2->objectName().toInt(), 10);
+
+    QQmlComponent c3(&engine, QUrl(u"qrc:/qt/qml/TestTypes/markJSValue.qml"_s));
+    QVERIFY2(c3.isReady(), qPrintable(c3.errorString()));
+    QScopedPointer<QObject> o3(c3.create());
+    QVERIFY(!o3.isNull());
+
+    QTRY_COMPARE_GT(o3->property("count").toInt(), 10);
 }
 
 void tst_QmlCppCodegen::colorAsVariant()
@@ -1611,6 +1630,33 @@ void tst_QmlCppCodegen::deadShoeSize()
     QCOMPARE(o->property("shoeSize").toInt(), 0);
 }
 
+void tst_QmlCppCodegen::detachedListAssignment()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/detachedListAssignment.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(o);
+    QCOMPARE(o->property("changes").toInt(), 0);
+
+    QTest::ignoreMessage(QtDebugMsg, "Return value (l): 2");
+    QTest::ignoreMessage(QtDebugMsg, "root.testProp before assigning l: 0");
+    QTest::ignoreMessage(QtDebugMsg, "root.testProp after assigning l: 2");
+    QMetaObject::invokeMethod(o.data(), "testF");
+
+    // Changes only once in total, not once per element added
+    QCOMPARE(o->property("changes").toInt(), 1);
+
+    QTest::ignoreMessage(QtDebugMsg, "Return value (l): 2");
+    QTest::ignoreMessage(QtDebugMsg, "root.testProp before assigning l: 2");
+    QTest::ignoreMessage(QtDebugMsg, "root.testProp after assigning l: 2");
+    QMetaObject::invokeMethod(o.data(), "testG");
+
+    // No further changes: The lists stay the same
+    QCOMPARE(o->property("changes").toInt(), 1);
+}
+
 void tst_QmlCppCodegen::detachedReferences()
 {
     QQmlEngine engine;
@@ -1685,6 +1731,18 @@ void tst_QmlCppCodegen::dialogButtonBox()
 
     QCOMPARE(footer->property("standardButtons").value<QPlatformDialogHelper::StandardButton>(),
              QPlatformDialogHelper::Ok | QPlatformDialogHelper::Cancel);
+}
+
+void tst_QmlCppCodegen::dynamicObjectProperty()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/dynamicObjectProperty.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(o);
+
+    QCOMPARE(o->objectName(), u"6299"_s);
 }
 
 void tst_QmlCppCodegen::enumConversion()
@@ -4599,6 +4657,86 @@ void tst_QmlCppCodegen::reduceWithNullThis()
     QCOMPARE(object->property("preferredHeight2").toDouble(), 28.0);
 }
 
+void tst_QmlCppCodegen::refuseWrite()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine, QUrl(u"qrc:/qt/qml/TestTypes/writeBackReferenceObject.qml"_s));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QScopedPointer<QObject> object(component.create());
+    QVERIFY(!object.isNull());
+
+    QObject *a = object->property("a").value<QObject*>();
+    QVERIFY(a);
+    QVERIFY(a->property("things").value<QVariantList>().isEmpty());
+
+    RefuseWrite *refuse = qobject_cast<RefuseWrite *>(object.data());
+    QVERIFY(refuse->things().isEmpty());
+    QCOMPARE(refuse->pendingChanges(), 0);
+
+    QMetaObject::invokeMethod(object.data(), "idToId");
+
+    QTRY_COMPARE(refuse->pendingChanges(), 0);
+    QCOMPARE(refuse->things(), QVariantList({QVariant(), QVariant::fromValue<double>(42.25)}));
+    QVERIFY(a->property("things").value<QVariantList>().isEmpty());
+
+    QMetaObject::invokeMethod(object.data(), "scopeToScope");
+
+    QTRY_COMPARE(refuse->pendingChanges(), 0);
+    QCOMPARE(refuse->things(), QVariantList({
+        QVariant::fromValue<double>(0.5),
+        QVariant::fromValue<double>(42.25)
+    }));
+    QVERIFY(a->property("things").value<QVariantList>().isEmpty());
+
+    QMetaObject::invokeMethod(object.data(), "idToScope");
+
+    QTRY_COMPARE(refuse->pendingChanges(), 0);
+    QCOMPARE(refuse->things(), QVariantList({
+        QVariant::fromValue<double>(0.5),
+        QVariant::fromValue<double>(42.25),
+        QVariant::fromValue<double>(3),
+    }));
+    QVERIFY(a->property("things").value<QVariantList>().isEmpty());
+
+    QMetaObject::invokeMethod(object.data(), "scopeToId");
+
+    QTRY_COMPARE(refuse->pendingChanges(), 0);
+    QCOMPARE(refuse->things(), QVariantList({
+        QVariant::fromValue<double>(0.5),
+        QVariant::fromValue<double>(42.25),
+        QVariant::fromValue<double>(3),
+        QVariant::fromValue<double>(4),
+    }));
+    QVERIFY(a->property("things").value<QVariantList>().isEmpty());
+
+    QMetaObject::invokeMethod(object.data(), "scopeToUnrelated");
+
+    QTRY_COMPARE(refuse->pendingChanges(), 0);
+    const QVariantList expected5 = QVariantList({
+        QVariant::fromValue<double>(0.5),
+        QVariant::fromValue<double>(42.25),
+        QVariant::fromValue<double>(3),
+        QVariant::fromValue<double>(4),
+        QVariant::fromValue<double>(5),
+    });
+    QCOMPARE(refuse->things(), expected5);
+    QCOMPARE(a->property("things").value<QVariantList>(), expected5);
+
+    QMetaObject::invokeMethod(object.data(), "idToUnrelated");
+
+    QTRY_COMPARE(refuse->pendingChanges(), 0);
+    const QVariantList expected6 = QVariantList({
+        QVariant::fromValue<double>(0.5),
+        QVariant::fromValue<double>(42.25),
+        QVariant::fromValue<double>(3),
+        QVariant::fromValue<double>(4),
+        QVariant::fromValue<double>(5),
+        QVariant::fromValue<double>(6),
+    });
+    QCOMPARE(refuse->things(), expected6);
+    QCOMPARE(a->property("things").value<QVariantList>(), expected6);
+}
+
 void tst_QmlCppCodegen::readEnumFromInstance()
 {
     QQmlEngine engine;
@@ -4937,6 +5075,18 @@ void tst_QmlCppCodegen::shadowedPrimitiveCmpEqNull()
     QQmlEngine e;
     QQmlComponent c(&e, QUrl(u"qrc:/qt/qml/TestTypes/shadowedPrimitiveCmpEqNull.qml"_s));
     QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+}
+
+void tst_QmlCppCodegen::sideEffectOnArgument()
+{
+    QQmlEngine e;
+    QQmlComponent c(&e, QUrl(u"qrc:/qt/qml/TestTypes/sideEffectOnArgument.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+
+    QTest::ignoreMessage(QtInfoMsg, "check ok");
+
     QScopedPointer<QObject> o(c.create());
     QVERIFY(!o.isNull());
 }
@@ -5642,6 +5792,17 @@ void tst_QmlCppCodegen::variantMapLookup()
     QVERIFY(!o.isNull());
     QCOMPARE(o->property("i"), 42);
     QCOMPARE(o->property("j"), 42);
+    QCOMPARE(o->property("foo"), u"blue"_s);
+
+    // Does nothing in 6.8
+    QMetaObject::invokeMethod(o.data(), "doI");
+    QCOMPARE(o->property("i"), 42);
+    QCOMPARE(o->property("j"), 42);
+    QCOMPARE(o->property("foo"), u"blue"_s);
+
+    int result = 0;
+    QMetaObject::invokeMethod(o.data(), "doZ", Q_RETURN_ARG(int, result));
+    QCOMPARE(result, 43);
 }
 
 void tst_QmlCppCodegen::variantReturn()
@@ -5695,9 +5856,9 @@ void tst_QmlCppCodegen::variantMap()
     QCOMPARE(o->property("r"), QVariant::fromValue(QRectF(12, 13, 14, 15)));
 
     const QVariantMap expected = QVariantMap {
-        { u"1"_s, QVariant::fromValue<std::nullptr_t>(nullptr) },
-        { u"19"_s, QVariant::fromValue(u"19"_s) },
-        { u"25"_s, QVariant() }
+        { u"a1"_s, QVariant::fromValue<std::nullptr_t>(nullptr) },
+        { u"a19"_s, QVariant::fromValue(u"19"_s) },
+        { u"a25"_s, QVariant() }
     };
 
     QCOMPARE(o->property("v").toMap(), expected);
