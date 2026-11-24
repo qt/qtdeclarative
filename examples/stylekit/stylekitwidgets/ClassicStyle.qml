@@ -262,6 +262,7 @@ Style {
 
         control {
             text.color: "lightgray"
+            disabled.text.color: "darkgray"
             background {
                 border.color: "#3d373b"
                 color: "#8e848a"
@@ -305,6 +306,7 @@ Style {
         }
 
         textInput {
+            text.color: "black"
             background.color: "white"
         }
 
@@ -322,19 +324,6 @@ Style {
             background.color: Color.lighter("#544e52", 1.3)
             background.border.color: "#3d373b"
         }
-
-        palettes {
-            system.window: "#544e52"
-            textField.text: "black"
-            spinBox.highlight: "blue"
-            button {
-                buttonText: "white"
-                highlightedText: "white"
-                brightText: "white"
-                disabled.buttonText: "darkgray"
-                disabled.highlightedText: "darkgray"
-            }
-        }
     }
 
     // In addition to 'light' and 'dark', you can define as many themes as you want.
@@ -344,8 +333,14 @@ Style {
     CustomTheme {
         name: "HighContrast"
         theme: Theme {
+            applicationWindow {
+                background.color: "white"
+            }
+
             control {
                 transition: null
+                text.color: "black"
+                disabled.text.color: "gray"
 
                 background {
                     height: 40
@@ -437,18 +432,6 @@ Style {
                 indicator.foreground.margins: 3
                 indicator.foreground.color: "lightgray"
             }
-
-            palettes {
-                system.window: "white"
-                textField.text: "black"
-                button {
-                    buttonText: "black"
-                    highlightedText: "black"
-                    brightText: "black"
-                    disabled.buttonText: "white"
-                    disabled.highlightedText: "white"
-                }
-            }
         }
     }
 
@@ -480,6 +463,8 @@ Style {
                     color: "#1c261c"
                     bold: true
                 }
+
+                disabled.text.color: "lightgray"
 
                 hovered {
                     background {
@@ -533,19 +518,6 @@ Style {
 
             textInput {
                 background.color: "white"
-            }
-
-            palettes {
-                system.window: "#547454"
-                textField.text: "green"
-                textField.placeholderText: "#678367"
-                checkBox.buttonText: "white"
-                button {
-                    buttonText: "black"
-                    highlightedText: "white"
-                    disabled.buttonText: "lightgray"
-                    disabled.highlightedText: "lightgray"
-                }
             }
         }
     }

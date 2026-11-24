@@ -506,33 +506,6 @@ Style {
                 color: "tan"
             }
         }
-
-        // In a theme, you can also configure the theme palettes. These palettes act as
-        // the base palettes for the entire application. The theme palettes in Qt Quick
-        // are a combination of colors fetched from the operating system (including the
-        // currently active OS theme) and any colors you override in the 'palettes'
-        // section below.
-        //
-        // Because of this, StyleKit styles do not bind colors to the palette by default
-        // (except for the accent color). Otherwise, the style’s appearance would vary
-        // across platforms, since each platform defines its own palette—unless you
-        // explicitly override all palette colors here. If you do want palette-based
-        // behavior, you can bind properties to palette colors, e.g.:
-        // 'button.text.color: palette.textColor'.
-
-        palettes {
-            system.window: "gainsboro"
-            textField.text: "#4e4e4e"
-            spinBox.highlight: "lightgray"
-
-            button {
-                buttonText: "black"
-                highlightedText: "black"
-                brightText: "#4e4e4e"
-                disabled.buttonText: "#4e4e4e"
-                disabled.highlightedText: "#4e4e4e"
-            }
-        }
     }
 
     dark: Theme {
@@ -636,6 +609,7 @@ Style {
         }
 
         textInput {
+            text.color: "black"
             background.color: "white"
         }
 
@@ -669,19 +643,6 @@ Style {
                 color: "thistle"
             }
         }
-
-        palettes {
-            system.window: "#544e52"
-            textField.text: "black"
-            spinBox.highlight: "blue"
-            button {
-                buttonText: "white"
-                highlightedText: "white"
-                brightText: "white"
-                disabled.buttonText: "darkgray"
-                disabled.highlightedText: "darkgray"
-            }
-        }
     }
 
     // In addition to 'light' and 'dark', you can define as many themes as you want.
@@ -691,6 +652,10 @@ Style {
     CustomTheme {
         name: "HighContrast"
         theme: Theme {
+            applicationWindow {
+                background.color: "white"
+            }
+
             control {
                 transition: null
 
@@ -883,18 +848,6 @@ Style {
                 hovered.background.color: "white"
                 hovered.text.color: "black"
             }
-
-            palettes {
-                system.window: "white"
-                textField.text: "black"
-                button {
-                    buttonText: "black"
-                    highlightedText: "black"
-                    brightText: "black"
-                    disabled.buttonText: "white"
-                    disabled.highlightedText: "white"
-                }
-            }
         }
     }
 
@@ -950,6 +903,7 @@ Style {
                 }
 
                 disabled {
+                    text.color: "lightgray"
                     background {
                         color: "#80a080"
                         shadow.color: "transparent"
@@ -1014,19 +968,6 @@ Style {
                     color: "lime"
                     border.color: "lime"
                     shadow.color: "lime"
-                }
-            }
-
-            palettes {
-                system.window: "#547454"
-                textField.text: "green"
-                textField.placeholderText: "#678367"
-                checkBox.buttonText: "white"
-                button {
-                    buttonText: "black"
-                    highlightedText: "white"
-                    disabled.buttonText: "lightgray"
-                    disabled.highlightedText: "lightgray"
                 }
             }
         }

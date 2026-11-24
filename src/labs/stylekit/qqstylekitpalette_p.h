@@ -22,9 +22,14 @@
 
 QT_BEGIN_NAMESPACE
 
-class QQStyleKitPalette : public QObject
+#if QT_DEPRECATED_SINCE(6, 13)
+
+class QT_DEPRECATED_VERSION_X_6_13("Set the colors directly on the controls instead, for example "
+                                   "'button.text.color'.")
+QQStyleKitPalette : public QObject, public QQmlParserStatus
 {
     Q_OBJECT
+    Q_INTERFACES(QQmlParserStatus)
     Q_PROPERTY(QQuickPalette *system READ system NOTIFY systemChanged FINAL)
     Q_PROPERTY(QQuickPalette *checkBox READ checkBox NOTIFY checkBoxChanged FINAL)
     Q_PROPERTY(QQuickPalette *button READ button NOTIFY buttonChanged FINAL)
@@ -45,6 +50,9 @@ class QQStyleKitPalette : public QObject
 public:
     QQStyleKitPalette(QObject *parent = nullptr);
 
+    void classBegin() override;
+    void componentComplete() override;
+
     QQuickPalette *system() const;
     QQuickPalette *checkBox() const;
     QQuickPalette *button() const;
@@ -62,6 +70,8 @@ public:
 
     QQStyleKitPalette *fallbackPalette() const;
     void setFallbackPalette(QQStyleKitPalette *fallback);
+
+    bool isAnySet() const { return m_setMask != 0; }
 
 signals:
     void systemChanged();
@@ -111,6 +121,8 @@ private:
 
     friend class QQStyleKitTheme;
 };
+
+#endif // QT_DEPRECATED_SINCE(6, 13)
 
 QT_END_NAMESPACE
 

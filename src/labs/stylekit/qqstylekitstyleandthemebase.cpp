@@ -4,7 +4,12 @@
 #include "qqstylekitstyleandthemebase_p.h"
 #include "qqstylekitvariation_p.h"
 
+#include <QtQml/qqmlinfo.h>
+
 QT_BEGIN_NAMESPACE
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
 
 /*!
     \qmltype AbstractStyle
@@ -46,8 +51,11 @@ QQStyleKitFont *QQStyleKitStyleAndThemeBase::fonts()
     return &m_fonts;
 }
 
+#if QT_DEPRECATED_SINCE(6, 13)
 /*!
     \qmlproperty StylePalette AbstractStyle::palettes
+    \deprecated [6.13] Set the colors directly on the controls instead, for
+    example \c {button.text.color}.
 
     Grouped property for configuring per-control \l [QML]{Palette}{palettes}.
     Palettes can be set system-wide or for individual control types.
@@ -69,6 +77,22 @@ QQStyleKitPalette *QQStyleKitStyleAndThemeBase::palettes()
 {
     return &m_palettes;
 }
+#endif // QT_DEPRECATED_SINCE(6, 13)
+
+void QQStyleKitStyleAndThemeBase::componentComplete()
+{
+    QQStyleKitControls::componentComplete();
+
+#if QT_DEPRECATED_SINCE(6, 13)
+    if (m_palettes.isAnySet()) {
+        qmlWarning(this) << "'palettes' is deprecated and will be removed in a future release. "
+                            "Set the colors directly on the controls instead, for example "
+                            "'button.text.color'.";
+    }
+#endif
+}
+
+QT_WARNING_POP
 
 QT_END_NAMESPACE
 

@@ -246,8 +246,13 @@ void QQStyleKitStyle::setFallbackStyle(QQStyleKitStyle *fallbackStyle)
 
     m_fallbackStyle = fallbackStyle;
 
+#if QT_DEPRECATED_SINCE(6, 13)
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
     if (palettes())
         palettes()->setFallbackPalette(m_fallbackStyle ? m_fallbackStyle->palettes() : nullptr);
+    QT_WARNING_POP
+#endif
 
     if (fonts())
         fonts()->setFallbackFont(m_fallbackStyle ? m_fallbackStyle->fonts() : nullptr);
@@ -431,8 +436,14 @@ void QQStyleKitStyle::recreateTheme()
 
     if (m_theme->fonts())
         m_theme->fonts()->setFallbackFont(fonts());
+
+#if QT_DEPRECATED_SINCE(6, 13)
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
     if (m_theme->palettes())
         m_theme->palettes()->setFallbackPalette(palettes());
+    QT_WARNING_POP
+#endif
 
     emit themeChanged();
 }
@@ -531,7 +542,7 @@ QPalette QQStyleKitStyle::effectivePalette() const
 void QQStyleKitStyle::componentComplete()
 {
     Q_ASSERT(!m_completed);
-    QQStyleKitControls::componentComplete();
+    QQStyleKitStyleAndThemeBase::componentComplete();
 
     executeFallbackStyle();
     parseThemes();

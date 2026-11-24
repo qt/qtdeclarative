@@ -3,11 +3,29 @@
 
 #include "qqstylekitpalette_p.h"
 
+#include <QtQml/qqmlinfo.h>
+
 QT_BEGIN_NAMESPACE
+
+#if QT_DEPRECATED_SINCE(6, 13)
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
 
 QQStyleKitPalette::QQStyleKitPalette(QObject *parent)
     : QObject(parent)
 {
+}
+
+void QQStyleKitPalette::classBegin()
+{
+}
+
+void QQStyleKitPalette::componentComplete()
+{
+    qmlWarning(this) << "StylePalette is deprecated and will be removed in a future release. "
+                        "Set the colors directly on the controls instead, for example "
+                        "'button.text.color'.";
 }
 
 #define STYLEKIT_PALETTE_GETTER(PROP, SCOPE)                                   \
@@ -53,6 +71,10 @@ void QQStyleKitPalette::setFallbackPalette(QQStyleKitPalette *palette)
     m_fallbackPalette = palette;
     emit fallbackPaletteChanged();
 }
+
+QT_WARNING_POP
+
+#endif // QT_DEPRECATED_SINCE(6, 13)
 
 QT_END_NAMESPACE
 

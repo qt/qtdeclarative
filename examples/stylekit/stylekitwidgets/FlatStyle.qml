@@ -213,6 +213,7 @@ Style {
                 foreground.image.color: "#1e1e1e"
             }
             checked {
+                text.color: "#1e1e1e"
                 background.color: "#64b5f6"
                 indicator.color: "#64b5f6"
             }
@@ -250,14 +251,5 @@ Style {
         }
 
         pane.background.color: "#2d2d2d"
-
-        palettes {
-            system.window: "#1e1e1e"
-            textField.text: "#e0e0e0"
-            button {
-                buttonText: "#e0e0e0"
-                highlightedText: "#1e1e1e"
-            }
-        }
     }
 }

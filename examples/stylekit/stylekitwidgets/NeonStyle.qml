@@ -220,6 +220,7 @@ Style {
                 foreground.image.color: "#ffffff"
             }
             checked {
+                text.color: "#ffffff"
                 background.color: "#3a2bd6"
                 indicator.color: "#3a2bd6"
             }
@@ -229,6 +230,7 @@ Style {
             focused {
                 background.border.color: "#00b894"
             }
+            disabled.text.color: "#aaaacc"
             disabled.background.opacity: 0.4
         }
 
@@ -265,17 +267,6 @@ Style {
         pane {
             background.color: "#ffffff"
             background.border.color: "#ff2bd6"
-        }
-
-        palettes {
-            system.window: "#f0f0ff"
-            textField.text: "#3a2bd6"
-            button {
-                buttonText: "#3a2bd6"
-                highlightedText: "#ffffff"
-                brightText: "#00b894"
-                disabled.buttonText: "#aaaacc"
-            }
         }
     }
 }
