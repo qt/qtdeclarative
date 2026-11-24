@@ -26,6 +26,7 @@ T.ToolTip {
 
     contentItem: Text {
         text: control.text
+        textFormat: Text.AutoText
         font: control.font
         wrapMode: Text.Wrap
         opacity: enabled ? 1.0 : 0.2

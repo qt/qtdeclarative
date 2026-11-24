@@ -24,6 +24,7 @@ T.ToolTip {
 
     contentItem: Text {
         text: control.text
+        textFormat: Text.AutoText
         font: control.font
         wrapMode: Text.Wrap
         color: control.palette.toolTipText

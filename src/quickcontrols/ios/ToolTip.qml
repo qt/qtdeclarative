@@ -37,6 +37,7 @@ T.ToolTip {
 
     contentItem: Text {
         text: control.text
+        textFormat: Text.AutoText
         wrapMode: Text.Wrap
         font: control.font
         color: control.palette.toolTipText
