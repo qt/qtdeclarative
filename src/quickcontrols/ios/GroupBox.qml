@@ -25,6 +25,7 @@ T.GroupBox {
         width: control.availableWidth
 
         text: control.title
+        textFormat: control.titleFormat
         font.pointSize: control.font.pointSize - 2.0
         font.capitalization: Font.AllUppercase
         color: control.palette.placeholderText

@@ -9,6 +9,9 @@
 #include "qquickabstractbutton_p.h"
 #include "qquickpopupitem_p_p.h"
 #include "qquickpopupwindow_p_p.h"
+#include "qquicktemplatesutils_p.h"
+
+#include <QtGui/qtextdocument.h>
 #include <qpa/qplatformintegration.h>
 #include <private/qguiapplication_p.h>
 
@@ -169,6 +172,22 @@ void QQuickDialogPrivate::handleClick(QQuickAbstractButton *button)
     default:
         break;
     }
+}
+
+// Note: Only exists for the purpose of warning users that their implicit rich text will no
+// longer work in a future version of Qt. Once this is no longer needed, it can be removed.
+bool QQuickDialogPrivate::prepareEnterTransition()
+{
+    Q_Q(QQuickDialog);
+    if (!QQuickPopupPrivate::prepareEnterTransition())
+        return false;
+
+    if (!popupWindow && !titleFormat && !titleFormatWarningDisplayed
+        && Qt::mightBeRichText(title)) {
+        QQuickTemplatesUtils::warnAboutImplicitRichText(q);
+        titleFormatWarningDisplayed = true;
+    }
+    return true;
 }
 
 QQuickDialog::QQuickDialog(QObject *parent)
@@ -527,6 +546,43 @@ qreal QQuickDialog::implicitFooterHeight() const
 {
     Q_D(const QQuickDialog);
     return d->popupItem->implicitFooterHeight();
+}
+
+/*!
+    \since Qt 6.13
+    \qmlproperty enumeration QtQuick.Controls::Dialog::titleFormat
+
+    This property holds the format of the \l title.
+
+    The supported values are the same as for \l {Text::textFormat}{Text.textFormat}.
+    The default value is \c Text.AutoText.
+
+    \note This property is applied by the dialog's \l header. A custom header
+    needs to take it into account itself. It has no effect when the title is
+    displayed by a native window title bar.
+*/
+QQuickText::TextFormat QQuickDialog::titleFormat() const
+{
+    Q_D(const QQuickDialog);
+    return d->titleFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickDialog::setTitleFormat(QQuickText::TextFormat titleFormat)
+{
+    Q_D(QQuickDialog);
+    const bool changed = titleFormat != this->titleFormat();
+    d->titleFormat = titleFormat;
+    if (changed)
+        emit titleFormatChanged();
+}
+
+void QQuickDialog::resetTitleFormat()
+{
+    Q_D(QQuickDialog);
+    const bool changed = titleFormat() != QQuickText::AutoText;
+    d->titleFormat.reset();
+    if (changed)
+        emit titleFormatChanged();
 }
 
 void QQuickDialog::setOpacity(qreal opacity)

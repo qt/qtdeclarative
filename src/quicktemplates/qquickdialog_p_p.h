@@ -20,6 +20,8 @@
 #include <QtQuickTemplates2/private/qquickpopup_p_p.h>
 #include <QtGui/qpa/qplatformdialoghelper.h>
 
+#include <optional>
+
 QT_BEGIN_NAMESPACE
 
 class QQuickAbstractButton;
@@ -50,10 +52,14 @@ public:
     virtual void handleReject();
     virtual void handleClick(QQuickAbstractButton *button);
 
+    bool prepareEnterTransition() override;
+
     int result = 0;
     QQuickDialogButtonBox *buttonBox = nullptr;
     QPlatformDialogHelper::StandardButtons standardButtons = QPlatformDialogHelper::NoButton;
     QPlatformDialogHelper::StandardButton defaultStandardButton = QPlatformDialogHelper::NoButton;
+    std::optional<QQuickText::TextFormat> titleFormat;
+    bool titleFormatWarningDisplayed = false;
 };
 
 QT_END_NAMESPACE

@@ -48,6 +48,7 @@ MessageDialogImpl {
         contentItem: Label {
             width: parent.width
             text: control.title
+            textFormat: control.titleFormat
             visible: control.title.length > 0
             horizontalAlignment: Label.AlignHCenter
             elide: Label.ElideRight

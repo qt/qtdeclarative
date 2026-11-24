@@ -43,6 +43,7 @@ MessageDialogImpl {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         visible: parent?.parent === Overlay.overlay && control.title.length > 0
         elide: Label.ElideRight
         font.bold: true

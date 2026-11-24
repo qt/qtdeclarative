@@ -33,6 +33,7 @@ T.GroupBox {
             width: parent.width
             height: parent.height
             text: control.title
+            textFormat: control.titleFormat
             font: control.font
             color: control.palette.windowText
             elide: Text.ElideRight

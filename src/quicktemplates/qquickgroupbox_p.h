@@ -17,6 +17,7 @@
 //
 
 #include <QtQuickTemplates2/private/qquickframe_p.h>
+#include <QtQuick/private/qquicktext_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -30,6 +31,7 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickGroupBox : public QQuickFrame
     // 2.5 (Qt 5.12)
     Q_PROPERTY(qreal implicitLabelWidth READ implicitLabelWidth NOTIFY implicitLabelWidthChanged FINAL REVISION(2, 5))
     Q_PROPERTY(qreal implicitLabelHeight READ implicitLabelHeight NOTIFY implicitLabelHeightChanged FINAL REVISION(2, 5))
+    Q_PROPERTY(QQuickText::TextFormat titleFormat READ titleFormat WRITE setTitleFormat RESET resetTitleFormat NOTIFY titleFormatChanged REVISION(6, 13))
     Q_CLASSINFO("DeferredPropertyNames", "background,contentItem,label")
     QML_NAMED_ELEMENT(GroupBox)
     QML_ADDED_IN_VERSION(2, 0)
@@ -48,6 +50,10 @@ public:
     qreal implicitLabelWidth() const;
     qreal implicitLabelHeight() const;
 
+    QQuickText::TextFormat titleFormat() const;
+    void setTitleFormat(QQuickText::TextFormat titleFormat);
+    void resetTitleFormat();
+
 Q_SIGNALS:
     void titleChanged();
     void labelChanged();
@@ -55,8 +61,11 @@ Q_SIGNALS:
     Q_REVISION(2, 5) void implicitLabelWidthChanged();
     Q_REVISION(2, 5) void implicitLabelHeightChanged();
 
+    Q_REVISION(6, 13) void titleFormatChanged();
+
 protected:
     void componentComplete() override;
+    void updatePolish() override;
 
     QFont defaultFont() const override;
 

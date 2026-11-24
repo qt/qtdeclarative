@@ -48,6 +48,7 @@ T.GroupBox {
         height: Math.max(implicitHeight, __config.label.height)
 
         text: control.title
+        textFormat: control.titleFormat
         font: control.font
         color: control.palette.windowText
         elide: Text.ElideRight

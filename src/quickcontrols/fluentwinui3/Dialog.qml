@@ -70,6 +70,7 @@ T.Dialog {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         topPadding: control.padding
         leftPadding: control.padding
         rightPadding: control.padding

@@ -18,6 +18,7 @@
 
 #include <QtQuickTemplates2/private/qquickabstractbutton_p.h>
 #include <QtQuickTemplates2/private/qquickpopup_p.h>
+#include <QtQuick/private/qquicktext_p.h>
 #include <QtGui/qpa/qplatformdialoghelper.h>
 
 QT_REQUIRE_CONFIG(quicktemplates2_container);
@@ -42,6 +43,7 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickDialog : public QQuickPopup
     Q_PROPERTY(qreal implicitHeaderHeight READ implicitHeaderHeight NOTIFY implicitHeaderHeightChanged FINAL REVISION(2, 5))
     Q_PROPERTY(qreal implicitFooterWidth READ implicitFooterWidth NOTIFY implicitFooterWidthChanged FINAL REVISION(2, 5))
     Q_PROPERTY(qreal implicitFooterHeight READ implicitFooterHeight NOTIFY implicitFooterHeightChanged FINAL REVISION(2, 5))
+    Q_PROPERTY(QQuickText::TextFormat titleFormat READ titleFormat WRITE setTitleFormat RESET resetTitleFormat NOTIFY titleFormatChanged REVISION(6, 13))
     QML_NAMED_ELEMENT(Dialog)
     QML_ADDED_IN_VERSION(2, 1)
 
@@ -79,6 +81,10 @@ public:
     qreal implicitFooterWidth() const;
     qreal implicitFooterHeight() const;
 
+    QQuickText::TextFormat titleFormat() const;
+    void setTitleFormat(QQuickText::TextFormat titleFormat);
+    void resetTitleFormat();
+
     void setOpacity(qreal opacity) override;
 
 public Q_SLOTS:
@@ -105,6 +111,7 @@ Q_SIGNALS:
     void implicitFooterWidthChanged();
     void implicitFooterHeightChanged();
     Q_REVISION(6, 13) void defaultStandardButtonChanged();
+    Q_REVISION(6, 13) void titleFormatChanged();
 
 protected:
     QQuickDialog(QQuickDialogPrivate &dd, QObject *parent);

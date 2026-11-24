@@ -56,6 +56,7 @@ ColorDialogImpl {
             Label {
                 objectName: "titleLabel"
                 text: control.title
+                textFormat: control.titleFormat
                 elide: Label.ElideRight
                 font.bold: true
                 visible: parent.parent?.parent?.parent === Overlay.overlay

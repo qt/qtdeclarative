@@ -28,6 +28,16 @@ TestCase {
         }
     }
 
+    // An explicit size avoids an implicitWidth binding loop in the Imagine
+    // style when the dialog has a title, which is unrelated to what is tested.
+    Component {
+        id: titledDialog
+        Dialog {
+            width: 200
+            height: 200
+        }
+    }
+
     Component {
         id: buttonBox
         DialogButtonBox { }
@@ -716,5 +726,58 @@ TestCase {
         compare(control.footer?.activeFocus, false)
         compare(control.contentItem?.focus, true)
         compare(control.contentItem?.activeFocus, true)
+    }
+
+    function test_titleFormat_data() {
+        return [
+            { tag: "AutoText", titleFormat: Text.AutoText },
+            { tag: "PlainText", titleFormat: Text.PlainText },
+            { tag: "RichText", titleFormat: Text.RichText },
+            { tag: "StyledText", titleFormat: Text.StyledText },
+            { tag: "MarkdownText", titleFormat: Text.MarkdownText }
+        ]
+    }
+
+    function test_titleFormat(data) {
+        let control = createTemporaryObject(titledDialog, testCase, { title: "Title" })
+        verify(control)
+        compare(control.titleFormat, Text.AutoText)
+
+        let label = control.header
+        verify(label)
+        compare(label.textFormat, Text.AutoText)
+
+        let spy = createTemporaryObject(signalSpy, testCase, { target: control, signalName: "titleFormatChanged" })
+        verify(spy.valid)
+
+        const expectedChanges = data.titleFormat === Text.AutoText ? 0 : 1
+        control.titleFormat = data.titleFormat
+        compare(control.titleFormat, data.titleFormat)
+        compare(label.textFormat, data.titleFormat)
+        compare(spy.count, expectedChanges)
+
+        control.titleFormat = data.titleFormat
+        compare(spy.count, expectedChanges)
+
+        control.titleFormat = undefined
+        compare(control.titleFormat, Text.AutoText)
+        compare(label.textFormat, Text.AutoText)
+        compare(spy.count, expectedChanges * 2)
+    }
+
+    function test_titleFormatAffectsLabel() {
+        let control = createTemporaryObject(titledDialog, testCase,
+            { title: "<b>bold</b>", titleFormat: Text.RichText })
+        verify(control)
+
+        let label = control.header
+        verify(label)
+        compare(label.textFormat, Text.RichText)
+        const richTextWidth = label.implicitWidth
+
+        // The tags should now be displayed, making the text wider.
+        control.titleFormat = Text.PlainText
+        compare(label.textFormat, Text.PlainText)
+        verify(label.implicitWidth > richTextWidth)
     }
 }

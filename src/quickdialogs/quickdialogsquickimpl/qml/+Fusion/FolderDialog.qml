@@ -59,6 +59,7 @@ FolderDialogImpl {
         Label {
             objectName: "dialogTitleBarLabel"
             text: control.title
+            textFormat: control.titleFormat
             horizontalAlignment: Label.AlignHCenter
             elide: Label.ElideRight
             font.bold: true

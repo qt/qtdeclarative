@@ -28,6 +28,7 @@ T.GroupBox {
         width: control.availableWidth
 
         text: control.title
+        textFormat: control.titleFormat
         font: control.font
         color: control.enabled ? control.Material.foreground : control.Material.hintTextColor
         elide: Text.ElideRight

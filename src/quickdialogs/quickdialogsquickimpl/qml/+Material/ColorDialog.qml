@@ -52,6 +52,7 @@ ColorDialogImpl {
         Label {
             objectName: "titleLabel"
             text: control.title
+            textFormat: control.titleFormat
             elide: Label.ElideRight
             font.bold: true
             font.pixelSize: 16

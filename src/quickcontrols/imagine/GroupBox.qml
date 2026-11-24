@@ -30,6 +30,7 @@ T.GroupBox {
         bottomPadding: background.bottomPadding
 
         text: control.title
+        textFormat: control.titleFormat
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
 

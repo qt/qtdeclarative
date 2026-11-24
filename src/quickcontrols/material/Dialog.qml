@@ -57,6 +57,7 @@ T.Dialog {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         visible: parent?.parent === Overlay.overlay && control.title
         elide: Label.ElideRight
         padding: 24

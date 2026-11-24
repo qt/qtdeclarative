@@ -5,6 +5,9 @@
 #include "qquickgroupbox_p.h"
 #include "qquickframe_p_p.h"
 #include "qquickdeferredexecute_p_p.h"
+#include "qquicktemplatesutils_p.h"
+
+#include <QtGui/qtextdocument.h>
 
 #include <QtGui/qpa/qplatformtheme.h>
 
@@ -68,8 +71,15 @@ public:
 
     QPalette defaultPalette() const override { return QQuickTheme::palette(QQuickTheme::GroupBox); }
 
+    bool needsTitleFormatWarning() const
+    {
+        return !titleFormat && !titleFormatWarningDisplayed && Qt::mightBeRichText(title);
+    }
+
     QString title;
     QQuickDeferredPointer<QQuickItem> label;
+    std::optional<QQuickText::TextFormat> titleFormat;
+    bool titleFormatWarningDisplayed = false;
 };
 
 static inline QString labelName() { return QStringLiteral("label"); }
@@ -151,6 +161,8 @@ void QQuickGroupBox::setTitle(const QString &title)
 
     d->title = title;
     maybeSetAccessibleName(title);
+    if (isComponentComplete() && d->needsTitleFormatWarning())
+        polish();
     emit titleChanged();
 }
 
@@ -244,6 +256,56 @@ void QQuickGroupBox::componentComplete()
     Q_D(QQuickGroupBox);
     d->executeLabel(true);
     QQuickFrame::componentComplete();
+    if (d->needsTitleFormatWarning())
+        polish();
+}
+
+void QQuickGroupBox::updatePolish()
+{
+    Q_D(QQuickGroupBox);
+    QQuickFrame::updatePolish();
+    if (d->needsTitleFormatWarning()) {
+        QQuickTemplatesUtils::warnAboutImplicitRichText(this);
+        d->titleFormatWarningDisplayed = true;
+    }
+}
+
+/*!
+    \since Qt 6.13
+    \qmlproperty enumeration QtQuick.Controls::GroupBox::titleFormat
+
+    This property holds the format of the \l title.
+
+    The supported values are the same as for \l {Text::textFormat}{Text.textFormat}.
+    The default value is \c Text.AutoText.
+
+    \note This property is applied by the group box's \l label.
+    A custom label needs to take it into account itself.
+*/
+QQuickText::TextFormat QQuickGroupBox::titleFormat() const
+{
+    Q_D(const QQuickGroupBox);
+    return d->titleFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickGroupBox::setTitleFormat(QQuickText::TextFormat titleFormat)
+{
+    Q_D(QQuickGroupBox);
+    const bool changed = titleFormat != this->titleFormat();
+    d->titleFormat = titleFormat;
+    if (changed)
+        emit titleFormatChanged();
+}
+
+void QQuickGroupBox::resetTitleFormat()
+{
+    Q_D(QQuickGroupBox);
+    const bool changed = titleFormat() != QQuickText::AutoText;
+    d->titleFormat.reset();
+    if (changed)
+        emit titleFormatChanged();
+    if (isComponentComplete() && d->needsTitleFormatWarning())
+        polish();
 }
 
 QFont QQuickGroupBox::defaultFont() const

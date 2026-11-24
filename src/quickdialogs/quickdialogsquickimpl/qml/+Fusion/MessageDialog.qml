@@ -48,6 +48,7 @@ MessageDialogImpl {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         visible: parent?.parent === Overlay.overlay
         horizontalAlignment: Label.AlignHCenter
         elide: Label.ElideRight

@@ -49,6 +49,7 @@ T.Dialog {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         visible: control.title
         horizontalAlignment: Text.AlignHCenter
         topPadding: 23

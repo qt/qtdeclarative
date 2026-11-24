@@ -99,6 +99,7 @@ FileDialogImpl {
                 objectName: "dialogTitleBarLabel"
                 width: parent.width
                 text: control.title
+                textFormat: control.titleFormat
                 visible: parent.parent.parent?.parent === Overlay.overlay && control.title.length > 0
                 horizontalAlignment: Label.AlignHCenter
                 elide: Label.ElideRight

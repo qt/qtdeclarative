@@ -49,6 +49,7 @@ FontDialogImpl {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         elide: Label.ElideRight
         // TODO: QPlatformTheme::TitleBarFont
         font.pixelSize: 20

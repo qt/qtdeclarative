@@ -24,6 +24,7 @@ T.GroupBox {
         width: control.availableWidth
 
         text: control.title
+        textFormat: control.titleFormat
         font: control.font
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter

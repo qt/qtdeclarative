@@ -79,6 +79,7 @@ FontDialogImpl {
 
     header: Label {
         text: control.title
+        textFormat: control.titleFormat
         elide: Label.ElideRight
         font.bold: true
 
