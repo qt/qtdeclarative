@@ -38,7 +38,7 @@
         \li \b{Animated Transitions} - Define smooth animations between states
         \li \b{Theme Support} - Design light and dark themes, and any number of custom themes
         \li \b{Variations} - Design multiple variations of the same controls
-        \li \b{Palette and Font Integration} - Configure control palettes and fonts using QML
+        \li \b{Font Integration} - Configure control fonts using QML
     \endlist
 
     The following example shows a minimal example of a Style:

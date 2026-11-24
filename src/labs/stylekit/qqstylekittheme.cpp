@@ -137,6 +137,10 @@ QFont QQStyleKitTheme::fontForControlType(QQStyleKitExtendableControlType type) 
 
 void QQStyleKitTheme::updateThemePalettes()
 {
+#if QT_DEPRECATED_SINCE(6, 13)
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+
     const QQStyleKitPalette *pals = palettes();
     if (!pals)
         return;
@@ -187,6 +191,9 @@ void QQStyleKitTheme::updateThemePalettes()
     setResolved(&QQStyleKitPalette::textArea, QQuickTheme::TextArea);
     setResolved(&QQStyleKitPalette::textField, QQuickTheme::TextField);
     setResolved(&QQStyleKitPalette::toolBar, QQuickTheme::ToolBar);
+
+    QT_WARNING_POP
+#endif // QT_DEPRECATED_SINCE(6, 13)
 }
 
 void QQStyleKitTheme::updateThemeFonts()
@@ -236,7 +243,7 @@ void QQStyleKitTheme::updateThemeFonts()
 
 void QQStyleKitTheme::componentComplete()
 {
-    QQStyleKitControls::componentComplete();
+    QQStyleKitStyleAndThemeBase::componentComplete();
     m_completed = true;
 }
 

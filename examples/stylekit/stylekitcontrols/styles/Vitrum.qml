@@ -26,23 +26,6 @@ Style {
         property real controlHeight: 50
         property color windowColor: "#f7f7f7"
         property color shadowColor: "#404040"
-
-        palettes {
-            system.window: windowColor
-            textField {
-                text: neutralForeground.normal
-                disabled.text: neutralForeground.muted
-            }
-
-            checkBox.buttonText: neutralForeground.normal
-            button {
-                buttonText: neutralForeground.normal
-                highlightedText: neutralForeground.normal
-                brightText: neutralForeground.normal //????
-                disabled.buttonText: neutralForeground.subtle
-                disabled.highlightedText: neutralForeground.subtle
-            }
-        }
     }
 
     Gradient {
@@ -87,6 +70,10 @@ Style {
             height: myTheme.controlHeight
             color: myTheme.neutralBackground.normal
         }
+
+        text.color: myTheme.neutralForeground.normal
+
+        disabled.text.color: myTheme.neutralForeground.subtle
 
         vertical {
             background.gradient: faintHorizontalGradient

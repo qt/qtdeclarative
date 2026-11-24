@@ -25,11 +25,15 @@ QT_BEGIN_NAMESPACE
 
 class QQStyleKitVariation;
 
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
 class Q_LABSSTYLEKIT_EXPORT QQStyleKitStyleAndThemeBase : public QQStyleKitControls
 {
     Q_OBJECT
     Q_PROPERTY(QQStyleKitFont *fonts READ fonts NOTIFY fontsChanged FINAL)
+#if QT_DEPRECATED_SINCE(6, 13)
     Q_PROPERTY(QQStyleKitPalette *palettes READ palettes NOTIFY palettesChanged FINAL)
+#endif
     QML_UNCREATABLE("This component is abstract, and cannot be instantiated")
     QML_NAMED_ELEMENT(AbstractStyle)
 
@@ -37,24 +41,36 @@ public:
     QQStyleKitStyleAndThemeBase(QObject *parent = nullptr);
 
     QQStyleKitFont *fonts();
+#if QT_DEPRECATED_SINCE(6, 13)
+    QT_DEPRECATED_VERSION_X_6_13("Set the colors directly on the controls instead, for example "
+                                 "'button.text.color'.")
     QQStyleKitPalette *palettes();
+#endif
+
+    void componentComplete() override;
 
 signals:
     void fontsChanged();
+#if QT_DEPRECATED_SINCE(6, 13)
     void palettesChanged();
+#endif
 
 protected:
     QList<QQStyleKitVariation *> m_styleVariations;
 
 private:
     QQStyleKitFont m_fonts;
+#if QT_DEPRECATED_SINCE(6, 13)
     QQStyleKitPalette m_palettes;
+#endif
 
     Q_DISABLE_COPY(QQStyleKitStyleAndThemeBase)
 
     friend class QQStyleKitPropertyResolver;
     friend class QQStyleKitVariation;
 };
+
+QT_WARNING_POP
 
 QT_END_NAMESPACE
 
