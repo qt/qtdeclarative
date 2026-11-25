@@ -31,6 +31,7 @@ public:
 
 private:
     void updateWaveNode();
+    void connectToWindow();
 
     qreal m_from = 0;
     qreal m_to = 0;
@@ -51,8 +52,6 @@ private:
 QQuickMaterialRippleWaveNode::QQuickMaterialRippleWaveNode(QQuickMaterialRipple *ripple)
     : QQuickAnimatedNode(ripple)
 {
-    start(qRound(1000.0 * qSqrt(ripple->diameter() / 2.0 / WAVE_TOUCH_DOWN_ACCELERATION)));
-
     QSGOpacityNode *opacityNode = new QSGOpacityNode;
     appendChildNode(opacityNode);
 
@@ -63,17 +62,20 @@ QQuickMaterialRippleWaveNode::QQuickMaterialRippleWaveNode(QQuickMaterialRipple 
 
     m_window = ripple->window();
 
-    connect(this, &QQuickAnimatedNode::started, this, [this]() {
-        this->m_animationConnection = connect(
-            this->m_window,
-            &QQuickWindow::beforeFrameBegin,
-            this,
-            &QQuickMaterialRippleWaveNode::updateWaveNode,
-            Qt::DirectConnection);
-    });
-    connect(this, &QQuickAnimatedNode::stopped, this, [this]() {
-        disconnect(this->m_animationConnection);
-    });
+    // The connection is removed in updateWaveNode(), once the final value has been applied
+    connect(this, &QQuickAnimatedNode::started, this, &QQuickMaterialRippleWaveNode::connectToWindow);
+
+    start(qRound(1000.0 * qSqrt(ripple->diameter() / 2.0 / WAVE_TOUCH_DOWN_ACCELERATION)));
+}
+
+void QQuickMaterialRippleWaveNode::connectToWindow()
+{
+    // restart() does not disconnect, so we may already be connected
+    if (m_animationConnection)
+        return;
+    m_animationConnection = connect(m_window, &QQuickWindow::beforeFrameBegin,
+                                    this, &QQuickMaterialRippleWaveNode::updateWaveNode,
+                                    Qt::DirectConnection);
 }
 
 void QQuickMaterialRippleWaveNode::exit()
@@ -114,6 +116,11 @@ void QQuickMaterialRippleWaveNode::sync(QQuickItem *item)
 
 void QQuickMaterialRippleWaveNode::updateWaveNode()
 {
+    // updateCurrentTime() runs after this and sets the final values after stop(),
+    // so stay connected one frame longer to apply them.
+    if (!isRunning())
+        disconnect(m_animationConnection);
+
     QSGOpacityNode *opacityNode = static_cast<QSGOpacityNode *>(firstChild());
     Q_ASSERT(opacityNode->type() == QSGNode::OpacityNodeType);
     if (!qFuzzyCompare(m_opacity, m_newOpacity)) {
@@ -155,6 +162,7 @@ public:
 
 private:
     void updateBackgroundNode();
+    void connectToWindow();
 
     bool m_active = false;
 
@@ -180,16 +188,19 @@ QQuickMaterialRippleBackgroundNode::QQuickMaterialRippleBackgroundNode(QQuickMat
     opacityNode->appendChildNode(rectNode);
 
     m_window = ripple->window();
-    connect(this, &QQuickAnimatedNode::started, this, [this]() {
-        this->m_animationConnection = connect(
-            this->m_window,
-            &QQuickWindow::beforeFrameBegin,
-            this,
-            &QQuickMaterialRippleBackgroundNode::updateBackgroundNode,
-            Qt::DirectConnection);
-    });
-    connect(this, &QQuickAnimatedNode::stopped,
-            this, [this]() { disconnect(this->m_animationConnection); });
+    // The connection is removed in updateBackgroundNode(), once the final value has been applied
+    connect(this, &QQuickAnimatedNode::started,
+            this, &QQuickMaterialRippleBackgroundNode::connectToWindow);
+}
+
+void QQuickMaterialRippleBackgroundNode::connectToWindow()
+{
+    // restart() does not disconnect, so we may already be connected
+    if (m_animationConnection)
+        return;
+    m_animationConnection = connect(m_window, &QQuickWindow::beforeFrameBegin,
+                                    this, &QQuickMaterialRippleBackgroundNode::updateBackgroundNode,
+                                    Qt::DirectConnection);
 }
 
 void QQuickMaterialRippleBackgroundNode::updateCurrentTime(int time)
@@ -239,6 +250,11 @@ void QQuickMaterialRippleBackgroundNode::sync(QQuickItem *item)
 
 void QQuickMaterialRippleBackgroundNode::updateBackgroundNode()
 {
+    // updateCurrentTime() runs after this and sets the final values after stop(),
+    // so stay connected one frame longer to apply them.
+    if (!isRunning())
+        disconnect(m_animationConnection);
+
     if (m_opacity == m_newOpacity)
         return;
 
