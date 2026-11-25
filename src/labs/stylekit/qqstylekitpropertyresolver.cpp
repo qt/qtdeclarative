@@ -39,11 +39,6 @@ const QList<QQStyleKitExtendableControlType> QQStyleKitPropertyResolver::baseTyp
      *     behaves similarly to a button, it is typically styled very differently
      *     (e.g., without borders, drop shadows, gradients, etc.). For that reason, it falls
      *     back to Control rather than AbstractButton.
-     *
-     * TabBar — In Qt Quick Controls, ToolBar inherits Pane, while TabBar inherits Container.
-     *     Since it is desirable for a TabBar to share styling characteristics (such as
-     *     background color) with ToolBar and Pane, we let it fall back to Pane instead of
-     *     Control.
      */
     switch (exactType) {
     case QQStyleKitReader::ApplicationWindow: {
@@ -84,12 +79,16 @@ const QList<QQStyleKitExtendableControlType> QQStyleKitPropertyResolver::baseTyp
             { QQStyleKitReader::Popup, QQStyleKitReader::Control };
         return t; }
     case QQStyleKitReader::Page:
-    case QQStyleKitReader::DialogButtonBox:
     case QQStyleKitReader::Frame:
-    case QQStyleKitReader::TabBar:
     case QQStyleKitReader::ToolBar: {
         static QList<QQStyleKitExtendableControlType> t =
             { QQStyleKitReader::Pane, QQStyleKitReader::Control };
+        return t; }
+    case QQStyleKitReader::DialogButtonBox:
+    case QQStyleKitReader::MenuBar:
+    case QQStyleKitReader::TabBar: {
+        static QList<QQStyleKitExtendableControlType> t =
+            { QQStyleKitReader::Container, QQStyleKitReader::Control };
         return t; }
     case QQStyleKitReader::GroupBox: {
         static QList<QQStyleKitExtendableControlType> t =

@@ -201,7 +201,7 @@ QT_BEGIN_NAMESPACE
 
     Grouped property for styling \l [QtQuickControls]{DialogButtonBox}.
 
-    Unset properties fall back to \l pane.
+    Unset properties fall back to \l container.
 
     \snippet ControlsSnippets.qml dialogButtonBox
 */
@@ -328,7 +328,7 @@ QT_BEGIN_NAMESPACE
 
     Grouped property for styling \l [QtQuickControls]{MenuBar}.
 
-    Unset properties fall back to \l control.
+    Unset properties fall back to \l container.
 
     \note Styling \l [QtQuickControls]{MenuBar}, \l [QtQuickControls]{MenuBarItem},
     and \l [QtQuickControls]{MenuSeparator} normally only affects non-native
@@ -584,7 +584,7 @@ QT_BEGIN_NAMESPACE
 
     Grouped property for styling \l [QtQuickControls]{TabBar}.
 
-    Unset properties fall back to \l pane.
+    Unset properties fall back to \l container.
 
     \snippet ControlsSnippets.qml tabBar
 */

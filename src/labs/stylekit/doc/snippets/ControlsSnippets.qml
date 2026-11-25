@@ -255,7 +255,10 @@ ApplicationWindow {
 
         //! [dialogButtonBox]
         dialogButtonBox {
+            padding: 12
             background {
+                // Override container.background.visible, which dialogButtonBox falls back to
+                visible: true
                 height: 40
                 radius: 0
                 color: "transparent"
@@ -382,9 +385,15 @@ ApplicationWindow {
 
         //! [menuBar]
         menuBar {
+            padding: 1
+            spacing: 0
             background {
+                // Override container.background.visible, which menuBar falls back to
+                visible: true
+                height: 20
                 radius: 0
                 border.width: 0
+                color: "#f0f0f0"
             }
         }
         //! [menuBar]
@@ -879,6 +888,8 @@ ApplicationWindow {
             padding: 0
             spacing: -1 // let tab buttons overlap slightly
             background {
+                // Override container.background.visible, which tabBar falls back to
+                visible: true
                 color: "white"
                 border.width: 0
             }

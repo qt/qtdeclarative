@@ -234,7 +234,9 @@ BaseStyle {
     }
 
     dialogButtonBox {
+        padding: 12
         background {
+            visible: true
             height: 40
             radius: 0
             color: __transparent
@@ -353,6 +355,7 @@ BaseStyle {
         padding: 1
         spacing: 0
         background {
+            visible: true
             height: 20
             radius: 0
             border.width: 0
@@ -750,6 +753,7 @@ BaseStyle {
     tabBar {
         padding: 0
         spacing: -1 // let tabButtons overlap slightly
+        background.visible: true
     }
 
     tabButton {
