@@ -649,6 +649,13 @@ void ArrayData::sort(ExecutionEngine *engine, Object *thisObject, const Value &c
 
         thisObject->setArrayData(nullptr);
         ArrayData::realloc(thisObject, Heap::ArrayData::Simple, sparse->sparse()->nEntries(), sparse->attrs() ? true : false);
+        // Re-point the (already Scoped) arrayData at the freshly converted
+        // SimpleArrayData so that it stays GC-rooted for the rest of this function,
+        // including the sortHelper() call below. Otherwise thisObject->d()->arrayData
+        // is its only reference, and a comparator that replaces the array's storage
+        // (far-index write, or push() past the allocation) lets the next GC collect it
+        // while sortHelper() still holds a raw pointer into it (QTBUG-152350).
+        arrayData = thisObject->arrayData();
         Heap::SimpleArrayData *d = thisObject->d()->arrayData.cast<Heap::SimpleArrayData>();
 
         SparseArrayNode *n = sparse->sparse()->begin();
