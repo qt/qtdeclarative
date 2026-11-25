@@ -3,6 +3,7 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
+import QtQuick.Controls.impl
 import QtQuick.Templates as T
 
 T.HeaderViewDelegate {
@@ -19,14 +20,35 @@ T.HeaderViewDelegate {
 
     highlighted: selected
 
-    background: Rectangle {
-        color: control.palette.button
-    }
+    readonly property var view: control.headerView.syncView
+    readonly property bool indicatorVisible: control.headerView.showSortIndicator
+                                             && view
+                                             && model
+                                             && view.sortColumn === model.index
 
-    contentItem: Label {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+    contentItem: IconLabel {
+        spacing: 5
+
+        mirrored: control.mirrored
+        display: control.indicatorVisible ? IconLabel.TextBesideIcon : IconLabel.TextOnly
+
+        icon.width: 16
+        icon.height: 16
+        icon.color: control.palette.text
+        icon.source: control.indicatorVisible
+                     ? control.view.sortOrder === Qt.AscendingOrder
+                       ? "qrc:/qt-project.org/imports/QtQuick/Controls/iOS/images/sort-ascending.png"
+                       : "qrc:/qt-project.org/imports/QtQuick/Controls/iOS/images/sort-descending.png"
+                     : ""
+        defaultIconColor: control.palette.text
+
         text: control.text
         textFormat: control.textFormat
+        color: control.palette.windowText
+        font: control.font
+    }
+
+    background: Rectangle {
+        color: control.palette.button
     }
 }
