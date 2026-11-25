@@ -706,6 +706,21 @@ void Element::computeBounds()
     Q_ASSERT(bounds.tl.y <= bounds.br.y);
 
     boundsOutsideFloatRange = bounds.isOutsideFloatRange();
+
+    // Antialiased materials (smooth rectangles and images, curve fills)
+    // extrude their edges in the vertex shader, beyond the vertex positions:
+    // by up to a device pixel, sqrt(2) device pixels for curve fills. They
+    // all need the matrix for that. Grow their bounds, which only serve the
+    // alpha batching overlap checks, so that elements whose antialiased
+    // edges meet are not reordered. Two units cover the extrusion for any
+    // device pixel ratio of 0.71 and above.
+    if (node->activeMaterial()->flags().testFlag(QSGMaterial::RequiresFullMatrixExceptTranslate)) {
+        const float margin = 2.0f;
+        bounds.tl.x -= margin;
+        bounds.tl.y -= margin;
+        bounds.br.x += margin;
+        bounds.br.y += margin;
+    }
 }
 
 BatchCompatibility Batch::isMaterialCompatible(Element *e) const
