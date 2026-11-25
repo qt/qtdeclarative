@@ -61,6 +61,7 @@ public:
         CheckBox,
         CheckDelegate,
         ComboBox,
+        Container,
         DelayButton,
         Dial,
         Dialog,

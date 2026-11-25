@@ -179,6 +179,10 @@ BaseStyle {
         }
     }
 
+    container {
+        background.visible: false
+    }
+
     delayButton {
         indicator {
             height: 6

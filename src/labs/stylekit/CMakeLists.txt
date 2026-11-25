@@ -44,6 +44,7 @@ qt_internal_add_qml_module(LabsStyleKit
         CheckBox.qml
         CheckDelegate.qml
         ComboBox.qml
+        Container.qml
         DelayButton.qml
         Dial.qml
         Dialog.qml
