@@ -21,6 +21,12 @@
 #include <QtQml/qqmllist.h>
 #include <QtQuickTestUtils/private/qmlutils_p.h>
 #include <private/qv4functionobject_p.h>
+#include <private/qv4engine_p.h>
+#include <private/qv4mm_p.h>
+#include <private/qv4object_p.h>
+#include <private/qv4arraydata_p.h>
+#include <private/qv4persistent_p.h>
+#include <private/qv4scopedvalue_p.h>
 #include <QItemSelection>
 #include <QItemSelectionRange>
 #include <QJsonArray>
@@ -200,6 +206,8 @@ private slots:
     void JSON_Stringify();
     void JSON_Stringify_WithReplacer_QTBUG_95324();
     void arraySort();
+    void sortKeepsArrayDataAliveWhileComparatorRuns_data();
+    void sortKeepsArrayDataAliveWhileComparatorRuns();
     void lookupOnDisappearingProperty();
     void arrayConcat();
     void recursiveBoundFunctions();
@@ -3771,6 +3779,135 @@ void tst_QJSEngine::arraySort()
                  "    });"
                  "}"
                  "crashMe();");
+}
+
+namespace {
+// Probe for QTBUG-152350: ArrayData::sort() converts a Sparse array to a fresh
+// SimpleArrayData but, prior to the fix, keeps that conversion result reachable only
+// through thisObject->d()->arrayData -- never as a GC root for the rest of sort().
+// If the JS comparator replaces the array's storage (a far-index write forces it back
+// to Sparse; push() past the allocation reallocates it too) and a garbage collection
+// runs before sort() returns, the orphaned SimpleArrayData is swept while sortHelper()
+// still holds a raw pointer into it.
+//
+// QV4::WeakValue is the right canary: MemoryManager::cleanupDeletedQObjectWrappersInSweep()
+// (called from the sweep phase) clears every unmarked weak value, and the GC's weak-value
+// mark pass only ever marks QObjectWrappers -- so a WeakValue holding the ArrayData neither
+// keeps it alive nor is fooled by it; it simply reports whether the GC found another path
+// to the object.
+struct SortArrayDataProbe
+{
+    QV4::WeakValue weak;              // does not root the watched object
+    QV4::Heap::ArrayData *watched = nullptr;
+    bool watchTaken = false;
+    bool verdictTaken = false;
+    bool wasSimple = false;
+    bool wasDetached = false;         // comparator actually replaced the storage
+    bool wasCollected = false;        // the bug: GC freed storage sort() still uses
+};
+SortArrayDataProbe sortArrayDataProbe;
+
+// __watchArrayData(a): called from inside the comparator, before it mutates the array,
+// to record the ArrayData that sortHelper() is walking right now.
+QV4::ReturnedValue method_watchArrayData(const QV4::FunctionObject *f, const QV4::Value *,
+                                          const QV4::Value *argv, int argc)
+{
+    QV4::Scope scope(f->engine());
+    QV4::ScopedObject array(scope, argc ? argv[0] : QV4::Value::undefinedValue());
+    if (!array)
+        return scope.engine->throwTypeError();
+
+    sortArrayDataProbe.watched = array->arrayData();
+    sortArrayDataProbe.wasSimple = sortArrayDataProbe.watched
+            && sortArrayDataProbe.watched->type == QV4::Heap::ArrayData::Simple;
+    sortArrayDataProbe.weak.set(scope.engine, sortArrayDataProbe.watched);
+    sortArrayDataProbe.watchTaken = true;
+    return QV4::Encode::undefined();
+}
+
+// __arrayDataVerdict(a): called from inside the comparator, after it mutated the array
+// and ran a full gc().
+QV4::ReturnedValue method_arrayDataVerdict(const QV4::FunctionObject *f, const QV4::Value *,
+                                           const QV4::Value *argv, int argc)
+{
+    QV4::Scope scope(f->engine());
+    QV4::ScopedObject array(scope, argc ? argv[0] : QV4::Value::undefinedValue());
+    if (!array)
+        return scope.engine->throwTypeError();
+
+    sortArrayDataProbe.wasDetached = array->arrayData() != sortArrayDataProbe.watched;
+    sortArrayDataProbe.wasCollected = sortArrayDataProbe.weak.isNullOrUndefined();
+    sortArrayDataProbe.weak.clear(); // must not outlive the engine
+    sortArrayDataProbe.verdictTaken = true;
+    return QV4::Encode::undefined();
+}
+} // namespace
+
+void tst_QJSEngine::sortKeepsArrayDataAliveWhileComparatorRuns_data()
+{
+    QTest::addColumn<QString>("mutation");
+
+    // Writing far outside the dense range turns the array back into a sparse one,
+    // which reallocates and drops the SimpleArrayData sort() just converted to.
+    QTest::addRow("far index write") << u"a[0x10000] = 0;"_s;
+
+    // Growing the array past its current allocation reallocates it just the same --
+    // no exotic indices needed, an entirely ordinary "log as we go" comparator pattern.
+    QTest::addRow("push") << u"for (var k = 0; k < 64; ++k) a.push(k);"_s;
+}
+
+void tst_QJSEngine::sortKeepsArrayDataAliveWhileComparatorRuns()
+{
+    QFETCH(QString, mutation);
+    sortArrayDataProbe = {};
+
+    QJSEngine engine;
+    engine.installExtensions(QJSEngine::GarbageCollectionExtension); // gives JS gc()
+
+    QV4::ExecutionEngine *v4 = engine.handle();
+    // Make every GC non-incremental, so the gc() called from inside the comparator is a
+    // complete mark+sweep and no half-finished earlier cycle can have marked the array
+    // data through some other path.
+    v4->memoryManager->setGCTimeLimit(0);
+    v4->globalObject->defineDefaultProperty(u"__watchArrayData"_s, method_watchArrayData);
+    v4->globalObject->defineDefaultProperty(u"__arrayDataVerdict"_s, method_arrayDataVerdict);
+    QVERIFY(gcDone(v4));
+
+    const QJSValue result = engine.evaluate(uR"(
+        (function() {
+            var a = [];
+            for (var i = 0; i < 16; ++i)
+                a[i] = 16 - i;          // descending: sortHelper() really swaps
+            a[0x8000] = 1;              // far index -> sparse storage, so sort() takes
+                                        // the sparse->simple conversion branch
+            var disturbed = false;
+            a.sort(function(x, y) {
+                if (!disturbed) {
+                    disturbed = true;
+                    __watchArrayData(a);    // the data sortHelper() is walking
+                    %1                      // ordinary mutation; replaces the storage
+                    gc();                   // full, synchronous mark + sweep
+                    __arrayDataVerdict(a);
+                }
+                return x < y ? -1 : (x > y ? 1 : 0);
+            });
+            return a.length;
+        })()
+    )"_s.arg(mutation));
+
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+
+    // Guard against the test silently stopping to test anything.
+    QVERIFY(sortArrayDataProbe.watchTaken);
+    QVERIFY(sortArrayDataProbe.verdictTaken);
+    QVERIFY2(sortArrayDataProbe.wasSimple,
+             "sort() did not take the sparse->simple conversion path");
+    QVERIFY2(sortArrayDataProbe.wasDetached,
+             "the comparator did not actually replace the array storage");
+
+    QVERIFY2(!sortArrayDataProbe.wasCollected,
+             "ArrayData::sort() let the garbage collector free the array storage that "
+             "sortHelper() is still sorting through (QTBUG-152350)");
 }
 
 void tst_QJSEngine::lookupOnDisappearingProperty()
