@@ -190,6 +190,13 @@ ApplicationWindow {
         }
         //! [comboBox]
 
+        //! [container]
+        container {
+            // Containers typically have no background, so set background.visible to false.
+            background.visible: false
+        }
+        //! [container]
+
         //! [dayOfWeekRow]
         dayOfWeekRow {
             text {

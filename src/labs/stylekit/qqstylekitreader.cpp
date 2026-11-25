@@ -67,6 +67,7 @@ QT_BEGIN_NAMESPACE
     \value StyleReader.CheckBox                         \l {CheckBox}
     \value StyleReader.CheckDelegate                    \l {CheckDelegate}
     \value StyleReader.ComboBox                         \l {ComboBox}
+    \value StyleReader.Container                        \l {Container}
     \value StyleReader.DayOfWeekRow                     \l {DayOfWeekRow}
     \value StyleReader.DelayButton                      \l {DelayButton}
     \value StyleReader.Dial                             \l {Dial}

@@ -179,6 +179,10 @@ BaseStyle {
         }
     }
 
+    container {
+        background.visible: false
+    }
+
     dayOfWeekRow {
         text {
             bold: true
