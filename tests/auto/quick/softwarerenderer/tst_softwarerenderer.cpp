@@ -42,6 +42,7 @@ private slots:
     void randomScenes_data();
     void randomScenes();
     void nonFiniteGeometry();
+    void scatteredChangesStayLocal();
     void layerMirroring_data();
     void layerMirroring();
     void layerFractionalSourceRect_data();
@@ -555,7 +556,8 @@ void tst_SoftwareRenderer::partialUpdates_data()
         "thinLinesOverDirtyParent.qml", "roundedCorners.qml",
         "layerInvisible.qml", "textStyles.qml", "clippedTextAppears.qml", "listScroll.qml",
         "listLines.qml", "listLinesWindowColor.qml", "churn.qml", "layerOpaqueEdges.qml",
-        "layersPartlyChanging.qml", "unchangedFrames.qml", "structureChanges.qml"
+        "layersPartlyChanging.qml", "unchangedFrames.qml", "structureChanges.qml",
+        "scatteredChanges.qml"
     };
     for (const char *scene : scenes) {
         for (qreal dpr : oracleRatios)
@@ -597,6 +599,33 @@ void tst_SoftwareRenderer::randomScenes()
 void tst_SoftwareRenderer::nonFiniteGeometry()
 {
     runOracle(QStringLiteral("nanScale.qml"), 1.0, 0);
+}
+
+// Limiting the complexity of the damage region must not enlarge every one of
+// many small, scattered changes
+void tst_SoftwareRenderer::scatteredChangesStayLocal()
+{
+    if (QQuickWindow::sceneGraphBackend() != "software")
+        QSKIP("Requires the software backend");
+
+    QQmlEngine engine;
+    OracleWindow window;
+    QString error;
+    QVERIFY2(window.load(&engine, testFileUrl("scatteredChanges.qml"), 1.0, 0, &error),
+             qPrintable(error));
+    const int frames = window.root->property("frames").toInt();
+    const int movers = window.root->property("movers").toInt();
+    window.step(0);
+    window.render(false);
+    for (int frame = 1; frame < frames; ++frame) {
+        window.step(frame);
+        window.render(false);
+        qint64 area = 0;
+        for (const QRect &r : window.renderer()->flushRegion())
+            area += qint64(r.width()) * r.height();
+        QVERIFY2(area < movers * 64, qPrintable(QStringLiteral("frame %1: flushed %2 pixels")
+                                                .arg(frame).arg(area)));
+    }
 }
 
 void tst_SoftwareRenderer::layerMirroring_data()
