@@ -3,8 +3,9 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
+import QtQuick.Controls.impl
 import QtQuick.Templates as T
-import QtQuick.Controls.Fusion as FusionControls
+import QtQuick.Controls.Fusion
 
 T.HeaderViewDelegate {
     id: control
@@ -20,25 +21,46 @@ T.HeaderViewDelegate {
 
     highlighted: selected
 
+    readonly property var view: control.headerView.syncView
+    readonly property bool indicatorVisible: control.headerView.showSortIndicator
+                                             && view
+                                             && model
+                                             && view.sortColumn === model.index
+
+    contentItem: IconLabel {
+        spacing: 5
+
+        mirrored: control.mirrored
+        display: control.indicatorVisible ? IconLabel.TextBesideIcon : IconLabel.TextOnly
+
+        icon.width: 16
+        icon.height: 16
+        icon.color: control.palette.text
+        icon.source: control.indicatorVisible
+                     ? control.view.sortOrder === Qt.AscendingOrder
+                       ? "qrc:/qt-project.org/imports/QtQuick/Controls/Fusion/images/sort-ascending.png"
+                       : "qrc:/qt-project.org/imports/QtQuick/Controls/Fusion/images/sort-descending.png"
+                     : ""
+        defaultIconColor: control.palette.text
+
+        text: control.text
+        textFormat: control.textFormat
+        color: control.palette.windowText
+        font: control.font
+    }
+
     background: Rectangle {
         id: backgroundRect
         color: control.palette.button
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: FusionControls.Fusion.gradientStart(backgroundRect.color)
+                color: Fusion.gradientStart(backgroundRect.color)
             }
             GradientStop {
                 position: 1
-                color: FusionControls.Fusion.gradientStop(backgroundRect.color)
+                color: Fusion.gradientStop(backgroundRect.color)
             }
         }
-    }
-
-    contentItem: Label {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: control.text
-        textFormat: control.textFormat
     }
 }
