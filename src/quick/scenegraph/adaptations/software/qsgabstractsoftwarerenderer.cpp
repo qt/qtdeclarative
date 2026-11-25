@@ -126,11 +126,13 @@ void QSGAbstractSoftwareRenderer::buildRenderList()
     QSGSoftwareRenderListBuilder(this).visitChildren(rootNode());
 }
 
-// Returns the union of the TileSize x TileSize tiles that intersect region.
+// Returns the union of the TileSize x TileSize tiles that intersect region,
+// or region itself if those tiles would cover more than four times its area.
 static QRegion tiledRegion(const QRegion &region)
 {
     constexpr int TileSize = 32;
     static_assert((TileSize & (TileSize - 1)) == 0, "TileSize must be a power of two");
+    constexpr qint64 MaxAreaGrowth = 4;
     const QRect bounds = region.boundingRect();
     if (bounds.isEmpty())
         return region;
@@ -142,14 +144,25 @@ static QRegion tiledRegion(const QRegion &region)
 
     // Mark every tile touched by a rect of the region
     QVarLengthArray<bool, 4096> tiles(columns * rows, false);
+    qint64 area = 0;
+    qint64 tileCount = 0;
     for (const QRect &r : region) {
+        area += qint64(r.width()) * r.height();
         const int c1 = (r.right() - x0) / TileSize;
         const int r1 = (r.bottom() - y0) / TileSize;
         for (int row = (r.top() - y0) / TileSize; row <= r1; ++row) {
-            for (int c = (r.left() - x0) / TileSize; c <= c1; ++c)
-                tiles[row * columns + c] = true;
+            for (int c = (r.left() - x0) / TileSize; c <= c1; ++c) {
+                bool &tile = tiles[row * columns + c];
+                tileCount += !tile;
+                tile = true;
+            }
         }
     }
+
+    // Small scattered changes would grow by up to a whole tile each, making
+    // many more nodes dirty while not reducing the rect count
+    if (tileCount * TileSize * TileSize > MaxAreaGrowth * area)
+        return region;
 
     // Merge each run of marked tiles in a row into one rect
     QRegion result;
@@ -175,7 +188,9 @@ QRegion QSGAbstractSoftwareRenderer::optimizeRenderList()
     auto limitDirtyRegion = [&]() {
         if (m_dirtyRegion.rectCount() <= dirtyRectLimit)
             return;
-        m_dirtyRegion = tiledRegion(m_dirtyRegion & renderArea);
+        const QRegion tiled = tiledRegion(m_dirtyRegion & renderArea);
+        if (tiled.rectCount() <= m_dirtyRegion.rectCount() / 2)
+            m_dirtyRegion = tiled;
         dirtyRectLimit = m_dirtyRegion.rectCount() + 32;
     };
 
