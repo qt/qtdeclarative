@@ -86,6 +86,7 @@ private slots:
     void allocWithMemberDataMidwayDrain();
     void constObjectWrapperOnlyConstInSingleEngine();
     void markObjectWrappersAfterMarkWeakValues();
+    void destroyObjectThroughCopyClearsJsWrapper();
     void variantAssociationObjectMarksMember();
 
 #ifdef QT_BUILD_INTERNAL
@@ -1101,6 +1102,28 @@ void tst_qv4mm::markObjectWrappersAfterMarkWeakValues()
     const QVariant retrieved = engine.rootContext()->contextProperty("prop");
     QVERIFY(qvariant_cast<QObject *>(retrieved));
     QCOMPARE(qvariant_cast<QObject *>(retrieved)->objectName(), "yep");
+}
+
+void tst_qv4mm::destroyObjectThroughCopyClearsJsWrapper()
+{
+    QQmlEngine engine;
+    QV4::ExecutionEngine *v4 = engine.handle();
+    QV4::Scope scope(v4);
+
+    QObject parent;
+    QObject *child = new QObject(&parent);
+    QV4::Scoped<QV4::QObjectWrapper> copy(scope, QV4::QObjectWrapper::wrap(v4, child));
+    QVERIFY(copy);
+
+    QQmlData *ddata = QQmlData::get(child);
+    QVERIFY(ddata);
+    QV4::QObjectWrapper *jsWrapper = ddata->jsWrapper.as<QV4::QObjectWrapper>();
+    QVERIFY(jsWrapper);
+    QCOMPARE(jsWrapper->d(), copy->d());
+
+    // Not the Value in ddata->jsWrapper, but it holds the same wrapper.
+    copy->destroyObject(/*lastCall=*/false);
+    QVERIFY(ddata->jsWrapper.isNullOrUndefined());
 }
 
 void tst_qv4mm::variantAssociationObjectMarksMember()

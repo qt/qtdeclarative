@@ -1653,7 +1653,10 @@ void QObjectWrapper::destroyObject(bool lastCall)
             } else {
                 // If the object is C++-owned, we still have to release the weak reference we have
                 // to it. If the "main" wrapper is not ours, we should leave it alone, though.
-                if (ddata->jsWrapper.as<QObjectWrapper>() == this)
+                // Compare the heap objects, not the Values we reach them through: we may be
+                // called through a different Value than the jsWrapper one.
+                QObjectWrapper *jsWrapper = ddata->jsWrapper.as<QObjectWrapper>();
+                if (jsWrapper && jsWrapper->d() == h)
                     ddata->jsWrapper.clear();
             }
         }
