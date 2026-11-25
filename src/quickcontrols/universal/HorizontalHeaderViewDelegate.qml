@@ -3,7 +3,7 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
-import QtQuick.Controls.impl as ControlsImpl
+import QtQuick.Controls.impl
 import QtQuick.Controls.Universal
 import QtQuick.Templates as T
 
@@ -21,16 +21,36 @@ T.HeaderViewDelegate {
 
     highlighted: selected
 
-    background: Rectangle {
-        color: control.Universal.background
-    }
+    readonly property var view: control.headerView.syncView
+    readonly property bool indicatorVisible: control.headerView.showSortIndicator
+                                             && view
+                                             && model
+                                             && view.sortColumn === model.index
 
-    contentItem: Label {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        color: ControlsImpl.Color.transparent(control.Universal.foreground,
-                                 enabled ? 1.0 : 0.2)
+    contentItem: IconLabel {
+        spacing: 5
+
+        mirrored: control.mirrored
+        display: control.indicatorVisible ? IconLabel.TextBesideIcon : IconLabel.TextOnly
+
+        icon.width: 16
+        icon.height: 16
+        icon.color: Color.transparent(control.Universal.foreground, enabled ? 1.0 : 0.2)
+        icon.source: control.indicatorVisible
+                     ? control.view.sortOrder === Qt.AscendingOrder
+                       ? "qrc:/qt-project.org/imports/QtQuick/Controls/Universal/images/sort-ascending.png"
+                       : "qrc:/qt-project.org/imports/QtQuick/Controls/Universal/images/sort-descending.png"
+                     : ""
+        defaultIconColor: Color.transparent(control.Universal.foreground, enabled ? 1.0 : 0.2)
+
         text: control.text
         textFormat: control.textFormat
+        color: Color.transparent(control.Universal.foreground,
+                                 enabled ? 1.0 : 0.2)
+        font: control.font
+    }
+
+    background: Rectangle {
+        color: control.Universal.background
     }
 }

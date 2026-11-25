@@ -180,6 +180,14 @@ qt_internal_add_resource(QuickControls2Universal "qtquickcontrols2universalstyle
         "images/search-magnifier@2x.png"
         "images/search-magnifier@3x.png"
         "images/search-magnifier@4x.png"
+        "images/sort-ascending.png"
+        "images/sort-ascending@2x.png"
+        "images/sort-ascending@3x.png"
+        "images/sort-ascending@4x.png"
+        "images/sort-descending.png"
+        "images/sort-descending@2x.png"
+        "images/sort-descending@3x.png"
+        "images/sort-descending@4x.png"
 )
 
 _qt_internal_add_qml_static_plugin_dependency(qtquickcontrols2universalstyleplugin quickwindow)
