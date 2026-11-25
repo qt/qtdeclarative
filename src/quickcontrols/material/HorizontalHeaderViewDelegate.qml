@@ -3,6 +3,7 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
+import QtQuick.Controls.impl
 import QtQuick.Controls.Material
 import QtQuick.Templates as T
 
@@ -20,16 +21,35 @@ T.HeaderViewDelegate {
 
     highlighted: selected
 
-    background: Rectangle {
-        color: control.Material.backgroundColor
-    }
+    readonly property var view: control.headerView.syncView
+    readonly property bool indicatorVisible: control.headerView.showSortIndicator
+                                             && view
+                                             && model
+                                             && view.sortColumn === model.index
 
-    contentItem: Label {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        color: enabled ? control.Material.foreground
-                       : control.Material.hintTextColor
+    contentItem: IconLabel {
+        spacing: 5
+
+        mirrored: control.mirrored
+        display: control.indicatorVisible ? IconLabel.TextBesideIcon : IconLabel.TextOnly
+
+        icon.width: 16
+        icon.height: 16
+        icon.color: enabled ? control.Material.foreground : control.Material.hintTextColor
+        icon.source: control.indicatorVisible
+                     ? control.view.sortOrder === Qt.AscendingOrder
+                       ? "qrc:/qt-project.org/imports/QtQuick/Controls/Material/images/sort-ascending.png"
+                       : "qrc:/qt-project.org/imports/QtQuick/Controls/Material/images/sort-descending.png"
+                     : ""
+        defaultIconColor: enabled ? control.Material.foreground : control.Material.hintTextColor
+
         text: control.text
         textFormat: control.textFormat
+        color: enabled ? control.Material.foreground : control.Material.hintTextColor
+        font: control.font
+    }
+
+    background: Rectangle {
+        color: control.Material.backgroundColor
     }
 }
