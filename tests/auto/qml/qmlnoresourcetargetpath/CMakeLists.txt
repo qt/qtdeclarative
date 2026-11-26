@@ -36,6 +36,7 @@ qt_add_qml_module(tst_qmlnoresourcetargetpath
         NtpShiftingHolder.qml
         NtpShiftingIndirect.qml
         NtpThing.qml
+        NtpSelfReference.qml
         NtpUnimported.qml
     NO_LINT
     __QT_INTERNAL_NO_GENERATE_QMLLS_BUILD_INI

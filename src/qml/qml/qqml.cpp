@@ -3454,6 +3454,11 @@ const QQmlImportInstance *Validator::findImport(const QString &module, QTypeRevi
         }
 
         for (const QV4::ResolvedTypeReference *ref : cu->resolvedTypes) {
+            // Self-references (e.g. inline components of this very document) hold no compilation
+            // unit. They also don't have any separate imports, though.
+            if (ref->isSelfReference())
+                continue;
+
             const QV4::CompiledData::CompilationUnit *dependency = ref->compilationUnit().data();
             if (dependency && !seen.contains(dependency)) {
                 seen.insert(dependency);
