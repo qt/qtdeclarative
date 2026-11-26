@@ -6,6 +6,7 @@
 #include <QtQml/qqmlextensionplugin.h>
 #include <QtQml/qqmlcomponent.h>
 #include <QtQml/qqmlincubator.h>
+#include <QtQml/qqmlmoduleregistration.h>
 #include <QtCore/qiterable.h>
 #include <QtCore/qcoreapplication.h>
 #include <QtCore/qfile.h>
@@ -312,6 +313,8 @@ private slots:
     void valueTypeGroupPropertiesInBehavior();
 
     void retrieveQmlTypeId();
+    void qmlTypeIdKeepsModuleRegistration();
+    void qmlTypeIdDoesNotCreateModule();
 
     void polymorphicFunctionLookup();
     void anchorsToParentInPropertyChanges();
@@ -6157,6 +6160,36 @@ void tst_qqmllanguage::retrieveQmlTypeId()
 
     // Must also work for declaratively registered types whose module wasn't imported  so far
     QVERIFY(qmlTypeId("testhelper", 1, 0, "PurelyDeclarativeSingleton") >= 0);
+}
+
+static void registerLazyModule()
+{
+    qmlRegisterType<QObject>("qmlTypeIdLazy", 1, 0, "Lazy");
+}
+
+void tst_qqmllanguage::qmlTypeIdKeepsModuleRegistration()
+{
+    // A lookup must not create the module, as that would stop its registration function from
+    // ever running. The lookup runs the function itself, and the module stays usable afterwards.
+    QQmlModuleRegistration registration("qmlTypeIdLazy", registerLazyModule);
+    QVERIFY(qmlTypeId("qmlTypeIdLazy", 1, 0, "Lazy") >= 0);
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import qmlTypeIdLazy\nLazy {}", QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QScopedPointer<QObject> o(component.create());
+    QVERIFY(o);
+}
+
+void tst_qqmllanguage::qmlTypeIdDoesNotCreateModule()
+{
+    // A module without a registration function is not found, and the failed lookup must not
+    // leave an empty module behind.
+    const QString uri = QStringLiteral("qmlTypeIdUnknown");
+    QVERIFY(qmlTypeId("qmlTypeIdUnknown", 1, 0, "Unknown") < 0);
+    QVERIFY(!QQmlMetaType::typeModule(uri, QTypeRevision::fromVersion(1, 0)));
+    QVERIFY(!QQmlMetaType::typeModule(uri, QTypeRevision()));
 }
 
 void tst_qqmllanguage::polymorphicFunctionLookup()
