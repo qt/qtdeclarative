@@ -94,17 +94,9 @@ function(qt_internal_add_qml_module target)
         qml_module_internal_single_args
         qml_module_internal_multi_args
     )
-    # TODO: Remove these once all repos have been updated to not use them
-    set(ignore_option_args
-        PLUGIN_OPTIONAL         # Now the default
-        GENERATE_QMLTYPES       # Now the default
-        INSTALL_QMLTYPES        # Now the default
-    )
-
     set(option_args
         ${module_option_args}
         ${qml_module_option_args}
-        ${ignore_option_args}
         ${qml_module_internal_option_args}
     )
     set(single_args
@@ -146,7 +138,6 @@ function(qt_internal_add_qml_module target)
             # Create the backing target now to handle module-related things
             qt_remove_args(module_args
                 ARGS_TO_REMOVE
-                    ${ignore_option_args}
                     ${qml_module_option_args}
                     ${qml_module_single_args}
                     ${qml_module_multi_args}
