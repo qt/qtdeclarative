@@ -1866,7 +1866,7 @@ void QQmlJSCodeGenerator::generate_SetLookup(int index, int baseReg)
 
         if (original.contains(m_typeResolver->variantMapType())) {
             m_body += generateVariantMapSetLookup(
-                    u"(*static_cast<const QVariantMap *>("_s
+                    u"(*static_cast<QVariantMap *>("_s
                             + baseContentPointer + u"))"_s, index, property.storedType(),
                     derefContentPointer(variableIn));
             generateWriteBack(baseReg);
