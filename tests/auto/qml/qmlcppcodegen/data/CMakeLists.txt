@@ -149,6 +149,7 @@ set(qml_files
     callFactory.qml
     callObjectLookupOnNull.qml
     callWithSpread.qml
+    missingArgument.qml
     childobject.qml
     collector.qml
     ensureWrapperOnDeletedObject.qml
