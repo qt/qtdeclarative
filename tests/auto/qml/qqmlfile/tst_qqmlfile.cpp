@@ -66,6 +66,9 @@ void tst_qqmlfile::urlData()
     QTest::addRow("qrc 1 slash")   << QStringLiteral("qrc:/foo/bar") << true << u':' + absolute;
     QTest::addRow("qrc 2 slashes") << QStringLiteral("qrc://foo/bar") << false << invalid;
     QTest::addRow("qrc 3 slashes") << QStringLiteral("qrc:///foo/bar") << true << u':' + absolute;
+    QTest::addRow("qrc fragment")  << QStringLiteral("qrc:/foo/bar#module") << true << u':' + absolute;
+    QTest::addRow("qrc query")     << QStringLiteral("qrc:/foo/bar?x=1#module") << true << u':' + absolute;
+    QTest::addRow("qrc 3 slashes fragment") << QStringLiteral("qrc:///foo/bar#module") << true << u':' + absolute;
 
     QTest::addRow("file+stuff empty")     << QStringLiteral("file+stuff:") << false << invalid;
     QTest::addRow("file+stuff no slash")  << QStringLiteral("file+stuff:foo/bar") << false << invalid;

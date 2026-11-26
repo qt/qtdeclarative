@@ -788,6 +788,29 @@ static bool isDoubleSlashed(const QString &url, qsizetype offset)
 }
 
 /*!
+    \internal
+
+    Returns \a path, the remainder of a URL string after the scheme, without its query and
+    fragment.
+
+    This is safe because \a path is part of a URL, not a file name: In a URL, the path ends at the
+    first '?' or '#'. A literal '?' or '#' that is part of a path segment has to be
+    percent-encoded, so the first unencoded one is always the delimiter. Encoded ones ("%3F",
+    "%23") don't contain the delimiter characters and are left alone. This is what QUrl::path()
+    does, and what the file: case gets from QUrl::toLocalFile().
+
+    TODO: The result is still not percent-decoded, unlike the one of the QUrl overload and the
+    file: case. The string and QUrl overloads should convert in the same way.
+*/
+static QStringView stripQueryAndFragment(QStringView path)
+{
+    const auto end = std::find_if(path.begin(), path.end(), [](QChar c) {
+        return c == u'?' || c == u'#';
+    });
+    return path.first(end - path.begin());
+}
+
+/*!
     If \a url is a local file returns a path suitable for passing to \l{QFile}.
     Otherwise returns an empty string.
 
@@ -803,13 +826,13 @@ QString QQmlFile::urlToLocalFileOrQrc(const QString& url)
             return QString();
         }
         Q_ASSERT(!isDoubleSlashed(url, strlen("qrc:")));
-        return QLatin1Char(':') + QStringView{url}.mid(6);
+        return QLatin1Char(':') + stripQueryAndFragment(QStringView{url}.mid(6));
     }
 
     if (url.startsWith(QLatin1String("qrc:"), Qt::CaseInsensitive)) {
         Q_ASSERT(!isDoubleSlashed(url, strlen("qrc:")));
         if (url.size() > 4)
-            return QLatin1Char(':') + QStringView{url}.mid(4);
+            return QLatin1Char(':') + stripQueryAndFragment(QStringView{url}.mid(4));
         return QStringLiteral(":");
     }
 
