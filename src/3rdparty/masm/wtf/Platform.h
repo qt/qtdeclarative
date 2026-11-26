@@ -183,10 +183,11 @@
 /* CPU(ARM) - ARM, any version*/
 #define WTF_ARM_ARCH_AT_LEAST(N) (CPU(ARM) && WTF_ARM_ARCH_VERSION >= N)
 
-#if   defined(arm) \
+#if   !defined(WTF_CPU_ARM64) \
+    && (defined(arm) \
     || defined(__arm__) \
     || defined(ARM) \
-    || defined(_ARM_)
+    || defined(_ARM_))
 #define WTF_CPU_ARM 1
 
 #if defined(__ARM_PCS_VFP)
