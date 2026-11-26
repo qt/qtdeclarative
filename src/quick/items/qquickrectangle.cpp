@@ -771,6 +771,16 @@ void QQuickRectangle::resetColor()
     setColor(Qt::white);
 }
 
+void QQuickRectangle::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    Q_D(QQuickRectangle);
+    // updatePaintNode() rounds to device pixels for pixelAligned pens, make sure
+    // it runs again on DPR change to pick up the new value.
+    if (change == ItemDevicePixelRatioHasChanged && d->pen && d->pen->isValid() && d->pen->pixelAligned())
+        update();
+    QQuickItem::itemChange(change, value);
+}
+
 QSGNode *QQuickRectangle::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *data)
 {
     Q_UNUSED(data);
