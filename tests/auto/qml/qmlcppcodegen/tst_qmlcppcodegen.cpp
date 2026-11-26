@@ -101,6 +101,7 @@ private slots:
     void callFactoryFunction();
     void callObjectLookupOnNull();
     void callWithSpread();
+    void missingArgument();
     void collectGarbageDuringAotCode();
     void ensureWrapperOnDeletedObject();
     void collectGarbageAfterAotCodeReturned();
@@ -1333,6 +1334,18 @@ void tst_QmlCppCodegen::callWithSpread()
     QTest::ignoreMessage(QtCriticalMsg, "That is great!");
     std::unique_ptr<QObject> o(c.create());
     QVERIFY(o);
+}
+
+void tst_QmlCppCodegen::missingArgument()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/missingArgument.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> o(c.create());
+    QVERIFY(o);
+    QCOMPARE(o->property("direct"), true);
+    QCOMPARE(o->property("viaCall"), true);
+    QCOMPARE(o->property("several"), u"0undefined"_s);
 }
 
 void tst_QmlCppCodegen::collectGarbageAfterAotCodeReturned()

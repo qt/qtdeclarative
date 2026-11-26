@@ -157,11 +157,6 @@ ReturnedValue convertAndCall(
         ConvertReturnValue &&convertReturnValue = defaultConvertReturnValue,
         ConversionErrorHandler &&errorHandler = defaultConversionErrorHandler)
 {
-    // There's one type more than argc: The return type.
-    // We can have more arguments than necessary, but not less.
-    if (numTypes - 1 > argc)
-        return Encode::undefined();
-
     Q_ALLOCA_INIT();
     Q_ALLOCA_VAR(void *, values, numTypes * sizeof(void *));
 
@@ -175,13 +170,15 @@ ReturnedValue convertAndCall(
         };
 
         const int argIndex = i - 1;
-        Q_ASSERT(argIndex < argc);
 
         const QMetaType argumentType = types[i];
         if (const qsizetype argumentSize = argumentType.sizeOf()) {
             Q_ALLOCA_VAR(void, argument, argumentSize);
 
-            if (argumentType == QMetaType::fromType<QVariant>()) {
+            if (argIndex >= argc) {
+                // Missing arguments are default-constructed, as if undefined had been passed.
+                argumentType.construct(argument);
+            } else if (argumentType == QMetaType::fromType<QVariant>()) {
                 // When the argument type is QVariant, JS objects are to be passed as
                 // QJSValue wrapped in QVariant. metaTypeFromJS unwraps them, unfortunately.
                 new (argument) QVariant(ExecutionEngine::toVariant(argv[argIndex], QMetaType()));
