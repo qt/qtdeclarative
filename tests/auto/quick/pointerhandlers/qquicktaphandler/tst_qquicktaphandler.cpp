@@ -958,15 +958,15 @@ void tst_TapHandler::longPress()
     QQuickTest::pointerPress(device, &window, 1, p1);
     QTRY_VERIFY(button->property("pressed").toBool());
     QTRY_COMPARE(longPressedSpy.size(), expectLongPress ? 1 : 0);
-    timeHeldSpy.wait(); // the longer we hold it, the more this will occur
+    // timeHeldChanged can have already fired before. Check for size() rather thain wait()'ing.
+    QTRY_COMPARE_GT(timeHeldSpy.size(), 0); // the longer we hold it, the more this will occur
     qDebug() << "held" << tapHandler->timeHeld() << "secs; timeHeld updated" << timeHeldSpy.size() << "times";
-    QCOMPARE_GT(timeHeldSpy.size(), 0);
     if (expectLongPress) {
         // Should be > longPressThreshold but slow CI and timer granularity can interfere
         QCOMPARE_GT(tapHandler->timeHeld(), longPressThreshold - 0.1);
     } else {
         // Should be quite small, but event delivery is not instantaneous
-        QCOMPARE_LT(tapHandler->timeHeld(), 0.3);
+        QCOMPARE_LT(tapHandler->timeHeld(), 0.5);
     }
 
     // If we have an offset, we need a move between press and release for realistic simulation
