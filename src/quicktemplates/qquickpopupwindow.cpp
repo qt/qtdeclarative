@@ -584,10 +584,8 @@ QRect QQuickPopupWindow::parentControlGeometry() const
     // as long as it's not wider than half the width of the parent item.
     qreal overlap = 0;
     if (QQuickMenu *menu = qobject_cast<QQuickMenu *>(popup())) {
-        if (menu->cascade() && menu->overlap()) {
-            if (QQuickMenuPrivate::get(menu)->parentMenu)
-                overlap = menu->overlap();
-        }
+        if (menu->cascade() && QQuickMenuPrivate::get(menu)->parentMenu)
+            overlap = menu->overlap();
     }
     QRectF parentItemBoundingRect = parent->boundingRect();
     QPointF parentItemMappedPosition = parent->mapToScene(parentItemBoundingRect.topLeft());
