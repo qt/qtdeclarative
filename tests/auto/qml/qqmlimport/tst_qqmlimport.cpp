@@ -531,6 +531,17 @@ void tst_QQmlImport::removeDynamicPlugin()
 
     QQmlEngine engine;
     QTest::ignoreMessage(QtWarningMsg, "Registered dynamic plugin!");
+
+    // The backing library of the dynamic module is formally linked into the test, but some
+    // linkers drop the dependency because we're not using any of its symbols. We can detect
+    // that by probing for the module registration function. If it's there, we'll get the
+    // warning for trying to register the same type one more time. That's on purpose.
+    if (QQmlMetaType::hasModuleRegistration(u"MyDynamicModule"_s)) {
+        QTest::ignoreMessage(QtWarningMsg,
+                             "Imperative registration into module MyDynamicModule which also has "
+                             "declaratively registered types. Mixing both is not supported: "
+                             "the declaratively registered types will be missing.");
+    }
     {
         // Load something that adds a dynamic plugin
         QQmlComponent component(&engine, testFileUrl("importDynamicModule.qml"));

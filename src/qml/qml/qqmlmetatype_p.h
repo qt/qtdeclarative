@@ -288,6 +288,7 @@ public:
 
     static void qmlInsertModuleRegistration(const QString &uri, void (*registerFunction)());
     static void qmlRemoveModuleRegistration(const QString &uri);
+    static bool hasModuleRegistration(const QString &uri);
 
     static bool qmlRegisterModuleTypes(const QString &uri);
 

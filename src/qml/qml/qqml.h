@@ -86,6 +86,7 @@ int qmlRegisterAnonymousType(const char *uri, int versionMajor)
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -179,6 +180,7 @@ int qmlRegisterUncreatableType(const char *uri, int versionMajor, int versionMin
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -213,6 +215,7 @@ int qmlRegisterUncreatableType(const char *uri, int versionMajor, int versionMin
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -254,6 +257,7 @@ int qmlRegisterExtendedUncreatableType(const char *uri, int versionMajor, int ve
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -295,6 +299,7 @@ int qmlRegisterExtendedUncreatableType(const char *uri, int versionMajor, int ve
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -333,6 +338,7 @@ int qmlRegisterType(const char *uri, int versionMajor, int versionMinor, const c
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -369,6 +375,7 @@ int qmlRegisterType(const char *uri, int versionMajor, int versionMinor, const c
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -401,6 +408,7 @@ int qmlRegisterRevision(const char *uri, int versionMajor, int versionMinor)
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -442,6 +450,7 @@ int qmlRegisterExtendedType(const char *uri, int versionMajor)
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -489,6 +498,7 @@ int qmlRegisterExtendedType(const char *uri, int versionMajor, int versionMinor,
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -507,6 +517,7 @@ int qmlRegisterInterface(const char *uri, int versionMajor)
         QTypeRevision::fromVersion(versionMajor, 0)
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::InterfaceRegistration, &qmlInterface);
 }
 
@@ -544,6 +555,7 @@ int qmlRegisterCustomType(const char *uri, int versionMajor, int versionMinor,
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -581,6 +593,7 @@ int qmlRegisterCustomType(const char *uri, int versionMajor, int versionMinor,
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -627,6 +640,7 @@ int qmlRegisterCustomExtendedType(const char *uri, int versionMajor, int version
         QQmlPrivate::ValueTypeCreationMethod::None,
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::TypeRegistration, &type);
 }
 
@@ -702,6 +716,7 @@ int qmlRegisterSingletonType(
         QTypeRevision::zero()
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::SingletonRegistration, &api);
 }
 
@@ -729,6 +744,7 @@ int qmlRegisterSingletonType(
         QTypeRevision::zero()
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::SingletonRegistration, &api);
 }
 
@@ -761,6 +777,7 @@ inline int qmlRegisterSingletonType(const QUrl &url, const char *uri, int versio
         qmlName
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::CompositeSingletonRegistration, &type);
 }
 
@@ -780,6 +797,7 @@ inline int qmlRegisterType(const QUrl &url, const char *uri, int versionMajor, i
         qmlName
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::CompositeRegistration, &type);
 }
 
@@ -799,6 +817,7 @@ inline int qmlRegisterAnonymousSequentialContainer(const char *uri, int versionM
         QTypeRevision::zero()
     };
 
+    QQmlPrivate::qmlCheckImperativeRegistration(uri);
     return QQmlPrivate::qmlregister(QQmlPrivate::SequentialContainerRegistration, &type);
 }
 
