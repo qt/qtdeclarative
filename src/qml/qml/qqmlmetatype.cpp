@@ -461,7 +461,7 @@ static bool checkRegistration(
 }
 
 // NOTE: caller must hold a QMutexLocker on "data"
-static QQmlTypeModule *getTypeModule(
+static QQmlTypeModule *ensureTypeModule(
         const QHashedString &uri, QTypeRevision version, QQmlMetaTypeData *data)
 {
     if (QQmlTypeModule *module = data->findTypeModule(uri, version))
@@ -494,7 +494,7 @@ static void addTypeToData(QQmlTypePrivate *type, QQmlMetaTypeData *data)
     if (!type->module.isEmpty()) {
         const QHashedString &mod = type->module;
 
-        QQmlTypeModule *module = getTypeModule(mod, type->version, data);
+        QQmlTypeModule *module = ensureTypeModule(mod, type->version, data);
         Q_ASSERT(module);
         module->add(type);
     }
@@ -905,7 +905,7 @@ void QQmlMetaType::registerModule(const char *uri, QTypeRevision version)
 {
     QQmlMetaTypeDataPtr data;
 
-    QQmlTypeModule *module = getTypeModule(QString::fromUtf8(uri), version, data);
+    QQmlTypeModule *module = ensureTypeModule(QString::fromUtf8(uri), version, data);
     Q_ASSERT(module);
 
     if (version.hasMinorVersion())
@@ -916,7 +916,12 @@ int QQmlMetaType::typeId(const char *uri, QTypeRevision version, const char *qml
 {
     QQmlMetaTypeDataPtr data;
 
-    QQmlTypeModule *module = getTypeModule(QString::fromUtf8(uri), version, data);
+    // A lookup must not create the module: that would suppress the module's registration function.
+    // Instead, try to make the module available by running the function.
+    const QString uriString = QString::fromUtf8(uri);
+    QQmlTypeModule *module = data->findTypeModule(uriString, version);
+    if (!module && data->registerModuleTypes(uriString))
+        module = data->findTypeModule(uriString, version);
     if (!module)
         return -1;
 
