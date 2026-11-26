@@ -306,6 +306,7 @@ set(qml_files
     nullishCoalescing.qml
     numbersInJsPrimitive.qml
     objectInVar.qml
+    objectLiteralStore.qml
     objectLookupOnListElement.qml
     objectWithStringListMethod.qml
     oldEnum.qml

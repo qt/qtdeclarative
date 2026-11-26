@@ -264,6 +264,7 @@ private slots:
     void nullishCoalescing_data();
     void numbersInJsPrimitive();
     void objectInVar();
+    void objectLiteralStore();
     void objectLookupOnListElement();
     void objectToString();
     void objectWithStringListMethod();
@@ -5113,6 +5114,25 @@ void tst_QmlCppCodegen::objectInVar()
     o->setProperty("thing", QVariant::fromValue<std::nullptr_t>(nullptr));
     QVERIFY(QMetaObject::invokeMethod(o.get(), "doThing", Q_RETURN_ARG(bool, result)));
     QVERIFY(!result);
+}
+
+void tst_QmlCppCodegen::objectLiteralStore()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/objectLiteralStore.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> o(c.create());
+    QVERIFY(o);
+
+    const QVariantMap expected { { u"name"_s, u"x"_s } };
+
+    QVariant result;
+    QMetaObject::invokeMethod(o.get(), "addedLater", Q_RETURN_ARG(QVariant, result));
+    QCOMPARE(result.toMap(), expected);
+
+    result.clear();
+    QMetaObject::invokeMethod(o.get(), "overwritten", Q_RETURN_ARG(QVariant, result));
+    QCOMPARE(result.toMap(), expected);
 }
 
 void tst_QmlCppCodegen::objectLookupOnListElement()
