@@ -5,6 +5,8 @@
 #include <QTest>
 #include <QQmlFile>
 
+using namespace Qt::StringLiterals;
+
 class tst_qqmlfile : public QObject
 {
     Q_OBJECT
@@ -18,6 +20,9 @@ private Q_SLOTS:
 
     void urlToLocalFileOrQrcOverloads_data();
     void urlToLocalFileOrQrcOverloads();
+
+    void urlToLocalFileOrQrcConsistency_data();
+    void urlToLocalFileOrQrcConsistency();
 
     void urlToLocalFileOrQrcUnsafe_data();
     void urlToLocalFileOrQrcUnsafe();
@@ -69,6 +74,8 @@ void tst_qqmlfile::urlData()
     QTest::addRow("qrc 1 slash")   << QStringLiteral("qrc:/foo/bar") << true << u':' + absolute;
     QTest::addRow("qrc 2 slashes") << QStringLiteral("qrc://foo/bar") << false << invalid;
     QTest::addRow("qrc 3 slashes") << QStringLiteral("qrc:///foo/bar") << true << u':' + absolute;
+    QTest::addRow("qrc empty fragment") << QStringLiteral("qrc:#module") << true << QStringLiteral(":");
+    QTest::addRow("qrc 2 slashes fragment") << QStringLiteral("qrc://foo#module") << false << invalid;
     QTest::addRow("qrc fragment")  << QStringLiteral("qrc:/foo/bar#module") << true << u':' + absolute;
     QTest::addRow("qrc query")     << QStringLiteral("qrc:/foo/bar?x=1#module") << true << u':' + absolute;
     QTest::addRow("qrc 3 slashes fragment") << QStringLiteral("qrc:///foo/bar#module") << true << u':' + absolute;
@@ -182,6 +189,103 @@ void tst_qqmlfile::urlToLocalFileOrQrcOverloads()
 
     QCOMPARE(pathForUrlString, localPath);
     QCOMPARE(pathForUrl, localPath);
+}
+
+void tst_qqmlfile::urlToLocalFileOrQrcConsistency_data()
+{
+    QTest::addColumn<QString>("urlPath");
+    QTest::addColumn<QString>("localPath");
+
+    // The null QString means that the URL cannot be represented as a local file.
+    const QString invalid;
+
+    QTest::addRow("root") << u"/"_s << u"/"_s;
+    QTest::addRow("plain") << u"/a.js"_s << u"/a.js"_s;
+    QTest::addRow("space") << u"/a%20b.js"_s << u"/a b.js"_s;
+    QTest::addRow("utf8") << u"/%C3%A4.js"_s << u"/\u00e4.js"_s;
+    QTest::addRow("encoded-percent") << u"/a%25b.js"_s << u"/a%b.js"_s;
+
+    // Only unencoded '?' and '#' delimit the path. Encoded ones are part of it.
+    QTest::addRow("encoded-fragment") << u"/a%23b.js"_s << u"/a#b.js"_s;
+    QTest::addRow("encoded-query") << u"/a%3Fb.js"_s << u"/a?b.js"_s;
+    QTest::addRow("fragment") << u"/a.js#module"_s << u"/a.js"_s;
+    QTest::addRow("query") << u"/a.js?x"_s << u"/a.js"_s;
+    QTest::addRow("query-fragment") << u"/a.js?x#module"_s << u"/a.js"_s;
+    QTest::addRow("fragment-query") << u"/a.js#module?x"_s << u"/a.js"_s;
+    QTest::addRow("encoded-fragment-then-fragment") << u"/a%23b.js#module"_s << u"/a#b.js"_s;
+
+    // Escape sequences are decoded once, as UTF-8. Anything that isn't a valid one stays as it is.
+    QTest::addRow("utf8-3-bytes") << u"/%E2%82%AC.js"_s << u"/\u20ac.js"_s;
+    QTest::addRow("utf8-4-bytes") << u"/%F0%9F%98%80.js"_s << u"/\U0001F600.js"_s;
+    QTest::addRow("unencoded-unicode") << u"/\u00e4.js"_s << u"/\u00e4.js"_s;
+    QTest::addRow("unencoded-space") << u"/a b.js"_s << u"/a b.js"_s;
+    QTest::addRow("utf8-consecutive") << u"/%C3%A4%C3%BC.js"_s << u"/\u00e4\u00fc.js"_s;
+    QTest::addRow("utf8-between-ascii") << u"/a%C3%A4b%C3%BCc.js"_s << u"/a\u00e4b\u00fcc.js"_s;
+    QTest::addRow("utf8-long-run")
+            << u"/%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4.js"_s
+            << u"/\u00e4\u00e4\u00e4\u00e4\u00e4\u00e4\u00e4\u00e4\u00e4\u00e4.js"_s;
+    QTest::addRow("utf8-split") << u"/%C3x%A4.js"_s << invalid;
+    QTest::addRow("invalid-utf8-then-bad") << u"/a%80%zz"_s << u"/a%80%zz"_s;
+    QTest::addRow("bad-then-invalid-utf8") << u"/a%zz%80"_s << u"/a%zz%80"_s;
+    QTest::addRow("unencoded-special") << u"/a\"b<c>|d{e}^f`g.js"_s << u"/a\"b<c>|d{e}^f`g.js"_s;
+    QTest::addRow("lower-case-hex") << u"/a%2fb.js"_s << invalid;
+    QTest::addRow("double-encoded") << u"/%2541.js"_s << u"/%41.js"_s;
+    QTest::addRow("not-hex") << u"/a%zzb.js"_s << u"/a%zzb.js"_s;
+    QTest::addRow("half-hex") << u"/a%2zb.js"_s << u"/a%2zb.js"_s;
+    QTest::addRow("trailing-percent") << u"/a%"_s << u"/a%"_s;
+    QTest::addRow("trailing-half-escape") << u"/a%2"_s << u"/a%2"_s;
+    // QUrl does not decode anything in a path that contains a malformed escape sequence.
+    QTest::addRow("percent-then-escape") << u"/a%%41"_s << u"/a%%41"_s;
+    QTest::addRow("escape-then-bad") << u"/%41%zz"_s << u"/%41%zz"_s;
+    QTest::addRow("bad-then-nul") << u"/%zz%00"_s << u"/%zz%00"_s;
+    QTest::addRow("nul-then-bad") << u"/%00%zz"_s << u"/%00%zz"_s;
+    QTest::addRow("escape-at-end") << u"/a%41"_s << u"/aA"_s;
+#ifdef Q_OS_WIN
+    QTest::addRow("backslash") << u"/a\\b.js"_s << invalid;
+    QTest::addRow("encoded-backslash") << u"/a%5Cb.js"_s << invalid;
+#else
+    QTest::addRow("backslash") << u"/a\\b.js"_s << u"/a\\b.js"_s;
+    QTest::addRow("encoded-backslash") << u"/a%5Cb.js"_s << u"/a\\b.js"_s;
+#endif
+
+    QTest::addRow("nul") << u"/a%00b.js"_s << invalid;
+    QTest::addRow("encoded-slash") << u"/a%2Fb.js"_s << invalid;
+    QTest::addRow("invalid-utf8") << u"/a%80b.js"_s << invalid;
+    QTest::addRow("overlong-utf8") << u"/a%C0%AFb.js"_s << invalid;
+    QTest::addRow("truncated-utf8") << u"/a%E2%82"_s << invalid;
+    QTest::addRow("utf8-surrogate") << u"/a%ED%A0%80b.js"_s << invalid;
+}
+
+void tst_qqmlfile::urlToLocalFileOrQrcConsistency()
+{
+    QFETCH(QString, urlPath);
+    QFETCH(QString, localPath);
+
+    // One slash after the scheme, three slashes, and an upper case scheme.
+    struct Variant
+    {
+        QString qrcPrefix;
+        QString filePrefix;
+    };
+    const Variant variants[] = {
+        { u"qrc:"_s, u"file:"_s },
+        { u"qrc://"_s, u"file://"_s },
+        { u"QRC:"_s, u"FILE:"_s },
+    };
+
+    for (const auto &[qrcPrefix, filePrefix] : variants) {
+        const QString qrc = qrcPrefix + urlPath;
+        const QString file = filePrefix + urlPath;
+
+        // The string and QUrl overloads have to agree.
+        QCOMPARE(QQmlFile::urlToLocalFileOrQrc(qrc), QQmlFile::urlToLocalFileOrQrc(QUrl(qrc)));
+        QCOMPARE(QQmlFile::urlToLocalFileOrQrc(file), QQmlFile::urlToLocalFileOrQrc(QUrl(file)));
+
+        // And file: and qrc: have to convert the path in the same way.
+        QCOMPARE(QQmlFile::urlToLocalFileOrQrc(qrc),
+                 localPath.isNull() ? localPath : u':' + localPath);
+        QCOMPARE(QQmlFile::urlToLocalFileOrQrc(file), localPath);
+    }
 }
 
 void tst_qqmlfile::urlToLocalFileOrQrcUnsafe_data()

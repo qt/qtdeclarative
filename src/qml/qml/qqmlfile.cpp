@@ -802,9 +802,6 @@ static bool isDoubleSlashed(const QString &url, qsizetype offset)
     percent-encoded, so the first unencoded one is always the delimiter. Encoded ones ("%3F",
     "%23") don't contain the delimiter characters and are left alone. This is what QUrl::path()
     does, and what the file: case gets from QUrl::toLocalFile().
-
-    TODO: The result is still not percent-decoded, unlike the one of the QUrl overload and the
-    file: case. The string and QUrl overloads should convert in the same way.
 */
 static QStringView stripQueryAndFragment(QStringView path)
 {
@@ -812,6 +809,23 @@ static QStringView stripQueryAndFragment(QStringView path)
         return c == u'?' || c == u'#';
     });
     return path.first(end - path.begin());
+}
+
+static bool needsDecoding(QStringView path)
+{
+#ifdef Q_OS_WIN
+    if (path.contains(u'\\'))
+        return true;
+#endif
+    return path.contains(u'%');
+}
+
+static QString qrcPathToLocalPath(const QString &url, QStringView path)
+{
+    path = stripQueryAndFragment(path);
+    if (needsDecoding(path))
+        return QQmlFile::urlToLocalFileOrQrc(QUrl(url));
+    return QLatin1Char(':') + path;
 }
 
 /*!
@@ -830,14 +844,12 @@ QString QQmlFile::urlToLocalFileOrQrc(const QString& url)
             return QString();
         }
         Q_ASSERT(!isDoubleSlashed(url, strlen("qrc:")));
-        return QLatin1Char(':') + stripQueryAndFragment(QStringView{url}.mid(6));
+        return qrcPathToLocalPath(url, QStringView{url}.mid(6));
     }
 
     if (url.startsWith(QLatin1String("qrc:"), Qt::CaseInsensitive)) {
         Q_ASSERT(!isDoubleSlashed(url, strlen("qrc:")));
-        if (url.size() > 4)
-            return QLatin1Char(':') + stripQueryAndFragment(QStringView{url}.mid(4));
-        return QStringLiteral(":");
+        return qrcPathToLocalPath(url, QStringView{url}.mid(4));
     }
 
 #if defined(Q_OS_ANDROID)
