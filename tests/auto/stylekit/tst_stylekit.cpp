@@ -49,6 +49,11 @@ private slots:
     void changeFallbackStyleAtRunTime();
     void setCustomFallbackStyle_data();
     void setCustomFallbackStyle();
+    void changeFallbackStyleInFallbackHierarchy();
+    void changeFallbackStyleInFallbackHierarchyUpdatesFont();
+    void fallbackStyleLoop();
+    void changeFallbackStyleWithNoReaders();
+    void changeThemeInFallbackStyle();
     void onlyLoadTheCurrentStyle();
     void loadExplicitStyleEvenIfNotCurrent();
     void dontLoadAStyleThatIsNeitherCurrentNorExplicit();
@@ -157,6 +162,325 @@ void tst_StyleKit::setCustomFallbackStyle()
     }
 
     QCOMPARE(style->fallbackStyle(), &customFallbackStyle);
+}
+
+void tst_StyleKit::changeFallbackStyleInFallbackHierarchy()
+{
+    /* A style can fall back to a style that falls back to yet another style, and so on.
+     * Check that a fallback style that is set (or cleared) anywhere in that hierarchy,
+     * after the styles have been loaded, notifies the StyleReaders that read from the
+     * current style, and that they then read the new values. This includes values that
+     * are only assigned in the deepest style in the hierarchy. */
+    QQStyleKitStyle style;
+    QQStyleKitStyle fallbackStyle;
+    QQStyleKitStyle fallbackFallbackStyle;
+    style.componentComplete();
+    fallbackStyle.componentComplete();
+    fallbackFallbackStyle.componentComplete();
+
+    QVERIFY(style.loaded());
+    QVERIFY(fallbackStyle.loaded());
+    QVERIFY(fallbackFallbackStyle.loaded());
+
+    /* 'spacing' is only assigned in the deepest style in the hierarchy, so that it can
+     * be used to detect that a reader resolves it through the whole fallback chain.
+     * 'padding' is not assigned at all, as a sanity check that the readers don't read
+     * a bogus value for the properties that remain unassigned. */
+    fallbackFallbackStyle.button()->setSpacing(20);
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    attached->setStyle(&style);
+    QCOMPARE(QQStyleKitStyle::current(), &style);
+
+    // The reader reads from the current style, without an explicit style
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+    QCOMPARE(reader.spacing(), 0);
+    QCOMPARE(reader.padding(), 0);
+
+    QSignalSpy spacingChangedSpy(&reader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy paddingChangedSpy(&reader, &QQStyleKitReader::paddingChanged);
+    QVERIFY(spacingChangedSpy.isValid());
+    QVERIFY(paddingChangedSpy.isValid());
+
+    // Setting the fallback style of the current style should notify the reader.
+    // The new fallback style assigns no values, so 'spacing' is still unset.
+    style.setFallbackStyle(&fallbackStyle);
+    QVERIFY(style.dependsOn(&fallbackStyle));
+    QCOMPARE(spacingChangedSpy.count(), 1);
+    QCOMPARE(reader.spacing(), 0);
+
+    /* Setting the fallback style of the fallback style should notify the reader as
+     * well, even though the style that changed is neither the current style, nor set
+     * as an explicit style on any reader. And since the current style and its direct
+     * fallback style leave 'spacing' unassigned, the reader should now resolve it all
+     * the way down to the deepest style in the hierarchy. */
+    fallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
+    QVERIFY(style.dependsOn(&fallbackFallbackStyle));
+    QCOMPARE(spacingChangedSpy.count(), 2);
+    QCOMPARE(reader.spacing(), 20);
+
+    // Clearing the fallback style of the fallback style should notify the reader
+    // as well, which should then no longer see the value from the deepest style.
+    fallbackStyle.setFallbackStyle(nullptr);
+    QVERIFY(!style.dependsOn(&fallbackFallbackStyle));
+    QCOMPARE(spacingChangedSpy.count(), 3);
+    QCOMPARE(reader.spacing(), 0);
+
+    // Setting it back again should restore the value from the deepest style
+    fallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
+    QCOMPARE(spacingChangedSpy.count(), 4);
+    QCOMPARE(reader.spacing(), 20);
+
+    // Unlinking the whole hierarchy from the current style should notify the
+    // reader, which should then not see any of the values in it.
+    style.setFallbackStyle(nullptr);
+    QVERIFY(!style.dependsOn(&fallbackStyle));
+    QVERIFY(!style.dependsOn(&fallbackFallbackStyle));
+    QCOMPARE(spacingChangedSpy.count(), 5);
+    QCOMPARE(reader.spacing(), 0);
+
+    /* Changing the fallback style of a style that the current style no longer
+     * depends on should not notify the reader. */
+    fallbackStyle.setFallbackStyle(nullptr);
+    QCOMPARE(spacingChangedSpy.count(), 5);
+    QCOMPARE(reader.spacing(), 0);
+
+    // 'padding' was never assigned anywhere in the hierarchy
+    QCOMPARE(reader.padding(), 0);
+}
+
+void tst_StyleKit::changeFallbackStyleInFallbackHierarchyUpdatesFont()
+{
+    /* Unlike the control properties, which a StyleReader resolves on demand, the
+     * fonts are resolved up-front into the theme of the style the reader reads
+     * from, by walking the whole fallback chain. That resolve therefore needs to be
+     * redone whenever a fallback style changes anywhere in the hierarchy, and not only
+     * in the style that the reader reads from. */
+    QQStyleKitStyle style;
+    QQStyleKitStyle fallbackStyle;
+    QQStyleKitStyle fallbackFallbackStyle;
+    style.componentComplete();
+    fallbackStyle.componentComplete();
+    fallbackFallbackStyle.componentComplete();
+
+    QVERIFY(style.loaded());
+    QVERIFY(fallbackStyle.loaded());
+    QVERIFY(fallbackFallbackStyle.loaded());
+
+    // The font is only assigned in the deepest style in the hierarchy
+    constexpr int deepPixelSize = 33;
+    QFont deepFont;
+    deepFont.setPixelSize(deepPixelSize);
+    fallbackFallbackStyle.fonts()->setButton(deepFont);
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    attached->setStyle(&style);
+    QCOMPARE(QQStyleKitStyle::current(), &style);
+
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy fontChangedSpy(&reader, &QQStyleKitReader::fontChanged);
+    QVERIFY(fontChangedSpy.isValid());
+    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+
+    // The direct fallback style assigns no font, so the reader's font is unchanged
+    style.setFallbackStyle(&fallbackStyle);
+    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+
+    /* Setting the fallback style of the fallback style brings the deepest style into
+     * the hierarchy. The reader's font must then be resolved through the whole chain,
+     * even though the style that changed is not the one the reader reads from. */
+    fallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
+    QCOMPARE(reader.font().pixelSize(), deepPixelSize);
+    QCOMPARE(fontChangedSpy.count(), 1);
+
+    // Unlinking the deepest style again should drop its font
+    fallbackStyle.setFallbackStyle(nullptr);
+    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+    QCOMPARE(fontChangedSpy.count(), 2);
+
+    /* The same must hold for a reader with an explicit style, which can read from a
+     * style that is not the current one, and that may therefore have been modified
+     * while no reader was reading from it. */
+    QQStyleKitStyle explicitStyle;
+    QQStyleKitStyle explicitFallbackStyle;
+    explicitStyle.componentComplete();
+    explicitFallbackStyle.componentComplete();
+    explicitStyle.setFallbackStyle(&explicitFallbackStyle);
+    explicitFallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
+
+    QQStyleKitReader explicitReader;
+    explicitReader.setControlType(QQStyleKitReader::ControlType::Button);
+    explicitReader.setCompleted(true);
+    explicitReader.setExplicitStyle(&explicitStyle);
+    QCOMPARE(explicitReader.font().pixelSize(), deepPixelSize);
+
+    // And a change deep in the explicit style's hierarchy must reach it as well
+    explicitFallbackStyle.setFallbackStyle(nullptr);
+    QVERIFY(explicitReader.font().pixelSize() != deepPixelSize);
+    explicitFallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
+    QCOMPARE(explicitReader.font().pixelSize(), deepPixelSize);
+
+    // The reader on the current style must not be affected by any of that
+    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+
+    explicitReader.setExplicitStyle(nullptr);
+}
+
+void tst_StyleKit::fallbackStyleLoop()
+{
+    /* A Style refuses to set a fallback style that already depends on it,
+     * since that would create a loop in the fallback chain. Test that we
+     * print a warning message when a loop is detected. */
+    QQStyleKitStyle style;
+    QQStyleKitStyle fallbackStyle;
+    QQStyleKitStyle fallbackFallbackStyle;
+    QQStyleKitStyle unrelatedStyle;
+
+    style.setObjectName("style"_L1);
+    fallbackStyle.setObjectName("fallbackStyle"_L1);
+    fallbackFallbackStyle.setObjectName("fallbackFallbackStyle"_L1);
+
+    style.componentComplete();
+    fallbackStyle.componentComplete();
+    fallbackFallbackStyle.componentComplete();
+    unrelatedStyle.componentComplete();
+
+    style.setFallbackStyle(&fallbackStyle);
+    fallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
+    QVERIFY(style.dependsOn(&fallbackFallbackStyle));
+
+    QSignalSpy fallbackStyleChangedSpy(&fallbackFallbackStyle, &QQStyleKitStyle::fallbackStyleChanged);
+    QSignalSpy styleFallbackStyleChangedSpy(&style, &QQStyleKitStyle::fallbackStyleChanged);
+    QVERIFY(fallbackStyleChangedSpy.isValid());
+    QVERIFY(styleFallbackStyleChangedSpy.isValid());
+
+    // Closing the loop at the end of the chain should be refused
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(
+        "Cannot set fallbackStyle to style with objectName 'style', "
+        "since that would create a loop in the fallback chain!"_L1));
+
+    fallbackFallbackStyle.setFallbackStyle(&style);
+    QVERIFY(!fallbackFallbackStyle.dependsOn(&style));
+    QCOMPARE(fallbackStyleChangedSpy.count(), 0);
+
+    // So should a style that falls back to itself, which should keep its fallback style
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(
+        "Cannot set fallbackStyle to style with objectName 'style', "
+        "since that would create a loop in the fallback chain!"_L1));
+
+    style.setFallbackStyle(&style);
+    QVERIFY(style.dependsOn(&fallbackStyle));
+    QCOMPARE(styleFallbackStyleChangedSpy.count(), 0);
+
+    // Extending the chain with a style that is not already in it is fine
+    fallbackFallbackStyle.setFallbackStyle(&unrelatedStyle);
+    QVERIFY(style.dependsOn(&unrelatedStyle));
+    QCOMPARE(fallbackStyleChangedSpy.count(), 1);
+}
+
+void tst_StyleKit::changeFallbackStyleWithNoReaders()
+{
+    /* A style's resolved fonts must be kept up-to-date even while no StyleReader
+     * is reading from it, since a reader that starts reading from it later takes
+     * them as they are, without resolving them again. */
+    QQStyleKitStyle style;
+    QQStyleKitStyle fallbackStyle;
+    style.componentComplete();
+    fallbackStyle.componentComplete();
+
+    QVERIFY(style.loaded());
+    QVERIFY(fallbackStyle.loaded());
+
+    constexpr int fallbackPixelSize = 33;
+    QFont fallbackFont;
+    fallbackFont.setPixelSize(fallbackPixelSize);
+    fallbackStyle.fonts()->setButton(fallbackFont);
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    attached->setStyle(&style);
+    QCOMPARE(QQStyleKitStyle::current(), &style);
+
+    // Change the fallback style while no StyleReader exists
+    style.setFallbackStyle(&fallbackStyle);
+
+    // A reader created afterwards must still see the font from the fallback style
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+    QCOMPARE(reader.font().pixelSize(), fallbackPixelSize);
+
+    // The same must hold for a style that is only ever read through an explicit style
+    QQStyleKitStyle explicitStyle;
+    explicitStyle.componentComplete();
+    QVERIFY(explicitStyle.loaded());
+    explicitStyle.setFallbackStyle(&fallbackStyle);
+
+    QQStyleKitReader explicitReader;
+    explicitReader.setControlType(QQStyleKitReader::ControlType::Button);
+    explicitReader.setCompleted(true);
+    explicitReader.setExplicitStyle(&explicitStyle);
+    QCOMPARE(explicitReader.font().pixelSize(), fallbackPixelSize);
+
+    explicitReader.setExplicitStyle(nullptr);
+}
+
+void tst_StyleKit::changeThemeInFallbackStyle()
+{
+    /* A property lookup searches the theme of every style in the fallback hierarchy,
+     * and not just the theme of the style being read from. So when the theme of a
+     * fallback style changes, the readers of the styles that fall back to it must be
+     * notified, even though the style that changed is neither the current style nor
+     * set as an explicit style on any reader. */
+    LOAD_STYLE(fallbackStyleWithThemes.qml)
+    QQStyleKitStyle *fallbackStyle = style.data();
+    QVERIFY(fallbackStyle->loaded());
+
+    QQStyleKitStyle currentStyle;
+    currentStyle.componentComplete();
+    QVERIFY(currentStyle.loaded());
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    attached->setStyle(&currentStyle);
+    QCOMPARE(QQStyleKitStyle::current(), &currentStyle);
+
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    // 'spacing' is only assigned in the themes of the fallback style
+    currentStyle.setFallbackStyle(fallbackStyle);
+    QCOMPARE(reader.spacing(), 11);
+
+    QSignalSpy spacingChangedSpy(&reader, &QQStyleKitReader::spacingChanged);
+    QVERIFY(spacingChangedSpy.isValid());
+
+    // Switching the theme of the fallback style must reach the reader
+    fallbackStyle->setThemeName("Dark");
+    QCOMPARE(reader.spacing(), 22);
+    QCOMPARE(spacingChangedSpy.count(), 1);
+
+    fallbackStyle->setThemeName("Light");
+    QCOMPARE(reader.spacing(), 11);
+    QCOMPARE(spacingChangedSpy.count(), 2);
+
+    // Once unlinked, a theme change in that style must no longer notify the reader
+    currentStyle.setFallbackStyle(nullptr);
+    const int spacingChangedCount = spacingChangedSpy.count();
+    fallbackStyle->setThemeName("Dark");
+    QCOMPARE(spacingChangedSpy.count(), spacingChangedCount);
 }
 
 void tst_StyleKit::onlyLoadTheCurrentStyle()
