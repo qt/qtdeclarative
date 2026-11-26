@@ -1345,7 +1345,8 @@ void tst_QmlCppCodegen::missingArgument()
     QVERIFY(o);
     QCOMPARE(o->property("direct"), true);
     QCOMPARE(o->property("viaCall"), true);
-    QCOMPARE(o->property("several"), u"0undefined"_s);
+    QCOMPARE(o->property("several"), u"0undefinedundefined"_s);
+    QVERIFY(qIsNaN(o->property("number").toDouble()));
 }
 
 void tst_QmlCppCodegen::collectGarbageAfterAotCodeReturned()

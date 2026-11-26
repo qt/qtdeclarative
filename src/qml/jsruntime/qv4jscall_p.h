@@ -175,17 +175,17 @@ ReturnedValue convertAndCall(
         if (const qsizetype argumentSize = argumentType.sizeOf()) {
             Q_ALLOCA_VAR(void, argument, argumentSize);
 
-            if (argIndex >= argc) {
-                // Missing arguments are default-constructed, as if undefined had been passed.
-                argumentType.construct(argument);
-            } else if (argumentType == QMetaType::fromType<QVariant>()) {
+            // Missing arguments are undefined and get coerced like any other undefined.
+            const Value &arg = argIndex < argc ? argv[argIndex] : Value::undefinedValue();
+
+            if (argumentType == QMetaType::fromType<QVariant>()) {
                 // When the argument type is QVariant, JS objects are to be passed as
                 // QJSValue wrapped in QVariant. metaTypeFromJS unwraps them, unfortunately.
-                new (argument) QVariant(ExecutionEngine::toVariant(argv[argIndex], QMetaType()));
+                new (argument) QVariant(ExecutionEngine::toVariant(arg, QMetaType()));
             } else {
                 if (argumentType.flags() & QMetaType::NeedsConstruction)
                     argumentType.construct(argument);
-                if (!ExecutionEngine::metaTypeFromJS(argv[argIndex], argumentType, argument)
+                if (!ExecutionEngine::metaTypeFromJS(arg, argumentType, argument)
                         && !errorHandler(argumentType, argument, argIndex)) {
                     return failConversion();
                 }
@@ -449,6 +449,14 @@ inline ReturnedValue coerce(
     return Encode::undefined();
 }
 
+// Missing arguments are undefined. Coerce them like any explicitly passed undefined.
+inline void constructFromUndefined(QMetaType type, void *data)
+{
+    type.construct(data);
+    if (type != QMetaType::fromType<QVariant>())
+        ExecutionEngine::metaTypeFromJS(Value::undefinedValue(), type, data);
+}
+
 template<typename Callable>
 ReturnedValue coerceAndCall(
     ExecutionEngine *engine,
@@ -595,7 +603,7 @@ void coerceAndCall(
         if (isValid)
             coerce(engine, frameType, frameVal, argumentType, arg);
         else
-            argumentType.construct(arg);
+            constructFromUndefined(argumentType, arg);
 
         transformedArguments[i + 1] = arg;
     }

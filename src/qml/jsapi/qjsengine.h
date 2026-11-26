@@ -144,10 +144,18 @@ public:
             return toPrimitiveValue(value);
 
         if constexpr (std::is_same_v<T, QString>) {
+            if (!sourceType.isValid())
+                return QStringLiteral("undefined");
+
             if (sourceType.flags() & QMetaType::PointerToQObject) {
                 return convertQObjectToString(
                             *reinterpret_cast<QObject *const *>(value.constData()));
             }
+        }
+
+        if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float>) {
+            if (!sourceType.isValid())
+                return std::numeric_limits<T>::quiet_NaN();
         }
 
         if constexpr (std::is_same_v<T, double>) {
