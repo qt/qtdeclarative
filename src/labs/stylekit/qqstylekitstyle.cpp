@@ -142,11 +142,13 @@ QT_BEGIN_NAMESPACE
 /*!
     \qmlproperty string Style::themeName
 
-    The name of the currently active theme. The default value is \c "System",
+    The name of the active theme. The default value is \c "System",
     which automatically choose between \l light or \l dark depending on the
     color scheme reported by \l QStyleHints::colorScheme.
 
-    You can set this property to change the current theme of this style.
+    You can set this property to change the theme of \e this style.
+    For the theme to take effect in the application, the style it belongs
+    to must also be the \l{StyleKit::style}{current style}.
 
     \snippet StyleSnippets.qml themeName
 
@@ -158,10 +160,16 @@ QT_BEGIN_NAMESPACE
         \li \l {customThemeNames}{Any custom theme name}
     \endlist
 
-    \note Themes are local to the \l Style where they are defined, and can only
-    be set as the current theme for that style. For the current theme to take
-    effect, the style it belongs to must also be the \l{StyleKit::style}{current style}
-    in the application.
+    Themes are local to the \l Style where they are defined, and can only be set
+    as the theme for that style. Changing the theme does not propagate to
+    the \l {Style::fallbackStyle}{fallback style}. If the fallback style has its
+    own themes and you want to change its theme as well, set \l themeName on
+    each style in the chain explicitly, for example:
+
+    \qml
+    for (let style = StyleKit.style; style; style = style.fallbackStyle)
+        style.themeName = "Dark"
+    \endqml
 
     \sa availableThemeNames, theme
 */
@@ -185,12 +193,28 @@ QQStyleKitStyle::QQStyleKitStyle(QObject *parent)
     , m_paletteProxy(new QQuickPalette(this))
     , m_themeName(kSystem)
 {
+    s_allStyles.append(this);
 }
 
 QQStyleKitStyle::~QQStyleKitStyle()
 {
+    s_allStyles.removeOne(this);
     if (m_theme)
         m_theme->deleteLater();
+}
+
+void QQStyleKitStyle::forEachStyle(const std::function<void (QQStyleKitStyle *style)> &f)
+{
+    const QList<QQStyleKitStyle *> allStyleTmp = s_allStyles;
+    for (QQStyleKitStyle *style : allStyleTmp) {
+        if (!s_allStyles.contains(style)) {
+            /* The style was destroyed by the app during the loop. Note that a
+             * new style added to s_allStyles could theoretically replace the same
+             * address, but that would still be a valid Style, so it's fine. */
+            continue;
+        }
+        f(style);
+    }
 }
 
 QQuickPalette *QQStyleKitStyle::palette() const
@@ -217,8 +241,14 @@ void QQStyleKitStyle::setFallbackStyle(QQStyleKitStyle *fallbackStyle)
     if (m_fallbackStyle == fallbackStyle)
         return;
 
+    if (fallbackStyle && fallbackStyle->dependsOn(this)) {
+        qmlWarning(this) << "Cannot set fallbackStyle to style with objectName '"
+                         << fallbackStyle->objectName()
+                         << "', since that would create a loop in the fallback chain!";
+        return;
+    }
+
     m_fallbackStyle = fallbackStyle;
-    emit fallbackStyleChanged();
 
     if (palettes())
         palettes()->setFallbackPalette(m_fallbackStyle ? m_fallbackStyle->palettes() : nullptr);
@@ -226,7 +256,8 @@ void QQStyleKitStyle::setFallbackStyle(QQStyleKitStyle *fallbackStyle)
     if (fonts())
         fonts()->setFallbackFont(m_fallbackStyle ? m_fallbackStyle->fonts() : nullptr);
 
-    reapplyStyle();
+    reapplyStylesDependingOnThis();
+    emit fallbackStyleChanged();
 }
 
 void QQStyleKitStyle::setLight(QQmlComponent *lightTheme)
@@ -311,8 +342,11 @@ void QQStyleKitStyle::setThemeName(const QString &themeName)
         return;
 
     m_themeName = themeName;
-    if (m_completed)
+
+    if (m_completed) {
         recreateTheme();
+        reapplyStylesDependingOnThis();
+    }
 
     emit themeNameChanged();
 }
@@ -404,8 +438,6 @@ void QQStyleKitStyle::recreateTheme()
     if (m_theme->palettes())
         m_theme->palettes()->setFallbackPalette(palettes());
 
-    reapplyStyle();
-
     emit themeChanged();
 }
 
@@ -424,6 +456,17 @@ void QQStyleKitStyle::reapplyStyle()
 
     QQStyleKitVariation::resetVariationsForStyle(this);
     QQStyleKitReader::resetReadersForStyle(this);
+}
+
+void QQStyleKitStyle::reapplyStylesDependingOnThis()
+{
+    /* A change to style also affects all top-level style that has it in its fallback
+     * chain. Therefore, go through all styles, find the ones that depend on this one,
+     * and reset all StyleReaders that read from them. */
+    forEachStyle([this](QQStyleKitStyle *style) {
+        if (style->dependsOn(this))
+            style->reapplyStyle();
+    });
 }
 
 QQStyleKitStyle* QQStyleKitStyle::current()
@@ -447,6 +490,20 @@ bool QQStyleKitStyle::loaded() const
      * this to skip property reads and change notifications while loading,
      * since a full update follows once loading is done anyway. */
     return m_completed && m_theme && m_theme->m_completed;
+}
+
+bool QQStyleKitStyle::dependsOn(const QQStyleKitStyle *style) const
+{
+    /* Returns \c true if \a style is this style or one of its (nested)
+     * fallback styles; otherwise returns \c false.
+     * Note: read m_fallbackStyle directly rather than going through fallbackStyle(),
+     * since the latter will instantiate a deferred fallback style as a side effect.
+     * The chain cannot contain a loop, since setFallbackStyle() refuses to create one. */
+    for (const QQStyleKitStyle *fallback = this; fallback; fallback = fallback->m_fallbackStyle.data()) {
+        if (style == fallback)
+            return true;
+    }
+    return false;
 }
 
 void QQStyleKitStyle::executeFallbackStyle(bool complete)
