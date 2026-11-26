@@ -7198,7 +7198,7 @@ void tst_QQuickTableView::columnResizing()
     QQuickWindow *window = item->window();
 
     const qreal columnStartWidth = tableView->columnWidth(column);
-    const QPoint localPos = QPoint(item->width(), item->height() / 2);
+    const QPoint localPos = QPoint(item->width() - 1, item->height() / 2);
     const QPoint startPos = window->contentItem()->mapFromItem(item, localPos).toPoint();
     const QPoint startDragDist = QPoint(qApp->styleHints()->startDragDistance() + 1, 0);
     const QPoint dragLength(100, 0);
@@ -7252,7 +7252,7 @@ void tst_QQuickTableView::rowResizing()
     QQuickWindow *window = item->window();
 
     const qreal rowStartHeight = tableView->rowHeight(row);
-    const QPoint localPos = QPoint(item->width() / 2, item->height());
+    const QPoint localPos = QPoint(item->width() / 2, item->height() - 1);
     const QPoint startPos = window->contentItem()->mapFromItem(item, localPos).toPoint();
     const QPoint startDragDist = QPoint(0, qApp->styleHints()->startDragDistance() + 1);
     const QPoint dragLength(0, 100);
@@ -7319,7 +7319,7 @@ void tst_QQuickTableView::rowAndColumnResizing()
     const qreal columnStartWidth = tableView->columnWidth(rowAndColumn);
     const qreal rowStartHeight = tableView->rowHeight(rowAndColumn);
 
-    const QPoint localPos = QPoint(item->width(), item->height());
+    const QPoint localPos = QPoint(item->width() - 1, item->height() - 1);
     const QPoint startPos = window->contentItem()->mapFromItem(item, localPos).toPoint();
     const qreal startDist = qApp->styleHints()->startDragDistance();
     const QPoint startDragDist = QPoint(startDist + 1, startDist + 1);
