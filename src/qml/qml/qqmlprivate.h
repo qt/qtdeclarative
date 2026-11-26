@@ -892,6 +892,7 @@ namespace QQmlPrivate
     };
 
     int Q_QML_EXPORT qmlregister(RegistrationType, void *);
+    void Q_QML_EXPORT qmlCheckImperativeRegistration(const char *uri);
     void Q_QML_EXPORT qmlunregister(RegistrationType, quintptr);
 
 #if QT_DEPRECATED_SINCE(6, 3)
