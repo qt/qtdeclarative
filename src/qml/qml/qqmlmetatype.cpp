@@ -316,6 +316,12 @@ void QQmlMetaType::qmlRemoveModuleRegistration(const QString &uri)
         qFatal("Cannot remove multiple registrations for %s", qPrintable(uri));
 }
 
+bool QQmlMetaType::hasModuleRegistration(const QString &uri)
+{
+    QQmlMetaTypeDataPtr data;
+    return data->moduleTypeRegistrationFunctions.contains(uri);
+}
+
 bool QQmlMetaType::qmlRegisterModuleTypes(const QString &uri)
 {
     QQmlMetaTypeDataPtr data;

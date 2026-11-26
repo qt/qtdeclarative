@@ -7,6 +7,7 @@
 #include <QtQml/qqmlcomponent.h>
 #include <QtQml/qqmlincubator.h>
 #include <QtQml/qqmlmoduleregistration.h>
+#include <QtCore/qregularexpression.h>
 #include <QtCore/qiterable.h>
 #include <QtCore/qcoreapplication.h>
 #include <QtCore/qfile.h>
@@ -316,6 +317,7 @@ private slots:
     void retrieveQmlTypeId();
     void qmlTypeIdKeepsModuleRegistration();
     void qmlTypeIdDoesNotCreateModule();
+    void imperativeRegistrationWarnsAboutPendingModule();
 
     void polymorphicFunctionLookup();
     void anchorsToParentInPropertyChanges();
@@ -6176,6 +6178,9 @@ void tst_qqmllanguage::qmlTypeIdKeepsModuleRegistration()
     // A lookup must not create the module, as that would stop its registration function from
     // ever running. The lookup runs the function itself, and the module stays usable afterwards.
     QQmlModuleRegistration registration("qmlTypeIdLazy", registerLazyModule);
+    // The stand-in registration function uses a public imperative function, which warns.
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("Imperative registration into module "
+                                                          "qmlTypeIdLazy .*not supported"));
     QVERIFY(qmlTypeId("qmlTypeIdLazy", 1, 0, "Lazy") >= 0);
 
     QQmlEngine engine;
@@ -6194,6 +6199,15 @@ void tst_qqmllanguage::qmlTypeIdDoesNotCreateModule()
     QVERIFY(qmlTypeId("qmlTypeIdUnknown", 1, 0, "Unknown") < 0);
     QVERIFY(!QQmlMetaType::typeModule(uri, QTypeRevision::fromVersion(1, 0)));
     QVERIFY(!QQmlMetaType::typeModule(uri, QTypeRevision()));
+}
+
+void tst_qqmllanguage::imperativeRegistrationWarnsAboutPendingModule()
+{
+    QQmlModuleRegistration registration("warnPendingModule", [] {});
+    QTest::ignoreMessage(QtWarningMsg,
+                         QRegularExpression("Imperative registration into module "
+                                            "warnPendingModule .*not supported"));
+    qmlRegisterType<QObject>("warnPendingModule", 1, 0, "Thing");
 }
 
 void tst_qqmllanguage::polymorphicFunctionLookup()

@@ -52,6 +52,10 @@
   QML_IMPORT_MAJOR_VERSION = 1
   \endcode
 
+  \warning Don't register other types into the same module URI imperatively, using
+  \l {qmlRegisterType()} and similar functions. This is not supported and may keep
+  the declaratively registered types from being registered.
+
   With CMake, you pass the URI and version to \l qt_add_qml_module()
 
   \badcode
