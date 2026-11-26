@@ -39,6 +39,7 @@ void tst_QmlNoResourceTargetPath::aotLookupValidation_data()
     QTest::newRow("shifting2") << QUrl(u"qrc:/NtpShifting2.qml"_s) << "shiftingLife"_ba;
     QTest::newRow("shiftingIndirect")
             << QUrl(u"qrc:/NtpShiftingIndirect.qml"_s) << "shiftingLife"_ba;
+    QTest::newRow("selfReference") << QUrl(u"qrc:/NtpSelfReference.qml"_s) << "lateLife"_ba;
     QTest::newRow("unimported") << QUrl(u"qrc:/NtpUnimported.qml"_s) << "lateLife"_ba;
 }
 
