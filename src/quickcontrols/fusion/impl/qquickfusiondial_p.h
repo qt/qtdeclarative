@@ -16,6 +16,7 @@
 // We mean it.
 //
 
+#include <QtGui/qcolor.h>
 #include <QtQuick/qquickpainteditem.h>
 #include <QtCore/private/qglobal_p.h>
 
@@ -25,6 +26,8 @@ class QQuickFusionDial : public QQuickPaintedItem
 {
     Q_OBJECT
     Q_PROPERTY(bool highlight READ highlight WRITE setHighlight FINAL)
+    Q_PROPERTY(QColor buttonColor READ buttonColor WRITE setButtonColor REVISION(6, 13))
+    Q_PROPERTY(QColor highlightColor READ highlightColor WRITE setHighlightColor REVISION(6, 13))
     QML_NAMED_ELEMENT(DialImpl)
     QML_ADDED_IN_VERSION(2, 3)
 
@@ -34,10 +37,18 @@ public:
     bool highlight() const;
     void setHighlight(bool highlight);
 
+    QColor buttonColor() const;
+    void setButtonColor(const QColor &color);
+
+    QColor highlightColor() const;
+    void setHighlightColor(const QColor &color);
+
     void paint(QPainter *painter) override;
 
 private:
     bool m_highlight = false;
+    QColor m_buttonColor;
+    QColor m_highlightColor;
 };
 
 QT_END_NAMESPACE

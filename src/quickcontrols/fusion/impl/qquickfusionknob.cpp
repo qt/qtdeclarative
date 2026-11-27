@@ -6,15 +6,26 @@
 
 #include <QtCore/qmath.h>
 #include <QtGui/qpainter.h>
-#include <QtQuick/private/qquickpalette_p.h>
-#include <QtQuick/private/qquickitem_p.h>
 
 QT_BEGIN_NAMESPACE
 
 QQuickFusionKnob::QQuickFusionKnob(QQuickItem *parent)
     : QQuickPaintedItem(parent)
 {
-    connect(this, &QQuickItem::paletteChanged, this, [this](){ update(); });
+}
+
+QColor QQuickFusionKnob::color() const
+{
+    return m_color;
+}
+
+void QQuickFusionKnob::setColor(const QColor &color)
+{
+    if (m_color == color)
+        return;
+
+    m_color = color;
+    update();
 }
 
 // extracted from QStyleHelper::drawDial()
@@ -25,7 +36,7 @@ void QQuickFusionKnob::paint(QPainter *painter)
     if (w <= 0 || h <= 0)
         return;
 
-    QColor color = QQuickItemPrivate::get(this)->palette()->button().toHsv();
+    QColor color = m_color.toHsv();
     color.setHsv(color.hue(),
                  qMin(140, color .saturation()),
                  qMax(180, color.value()));

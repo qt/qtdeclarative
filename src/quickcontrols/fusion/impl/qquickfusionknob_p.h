@@ -16,6 +16,7 @@
 // We mean it.
 //
 
+#include <QtGui/qcolor.h>
 #include <QtQuick/qquickpainteditem.h>
 #include <QtCore/private/qglobal_p.h>
 
@@ -24,13 +25,20 @@ QT_BEGIN_NAMESPACE
 class QQuickFusionKnob : public QQuickPaintedItem
 {
     Q_OBJECT
+    Q_PROPERTY(QColor color READ color WRITE setColor REVISION(6, 13))
     QML_NAMED_ELEMENT(KnobImpl)
     QML_ADDED_IN_VERSION(2, 3)
 
 public:
     explicit QQuickFusionKnob(QQuickItem *parent = nullptr);
 
+    QColor color() const;
+    void setColor(const QColor &color);
+
     void paint(QPainter *painter) override;
+
+private:
+    QColor m_color;
 };
 
 QT_END_NAMESPACE
