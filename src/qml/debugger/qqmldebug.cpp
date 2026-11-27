@@ -53,11 +53,41 @@ Q_CONSTINIT static std::atomic_flag s_printedWarning = Q_ATOMIC_FLAG_INIT;
    QML debugging is enabled. Only use this in a safe environment.
    \endcode
 
-   This method is automatically called at startup if \c{QT_ENABLE_QML_DEBUG}
-   or \c{CONFIG+=qml_debug} is passed at build time.
+   If \a printWarning is \c{false}, the warning gets suppressed. Then, nothing
+   tells the user that debugging is enabled. Only suppress the warning if the
+   application informs the user by other means, or if it runs in an
+   environment where the exposure of the debug connectors is acceptable.
 
    This method needs to be called one way or another before starting a debug
    connector of any kind. Otherwise the connector will refuse to start.
+
+   This method is automatically called at startup (with warnings enabled) if
+   either:
+
+   \list
+   \li \c{QT_ENABLE_QML_DEBUG} is passed via CMake
+   \li \c{CONFIG+=qml_debug} is passed via qmake
+   \li \c{QT_QML_DEBUG} is passed to the compiler when it builds a file that
+       includes \c{qqmldebug.h} directly or indirectly. Most public headers
+       in QtQml include it.
+   \endlist
+
+   If \c{QT_QML_DEBUG_NO_WARNING} is passed to the compiler when it builds a
+   file that includes \c{qqmldebug.h} directly or indirectly, the method is
+   called with the warning suppressed instead.
+
+   Calling the method explicitly from application code has exactly the same
+   effect as passing any of the above defines, even if none of them were passed.
+   The absence of the defines does not guarantee the absence of a debug
+   connector.
+
+   To make sure that an application cannot be debugged, build Qt with
+   the \c{qml-debug} feature disabled or don't deploy the \c qmltooling plugins.
+
+   \warning Never enable QML debugging in applications you deploy to production
+   or run in an untrusted environment. The debug connectors do not authenticate
+   or encrypt. Any peer that can reach an active connector gains control over
+   the application. See \l {QML debugging infrastructure} for details.
 
    \sa startTcpDebugServer(), connectToLocalDebugger(), startDebugConnector()
  */
@@ -145,6 +175,14 @@ QStringList QQmlDebuggingEnabler::nativeDebuggerServices()
  * performance and more realistic profiles. The debugger service will put any JavaScript engine it
  * connects to into interpreted mode, disabling the JIT compiler.
  *
+ * \warning A client connected to the debugger or inspector services can read and modify the state
+ * of the application, evaluate arbitrary JavaScript in it, and thereby invoke any \c Q_INVOKABLE
+ * method or slot, and change any property reachable from QML. Other services can leak data, replace
+ * the application's QML files, inject input events, or stall the application. By default all
+ * services found are loaded. Restricting the services reduces this exposure, but whoever can reach
+ * the debug connector can still use all services that are enabled. See
+ * \l {QML debugging infrastructure} for the exposure of each transport.
+ *
  * \sa debuggerServices(), profilerServices(), inspectorServices()
  */
 void QQmlDebuggingEnabler::setServices(const QStringList &services)
@@ -171,6 +209,12 @@ void QQmlDebuggingEnabler::setServices(const QStringList &services)
  * time. A debug connector may have already been started if the -qmljsdebugger= command line
  * argument was given. This method returns \c true if a new debug connector was successfully
  * started, or \c false otherwise.
+ *
+ * \warning Any host that can reach \a port on the interface given by \a hostName can connect and
+ * use all enabled services, including evaluating JavaScript in the application. Listening on all
+ * interfaces, which is the default and also the fallback if \a hostName is not a valid IP address,
+ * exposes the application to the whole network. Pass a loopback address such as \c 127.0.0.1 if the
+ * debugger runs on the same machine, and see \l {QML debugging infrastructure}.
  */
 bool QQmlDebuggingEnabler::startTcpDebugServer(int port, StartMode mode, const QString &hostName)
 {
@@ -190,6 +234,11 @@ bool QQmlDebuggingEnabler::startTcpDebugServer(int port, StartMode mode, const Q
  * specified it will not block. You can only start one debug connector at a time. A debug connector
  * may have already been started if the -qmljsdebugger= command line argument was given. This method
  * returns \c true if a new debug connector was successfully started, or \c false otherwise.
+ *
+ * \warning The application connects out to whatever is listening on \a socketFileName and grants
+ * it control over all enabled services. Whoever can create or replace that socket, which depends
+ * on the permissions of the socket's directory, can take over the application. Use a location
+ * only the debugging user can write to. See \l {QML debugging infrastructure}.
  */
 bool QQmlDebuggingEnabler::connectToLocalDebugger(const QString &socketFileName, StartMode mode)
 {
@@ -208,6 +257,10 @@ bool QQmlDebuggingEnabler::connectToLocalDebugger(const QString &socketFileName,
  * one debug connector at a time. A debug connector may have already been started if the
  * -qmljsdebugger= command line argument was given. This method returns \c true if a new debug
  * connector was successfully started, or \c false otherwise.
+ *
+ * \warning Whether and how clients are authenticated, and who can reach the connector, is up to
+ * the plugin. Do not assume that a connector plugin restricts access. The common ones don't. See
+ * \l {QML debugging infrastructure}.
  */
 bool QQmlDebuggingEnabler::startDebugConnector(const QString &pluginName,
                                                const QVariantHash &configuration)

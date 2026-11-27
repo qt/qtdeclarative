@@ -192,10 +192,147 @@ configuration parameters to the project \c{.pro} file or pass it as argument on 
 If you use another build system, you need to pass the \c {QT_QML_DEBUG} define
 to the compiler via the build system's means.
 
-\note Enabling the debugging infrastructure may compromise the integrity of
+\section2 Security considerations
+\keyword qml debugging security
+
+Enabling the debugging infrastructure may compromise the integrity of
 your application and system, and therefore, you should only enable it in a
 controlled environment. When the infrastructure is enabled, the application
-displays the following warning: \br \c {QML debugging is enabled. Only use this in a safe environment.}
+usually displays the following warning:
+
+\c {QML debugging is enabled. Only use this in a safe environment.}
+
+The warning can be suppressed, though.
+
+\warning Never enable QML debugging in production builds or in applications that
+run in an untrusted environment. This includes enabling it at run time via
+\l{QQmlDebuggingEnabler::enableDebugging()}, \c{QT_ENABLE_QML_DEBUG},
+\c{QT_QML_DEBUG}, \c{QT_QML_DEBUG_NO_WARNING}, or \c{CONFIG+=qml_debug}.
+
+Any peer that can reach an active debug connector gets control of the
+application, with the privileges of the application's process. All services that
+were found are loaded unless you restrict them. The following services are
+shipped with Qt. The infrastructure is extensible and further services can be
+added by deploying them in the \c qmltooling plugin directory of the Qt
+installation.
+
+\table
+    \header
+        \li Service (plugin key)
+        \li What a client can do
+    \row
+        \li \c{QmlDebugger}
+        \li Walk the object tree, read and write properties, replace bindings and
+            method bodies, and evaluate arbitrary JavaScript expressions in the
+            context of any object. This can call any \c Q_INVOKABLE method or slot.
+    \row
+        \li \c{V8Debugger}
+        \li Set breakpoints, pause and step the JavaScript engine, inspect variables,
+            and evaluate expressions.
+    \row
+        \li \c{QmlInspector}
+        \li Select, inspect and modify items, and change the application's UI at
+            will. This is a way to manipulate what the user sees and does.
+    \row
+        \li \c{QmlPreview}
+        \li Upload QML and other files and make the application load them instead of
+            its own. This replaces the application's code and resources with the
+            client's, so it is code execution.
+    \row
+        \li \c{DebugTranslation}
+        \li Replace translations in the running application. This changes what the
+            user sees in the respective text fields.
+    \row
+        \li \c{EventReplay}
+        \li Inject synthetic mouse and key events into the application's windows,
+            as if the user had operated it.
+    \row
+        \li \c{DebugMessages}
+        \li Receive all log output, which can contain sensitive data, including
+            from other libraries.
+    \row
+        \li \c{CanvasFrameRate}
+        \li Receive detailed profiling data, which discloses file names, source code
+            locations, and what the application is doing.
+    \row
+        \li \c{EngineControl}
+        \li Hold QML engines back while they start or stop. This can be used to
+            stall the application.
+    \row
+        \li \c{NativeQmlDebugger}
+        \li Provides state that is designed to be read and written by a native
+            debugger directly in the application's memory. Anyone who can attach such
+            a debugger to the process can already manipulate the application, though.
+\endtable
+
+The exposure depends on the transport. The following connector plugins are
+shipped with Qt. The infrastructure is extensible and further ones can be added
+by deploying them to Qt's \c qmltooling plugin directory.
+
+\table
+    \header
+        \li Transport
+        \li Exposure
+    \row
+        \li TCP (\c{port:}, QQmlDebuggingEnabler::startTcpDebugServer())
+        \li The application listens for connections. Unless you give a \c{host:}
+            address, it listens on all network interfaces. If the address given
+            with \c{host:} cannot be parsed, it also listens on all network
+            interfaces. Any machine that can reach the port can connect. If you
+            must use the TCP transport, prefer a loopback address, and tunnel
+            the connection (for example with SSH port forwarding) when debugging
+            remote devices.
+    \row
+        \li Local socket (\c{file:}, QQmlDebuggingEnabler::connectToLocalDebugger())
+        \li The application connects to a socket that a debugger has created.
+            Only users who can create or replace that socket can take control of
+            the application. Make sure the socket's directory is writable only by
+            the user running the debugger.
+    \row
+        \li Native debugger (\c{native})
+        \li The application expects a native debugger to be already attached and
+            uses it as transport. A native debugger can already manipulate the
+            application at will.
+    \row
+        \li Connector plugins (\c{connector:}, QQmlDebuggingEnabler::startDebugConnector())
+        \li The plugin determines who can connect and whether any authentication
+            takes place. This is the extension mechanism.
+\endtable
+
+Use QQmlDebuggingEnabler::setServices() or the \c services: argument to enable
+only the services you need. For example, profiling does not need the debugger and
+inspector services. By default, all services found in the \c qmltooling plugins
+are loaded. Restricting the services reduces what a client can do, but it does
+not protect against untrusted clients: all enabled services are available to
+every client that connects.
+
+\section2 Disabling QML debugging for release builds
+
+Several independent layers control whether an application can be debugged.
+Only the first two remove the capability:
+
+\list 1
+    \li The \c qml-debug Qt feature, which is on by default. Configure Qt with
+        \c{-no-qml-debug} to build without the debugging infrastructure.
+    \li The \c qmltooling plugins, which are installed with Qt. Deployment tools may
+        deploy them with your application. Do not ship them in release builds. Without
+        them, no connector or service can be loaded.
+    \li Enabling the infrastructure. \c QT_QML_DEBUG, \c QT_QML_DEBUG_NO_WARNING,
+        \c{CONFIG+=qml_debug} and \c QT_ENABLE_QML_DEBUG merely call
+        \l{QQmlDebuggingEnabler::enableDebugging()} from a static initializer. Any code
+        in the application, including third-party libraries, can call it as well. An
+        application built without the define accepts \c -qmljsdebugger exactly like
+        a debug build if this happens.
+    \li Starting a connector, via \c -qmljsdebugger, or
+        QQmlDebuggingEnabler::startTcpDebugServer(),
+        QQmlDebuggingEnabler::connectToLocalDebugger() or
+        QQmlDebuggingEnabler::startDebugConnector().
+\endlist
+
+Enabling debugging prints a warning, unless this is suppressed by passing
+\c false to QQmlDebuggingEnabler::enableDebugging() or by defining
+\c QT_QML_DEBUG_NO_WARNING. This warning is the only notice given that debugging is
+enabled.
 
 \section2 Starting applications
 
