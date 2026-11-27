@@ -8,6 +8,7 @@ import QtQuick.Templates as T
 
 T.TableViewDelegate {
     id: control
+    text: control.model.display ?? ""
 
     // same as AbstractButton.qml
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
@@ -37,7 +38,7 @@ T.TableViewDelegate {
     contentItem: Label {
         Accessible.ignored: true
         clip: false
-        text: control.model.display ?? ""
+        text: control.text
         textFormat: control.textFormat
         elide: Text.ElideRight
         color: control.highlighted ? control.palette.highlightedText : control.palette.buttonText

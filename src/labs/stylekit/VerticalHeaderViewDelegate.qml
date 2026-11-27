@@ -10,6 +10,7 @@ import Qt.labs.StyleKit.impl
 
 T.HeaderViewDelegate {
     id: control
+    text: control.model[control.headerView.textRole]
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -47,7 +48,7 @@ T.HeaderViewDelegate {
 
     contentItem: Label {
         color: styleReader.text.color
-        text: control.model[control.headerView.textRole]
+        text: control.text
         textFormat: control.textFormat
         font: styleReader.font
 

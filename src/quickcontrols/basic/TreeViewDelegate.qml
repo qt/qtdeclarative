@@ -8,6 +8,7 @@ import QtQuick.Templates as T
 
 T.TreeViewDelegate {
     id: control
+    text: control.model.display
 
     implicitWidth: leftMargin + __contentIndent + implicitContentWidth + rightPadding + rightMargin
     implicitHeight: Math.max(indicator ? indicator.height : 0, implicitContentHeight) * 1.25
@@ -66,7 +67,7 @@ T.TreeViewDelegate {
     contentItem: Label {
         Accessible.ignored: true
         clip: false
-        text: control.model.display
+        text: control.text
         textFormat: control.textFormat
         elide: Text.ElideRight
         color: control.highlighted ? control.palette.highlightedText : control.palette.buttonText

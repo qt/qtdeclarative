@@ -10,6 +10,7 @@ import Qt.labs.StyleKit.impl
 
 T.TreeViewDelegate {
     id: control
+    text: control.model.display
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -117,7 +118,7 @@ T.TreeViewDelegate {
 
     contentItem: Label {
         clip: false
-        text: control.model.display
+        text: control.text
         textFormat: control.textFormat
         elide: Text.ElideRight
         color: styleReader.text.color

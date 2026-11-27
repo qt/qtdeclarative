@@ -9,6 +9,7 @@ import QtQuick.Templates as T
 
 T.HeaderViewDelegate {
     id: control
+    text: control.model[control.headerView.textRole]
 
     // same as AbstractButton.qml
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
@@ -29,7 +30,7 @@ T.HeaderViewDelegate {
         verticalAlignment: Text.AlignVCenter
         color: ControlsImpl.Color.transparent(control.Universal.foreground,
                                  enabled ? 1.0 : 0.2)
-        text: control.model[control.headerView.textRole]
+        text: control.text
         textFormat: control.textFormat
     }
 }

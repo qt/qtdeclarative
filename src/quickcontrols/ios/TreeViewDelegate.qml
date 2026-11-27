@@ -9,6 +9,7 @@ import QtQuick.Controls.iOS.impl
 
 T.TreeViewDelegate {
     id: control
+    text: control.model.display
 
     implicitWidth: leftMargin + __contentIndent + implicitContentWidth + rightPadding + rightMargin
     implicitHeight: Math.max(implicitBackgroundHeight, implicitContentHeight, implicitIndicatorHeight)
@@ -78,7 +79,7 @@ T.TreeViewDelegate {
     contentItem: Label {
         Accessible.ignored: true
         clip: false
-        text: control.model.display
+        text: control.text
         textFormat: control.textFormat
         elide: Text.ElideRight
         visible: !control.editing

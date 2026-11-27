@@ -10,6 +10,7 @@ import Qt.labs.StyleKit.impl
 
 T.TableViewDelegate {
     id: control
+    text: control.model.display ?? ""
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -53,7 +54,7 @@ T.TableViewDelegate {
 
     contentItem: Label {
         clip: false
-        text: control.model.display ?? ""
+        text: control.text
         textFormat: control.textFormat
         elide: Text.ElideRight
         color: styleReader.text.color

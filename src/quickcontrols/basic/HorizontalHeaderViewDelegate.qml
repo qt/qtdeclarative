@@ -8,6 +8,7 @@ import QtQuick.Templates as T
 
 T.HeaderViewDelegate {
     id: control
+    text: control.model[control.headerView.textRole]
 
     // same as AbstractButton.qml
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
@@ -41,7 +42,7 @@ T.HeaderViewDelegate {
                      : ""
         defaultIconColor: control.palette.text
 
-        text: model[control.headerView.textRole]
+        text: control.text
         textFormat: control.textFormat
         color: control.palette.windowText
         font: control.font
