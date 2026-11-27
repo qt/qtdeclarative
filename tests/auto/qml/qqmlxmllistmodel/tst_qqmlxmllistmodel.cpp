@@ -293,7 +293,7 @@ void tst_QQmlXmlListModel::uniqueRoleNames()
     QTRY_COMPARE(model->rowCount(), 9);
 
     QHash<int, QByteArray> roleNames = model->roleNames();
-    QCOMPARE(roleNames.size(), 1);
+    QCOMPARE(roleNames.size(), 2);
 }
 
 void tst_QQmlXmlListModel::headers()

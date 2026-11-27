@@ -452,7 +452,6 @@ void QQmlXmlListModel::appendRole(QQmlXmlListModelRole *role)
 {
     if (role) {
         int i = m_roleObjects.size();
-        m_roleObjects.append(role);
         if (m_roleNames.contains(role->name())) {
             qmlWarning(role)
                     << QQmlXmlListModel::tr(
@@ -460,6 +459,7 @@ void QQmlXmlListModel::appendRole(QQmlXmlListModelRole *role)
                                .arg(role->name());
             return;
         }
+        m_roleObjects.append(role);
         m_roles.insert(i, m_highestRole);
         m_roleNames.insert(i, role->name());
         ++m_highestRole;
