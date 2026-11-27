@@ -42,6 +42,7 @@ DialogsQuickImpl.SideBar {
             bottomPadding: 3
             icon: buttonDelegateRoot.icon
             text: buttonDelegateRoot.folderName
+            textFormat: Text.PlainText
             font: buttonDelegateRoot.font
             alignment: Qt.AlignLeft
         }

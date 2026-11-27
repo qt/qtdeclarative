@@ -17,6 +17,7 @@
 //
 
 #include <QtQuick/qquickitem.h>
+#include <QtQuick/private/qquicktext_p.h>
 #include <QtQuickControls2Impl/private/qtquickcontrols2implglobal_p.h>
 #include <QtQuickTemplates2/private/qquickicon_p.h>
 
@@ -41,6 +42,8 @@ class Q_QUICKCONTROLS2IMPL_EXPORT QQuickIconLabel : public QQuickItem
     Q_PROPERTY(qreal bottomPadding READ bottomPadding WRITE setBottomPadding RESET resetBottomPadding FINAL)
     Q_PROPERTY(QColor defaultIconColor READ defaultIconColor WRITE setDefaultIconColor
         NOTIFY defaultIconColorChanged FINAL REVISION(6, 11))
+    Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat
+        FINAL REVISION(6, 8))
     QML_NAMED_ELEMENT(IconLabel)
     QML_ADDED_IN_VERSION(2, 3)
 
@@ -98,6 +101,9 @@ public:
     qreal bottomPadding() const;
     void setBottomPadding(qreal padding);
     void resetBottomPadding();
+
+    QQuickText::TextFormat textFormat() const;
+    void setTextFormat(QQuickText::TextFormat textFormat);
 
 signals:
     void defaultIconColorChanged();

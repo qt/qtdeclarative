@@ -46,6 +46,15 @@ DialogsQuickImpl.FolderBreadcrumbBar {
             value: 24
         }
 
+        // Show folder names as plain text. Button has no textFormat property,
+        // so set it on the style's IconLabel content item instead.
+        Binding {
+            target: buttonDelegateRoot.contentItem
+            property: "textFormat"
+            value: Text.PlainText
+            when: buttonDelegateRoot.contentItem instanceof IconLabel
+        }
+
         required property int index
         required property string folderName
     }

@@ -117,6 +117,8 @@ bool QQuickIconLabelPrivate::createLabel()
         return false;
 
     label = new QQuickMnemonicLabel(q);
+    if (textFormat)
+        label->setTextFormat(textFormat.value());
     watchChanges(label);
     beginClass(label);
     label->setObjectName(QStringLiteral("label"));
@@ -655,6 +657,35 @@ void QQuickIconLabel::setBottomPadding(qreal padding)
 void QQuickIconLabel::resetBottomPadding()
 {
     setBottomPadding(0);
+}
+
+/*!
+    \internal
+
+    This property holds the format of \l text.
+
+    It is forwarded directly to the underlying QQuickMnemonicLabel's
+    \l {QQuickText::textFormat}{textFormat} property.
+
+    The default value is \c Text.AutoText.
+*/
+QQuickText::TextFormat QQuickIconLabel::textFormat() const
+{
+    Q_D(const QQuickIconLabel);
+    return d->textFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickIconLabel::setTextFormat(QQuickText::TextFormat textFormat)
+{
+    Q_D(QQuickIconLabel);
+    if (d->textFormat && d->textFormat.value() == textFormat)
+        return;
+
+    d->textFormat = textFormat;
+    if (d->label)
+        d->label->setTextFormat(textFormat);
+    d->updateImplicitSize();
+    d->layout();
 }
 
 void QQuickIconLabel::componentComplete()

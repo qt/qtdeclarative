@@ -51,6 +51,7 @@ DialogsQuickImpl.SideBar {
             spacing: buttonDelegateRoot.spacing
             icon: buttonDelegateRoot.icon
             text: buttonDelegateRoot.text
+            textFormat: Text.PlainText
             font: buttonDelegateRoot.font
             defaultIconColor: buttonDelegateRoot.icon.color
             color: defaultIconColor

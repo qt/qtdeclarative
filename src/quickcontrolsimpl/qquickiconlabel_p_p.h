@@ -72,6 +72,7 @@ public:
         const QRectF &rectangle);
 
     bool mirrored = false;
+    std::optional<QQuickText::TextFormat> textFormat;
     QQuickIconLabel::Display display = QQuickIconLabel::TextBesideIcon;
     Qt::Alignment alignment = Qt::AlignCenter;
     qreal spacing = 0;
