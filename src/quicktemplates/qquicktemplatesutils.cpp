@@ -8,7 +8,11 @@
 #include <QtQuickTemplates2/private/qquicktextarea_p.h>
 #include <QtQuickTemplates2/private/qquicktextfield_p.h>
 
+#include <QtCore/qloggingcategory.h>
+
 QT_BEGIN_NAMESPACE
+
+Q_STATIC_LOGGING_CATEGORY(lcTextFormat, "qt.quick.controls.textformat")
 
 namespace QQuickTemplatesUtils {
 
@@ -29,6 +33,18 @@ bool isInteractiveControlType(const QQuickItem *item)
     return qobject_cast<const QQuickControl *>(item)
         || qobject_cast<const QQuickTextField *>(item)
         || qobject_cast<const QQuickTextArea *>(item);
+}
+
+// This is used temporarily as preparation for changing the default text format. It will be
+// removed once it is no longer needed.
+void warnAboutImplicitRichText(const QObject *object)
+{
+    qCWarning(lcTextFormat)
+        << "Rich text support has implicitly been enabled on a component with "
+           "the default text format of AutoText. Unexpected rich text support may have "
+           "security implications. Therefore, the default text format will change to PlainText "
+           "in a future version of Qt. Please explicitly choose the appropriate text format in "
+           "your components to avoid errors in a future upgrade. Affected component:" << object;
 }
 
 } // namespace QQuickTemplatesUtils

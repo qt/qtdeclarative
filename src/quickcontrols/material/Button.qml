@@ -43,6 +43,7 @@ T.Button {
             ? control.Material.accentColor : control.highlighted
             ? control.Material.primaryHighlightedTextColor : control.Material.foreground
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

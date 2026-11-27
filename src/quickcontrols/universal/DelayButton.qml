@@ -27,6 +27,7 @@ T.DelayButton {
 
     contentItem: Text {
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter

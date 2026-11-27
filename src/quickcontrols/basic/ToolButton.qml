@@ -28,6 +28,7 @@ T.ToolButton {
         icon: control.icon
         defaultIconColor: control.visualFocus ? control.palette.highlight : control.palette.buttonText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

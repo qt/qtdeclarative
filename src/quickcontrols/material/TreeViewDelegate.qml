@@ -71,6 +71,7 @@ T.TreeViewDelegate {
     contentItem: Label {
         Accessible.ignored: true
         text: control.model.display
+        textFormat: control.textFormat
         elide: Text.ElideRight
         visible: !control.editing
     }

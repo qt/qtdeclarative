@@ -38,6 +38,7 @@ T.MenuItem {
         icon: control.icon
         defaultIconColor: !control.enabled ? control.Universal.baseLowColor : control.Universal.baseHighColor
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
         menuItem: control

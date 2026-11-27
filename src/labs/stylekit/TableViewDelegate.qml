@@ -54,6 +54,7 @@ T.TableViewDelegate {
     contentItem: Label {
         clip: false
         text: control.model.display ?? ""
+        textFormat: control.textFormat
         elide: Text.ElideRight
         color: styleReader.text.color
         font: styleReader.font

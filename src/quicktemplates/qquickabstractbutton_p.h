@@ -18,6 +18,7 @@
 
 #include <QtQuickTemplates2/private/qquickcontrol_p.h>
 #include <QtQuickTemplates2/private/qquickicon_p.h>
+#include <QtQuick/private/qquicktext_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -47,6 +48,7 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickAbstractButton : public QQuickControl
     // 2.5 (Qt 5.12)
     Q_PROPERTY(qreal implicitIndicatorWidth READ implicitIndicatorWidth NOTIFY implicitIndicatorWidthChanged FINAL REVISION(2, 5))
     Q_PROPERTY(qreal implicitIndicatorHeight READ implicitIndicatorHeight NOTIFY implicitIndicatorHeightChanged FINAL REVISION(2, 5))
+    Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat RESET resetTextFormat NOTIFY textFormatChanged REVISION(6, 13))
     Q_CLASSINFO("DeferredPropertyNames", "background,contentItem,indicator")
     QML_NAMED_ELEMENT(AbstractButton)
     QML_ADDED_IN_VERSION(2, 0)
@@ -118,6 +120,10 @@ public:
     qreal implicitIndicatorWidth() const;
     qreal implicitIndicatorHeight() const;
 
+    QQuickText::TextFormat textFormat() const;
+    void setTextFormat(QQuickText::TextFormat textFormat);
+    void resetTextFormat();
+
 public Q_SLOTS:
     void toggle();
     Q_REVISION(6, 8) void click();
@@ -153,10 +159,13 @@ Q_SIGNALS:
     Q_REVISION(2, 5) void implicitIndicatorWidthChanged();
     Q_REVISION(2, 5) void implicitIndicatorHeightChanged();
 
+    Q_REVISION(6, 13) void textFormatChanged();
+
 protected:
     QQuickAbstractButton(QQuickAbstractButtonPrivate &dd, QQuickItem *parent);
 
     void componentComplete() override;
+    void updatePolish() override;
 
     bool event(QEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;

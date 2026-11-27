@@ -31,6 +31,7 @@ T.DelayButton {
             visible: control.progress < 1
 
             text: control.text
+            textFormat: control.textFormat
             font: control.font
             opacity: enabled ? 1 : 0.3
             color: control.palette.buttonText
@@ -46,6 +47,7 @@ T.DelayButton {
             visible: control.progress > 0
 
             text: control.text
+            textFormat: control.textFormat
             font: control.font
             opacity: enabled ? 1 : 0.3
             color: control.palette.brightText

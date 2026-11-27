@@ -25,6 +25,7 @@ DialogsQuickImpl.SideBar {
 
     buttonDelegate: Button {
         id: buttonDelegateRoot
+        textFormat: Text.PlainText
         flat: true
         highlighted: control.currentIndex === index
         width: listView.width
@@ -36,7 +37,7 @@ DialogsQuickImpl.SideBar {
             bottomPadding: 3
             icon: buttonDelegateRoot.icon
             text: buttonDelegateRoot.folderName
-            textFormat: Text.PlainText
+            textFormat: buttonDelegateRoot.textFormat
             font: buttonDelegateRoot.font
             alignment: Qt.AlignLeft
         }

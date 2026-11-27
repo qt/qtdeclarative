@@ -33,6 +33,7 @@ DialogsQuickImpl.FolderBreadcrumbBar {
     buttonDelegate: Button {
         id: buttonDelegateRoot
         text: folderName
+        textFormat: Text.PlainText
         flat: true
 
         // The default of 100 is a bit too wide for short directory names.
@@ -40,15 +41,6 @@ DialogsQuickImpl.FolderBreadcrumbBar {
             target: buttonDelegateRoot.background
             property: "implicitWidth"
             value: 40
-        }
-
-        // Show folder names as plain text. Button has no textFormat property,
-        // so set it on the style's IconLabel content item instead.
-        Binding {
-            target: buttonDelegateRoot.contentItem
-            property: "textFormat"
-            value: Text.PlainText
-            when: buttonDelegateRoot.contentItem instanceof IconLabel
         }
 
         required property int index

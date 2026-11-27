@@ -75,6 +75,7 @@ T.DelayButton {
             visible: control.progress < 1
 
             text: control.text
+            textFormat: control.textFormat
             font: control.font
             color: control.__buttonText
             horizontalAlignment: Text.AlignHCenter
@@ -89,6 +90,7 @@ T.DelayButton {
             visible: control.progress > 0
 
             text: control.text
+            textFormat: control.textFormat
             font: control.font
             color: control.__buttonText
             horizontalAlignment: Text.AlignHCenter

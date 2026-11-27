@@ -42,6 +42,27 @@ TestCase {
         compare(control.flat, false)
     }
 
+    function test_textFormat() {
+        let control = createTemporaryObject(button, testCase, { text: "<b>bold</b>" })
+        verify(control)
+        compare(control.textFormat, Text.AutoText)
+
+        let label = findChild(control.contentItem, "label")
+        verify(label)
+        compare(label.textFormat, Text.AutoText)
+        const richTextWidth = label.implicitWidth
+
+        let spy = signalSpy.createObject(control, { target: control, signalName: "textFormatChanged" })
+        verify(spy.valid)
+
+        // The tags should now be displayed, making the text wider.
+        control.textFormat = Text.PlainText
+        compare(control.textFormat, Text.PlainText)
+        compare(spy.count, 1)
+        compare(label.textFormat, Text.PlainText)
+        verify(label.implicitWidth > richTextWidth)
+    }
+
     function test_text() {
         let control = createTemporaryObject(button, testCase)
         verify(control)

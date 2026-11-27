@@ -39,6 +39,7 @@ T.MenuItem {
 
         icon: control.icon
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.down || control.highlighted ? "white" : control.palette.text
         menuItem: control

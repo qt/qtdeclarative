@@ -40,6 +40,7 @@ NativeStyle.DefaultButton {
 
         icon: control.icon
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.flat && !control.down ? (control.visualFocus ? control.palette.highlight : control.palette.windowText) : control.palette.buttonText
 

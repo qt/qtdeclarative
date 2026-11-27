@@ -39,6 +39,7 @@ T.RoundButton {
             : control.enabled && (control.down || control.checked || control.highlighted) && !control.flat
             ? control.palette.brightText : control.flat ? control.palette.windowText : control.palette.buttonText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

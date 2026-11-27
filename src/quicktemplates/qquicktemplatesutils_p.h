@@ -17,11 +17,13 @@
 //
 
 #include <QtQuick/qquickitem.h>
+#include <QtQuickTemplates2/private/qtquicktemplates2global_p.h>
 
 QT_BEGIN_NAMESPACE
 
 namespace QQuickTemplatesUtils {
 bool isInteractiveControlType(const QQuickItem *item);
+Q_QUICKTEMPLATES2_EXPORT void warnAboutImplicitRichText(const QObject *object);
 }
 
 QT_END_NAMESPACE

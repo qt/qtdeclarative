@@ -32,6 +32,7 @@ T.Button {
             : control.flat && !control.down ? (control.visualFocus ? control.palette.highlight
             : control.palette.windowText) : control.palette.buttonText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.palette.buttonText
     }

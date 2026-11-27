@@ -29,5 +29,6 @@ T.HeaderViewDelegate {
         color: enabled ? control.Material.foreground
                        : control.Material.hintTextColor
         text: control.model[control.headerView.textRole]
+        textFormat: control.textFormat
     }
 }

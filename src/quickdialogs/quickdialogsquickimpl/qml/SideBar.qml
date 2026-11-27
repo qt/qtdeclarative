@@ -41,6 +41,7 @@ DialogsQuickImpl.SideBar {
         highlighted: control.currentIndex === index
         width: listView.width
         text: folderName
+        textFormat: Text.PlainText
         spacing: 5
         icon.color: highlighted ? palette.highlightedText : palette.text
         contentItem: IconLabel {
@@ -51,7 +52,7 @@ DialogsQuickImpl.SideBar {
             spacing: buttonDelegateRoot.spacing
             icon: buttonDelegateRoot.icon
             text: buttonDelegateRoot.text
-            textFormat: Text.PlainText
+            textFormat: buttonDelegateRoot.textFormat
             font: buttonDelegateRoot.font
             defaultIconColor: buttonDelegateRoot.icon.color
             color: defaultIconColor

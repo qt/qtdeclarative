@@ -28,5 +28,6 @@ T.HeaderViewDelegate {
         verticalAlignment: Text.AlignVCenter
         color: "#ff26282a"
         text: control.model[control.headerView.textRole]
+        textFormat: control.textFormat
     }
 }

@@ -24,6 +24,8 @@
 
 #include <QtCore/qpointer.h>
 
+#include <optional>
+
 #include <QtQml/private/qqmlpropertyutils_p.h>
 
 QT_BEGIN_NAMESPACE
@@ -73,6 +75,7 @@ public:
 
     void actionTextChange();
     void setText(const QString &text, QQml::PropertyUtils::State propertyState);
+    bool needsTextFormatWarning() const;
     void init();
 
     // Not exposed to QML: whether mnemonics are supported is determined by
@@ -132,6 +135,8 @@ public:
     bool mnemonicEnabled = true;
     QQuickButtonGroup *group = nullptr;
     QPointer<QQuickAction> action;
+    std::optional<QQuickText::TextFormat> textFormat;
+    bool textFormatWarningDisplayed = false;
 };
 
 QT_END_NAMESPACE

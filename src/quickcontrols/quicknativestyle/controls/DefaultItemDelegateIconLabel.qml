@@ -7,6 +7,7 @@ import QtQuick.Templates as T
 
 IconLabel {
     text: control.text
+    textFormat: control.textFormat
     font: control.font
     icon: control.icon
     color: control.palette.windowText

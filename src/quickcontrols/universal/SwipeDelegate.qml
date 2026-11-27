@@ -37,6 +37,7 @@ T.SwipeDelegate {
         icon: control.icon
         defaultIconColor: Color.transparent(control.Universal.foreground, enabled ? 1.0 : 0.2)
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

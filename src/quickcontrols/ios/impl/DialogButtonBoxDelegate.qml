@@ -24,6 +24,7 @@ Button {
     contentItem: IconLabel {
         readonly property var redColor: Application.styleHints.colorScheme === Qt.Light ? "#ff3b30" : "#ff453a"
         text: delegate.text
+        textFormat: delegate.textFormat
         font: delegate.font
         spacing: delegate.spacing
         color: delegate.DialogButtonBox.buttonRole === DialogButtonBox.DestructiveRole

@@ -66,6 +66,7 @@ T.RadioDelegate {
         icon: control.icon
         defaultIconColor: control.down ? pressedText : control.palette.buttonText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
 

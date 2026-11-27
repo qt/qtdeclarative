@@ -79,6 +79,7 @@ T.TreeViewDelegate {
         Accessible.ignored: true
         clip: false
         text: control.model.display
+        textFormat: control.textFormat
         elide: Text.ElideRight
         visible: !control.editing
     }

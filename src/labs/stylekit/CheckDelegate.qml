@@ -81,6 +81,7 @@ T.CheckDelegate {
         display: control.display
         icon: control.icon
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         defaultIconColor: styleReader.text.color
         color: defaultIconColor

@@ -32,6 +32,7 @@ T.TabButton {
         icon: control.icon
         defaultIconColor: control.checked ? control.palette.button : control.palette.dark
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
         opacity: control.enabled ? 1 : 0.5

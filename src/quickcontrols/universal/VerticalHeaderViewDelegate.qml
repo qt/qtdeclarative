@@ -36,5 +36,6 @@ T.HeaderViewDelegate {
         color: ControlsImpl.Color.transparent(control.Universal.foreground,
                                               enabled ? 1.0 : 0.2)
         text: control.model[control.headerView.textRole]
+        textFormat: control.textFormat
     }
 }

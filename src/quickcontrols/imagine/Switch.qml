@@ -81,6 +81,7 @@ T.Switch {
         rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
 
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.palette.windowText
         elide: Text.ElideRight

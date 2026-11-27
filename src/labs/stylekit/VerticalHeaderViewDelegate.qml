@@ -48,6 +48,7 @@ T.HeaderViewDelegate {
     contentItem: Label {
         color: styleReader.text.color
         text: control.model[control.headerView.textRole]
+        textFormat: control.textFormat
         font: styleReader.font
 
         horizontalAlignment: styleReader.text.alignment & Qt.AlignHorizontal_Mask

@@ -28,6 +28,7 @@ T.TabButton {
         icon: control.icon
         defaultIconColor: control.checked ? control.palette.windowText : control.palette.brightText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

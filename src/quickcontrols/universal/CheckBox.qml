@@ -33,6 +33,7 @@ T.CheckBox {
         rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
 
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter

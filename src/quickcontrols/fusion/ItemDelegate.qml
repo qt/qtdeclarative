@@ -32,6 +32,7 @@ T.ItemDelegate {
 
         icon: control.icon
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.highlighted ? Fusion.highlightedText(control.palette) : control.palette.text
     }

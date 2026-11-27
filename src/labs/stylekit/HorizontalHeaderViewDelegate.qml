@@ -93,6 +93,7 @@ T.HeaderViewDelegate {
 
     contentItem: Label {
         text: control.model[control.headerView.textRole]
+        textFormat: control.textFormat
         elide: Text.ElideRight
         color: styleReader.text.color
         font: styleReader.font

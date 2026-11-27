@@ -31,6 +31,7 @@ T.ToolButton {
         defaultIconColor: !control.enabled ? control.Material.hintTextColor
             : control.checked || control.highlighted ? control.Material.accent : control.Material.foreground
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

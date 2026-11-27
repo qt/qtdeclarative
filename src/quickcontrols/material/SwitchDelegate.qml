@@ -43,6 +43,7 @@ T.SwitchDelegate {
         icon: control.icon
         defaultIconColor: control.enabled ? control.Material.foreground : control.Material.hintTextColor
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

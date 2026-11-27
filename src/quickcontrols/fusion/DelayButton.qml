@@ -32,6 +32,7 @@ T.DelayButton {
             visible: control.mirrored ? control.progress > 0 : control.progress < 1
 
             text: control.text
+            textFormat: control.textFormat
             font: control.font
             color: control.mirrored ? control.palette.brightText : control.palette.buttonText
             horizontalAlignment: Text.AlignHCenter
@@ -46,6 +47,7 @@ T.DelayButton {
             visible: control.mirrored ? control.progress < 1 : control.progress > 0
 
             text: control.text
+            textFormat: control.textFormat
             font: control.font
             color: control.mirrored ? control.palette.buttonText : control.palette.brightText
             horizontalAlignment: Text.AlignHCenter

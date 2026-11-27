@@ -31,6 +31,7 @@ T.TabButton {
         defaultIconColor: !control.enabled ? control.Material.hintTextColor
             : control.down || control.checked ? control.Material.accentColor : control.Material.foreground
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

@@ -49,6 +49,7 @@ T.Button {
         alignment: control.__config.label.textVAlignment | control.__config.label.textHAlignment
         icon: control.icon
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
         defaultIconColor: {

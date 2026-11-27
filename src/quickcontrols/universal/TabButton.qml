@@ -31,6 +31,7 @@ T.TabButton {
             ? control.Universal.baseMediumHighColor : control.Universal.foreground,
             control.checked || control.down || (enabled && control.hovered) ? 1.0 : 0.2)
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

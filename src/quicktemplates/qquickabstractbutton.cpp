@@ -13,10 +13,12 @@
 #include "qquickicon_p_p.h"
 #include "qquicktooltip_p.h"
 #include "qquicktooltip_p_p.h"
+#include "qquicktemplatesutils_p.h"
 
 #include <QtCore/qloggingcategory.h>
 #include <QtGui/qstylehints.h>
 #include <QtGui/qguiapplication.h>
+#include <QtGui/qtextdocument.h>
 #if QT_CONFIG(shortcut)
 #  include <QtGui/private/qshortcutmap_p.h>
 #endif
@@ -360,6 +362,12 @@ void QQuickAbstractButtonPrivate::actionTextChange()
         return;
 
     q->buttonChange(QQuickAbstractButton::ButtonTextChange);
+}
+
+bool QQuickAbstractButtonPrivate::needsTextFormatWarning() const
+{
+    Q_Q(const QQuickAbstractButton);
+    return !textFormat && !textFormatWarningDisplayed && Qt::mightBeRichText(q->text());
 }
 
 void QQuickAbstractButtonPrivate::setText(const QString &newText, QQml::PropertyUtils::State propertyState)
@@ -1301,6 +1309,18 @@ void QQuickAbstractButton::componentComplete()
     Q_D(QQuickAbstractButton);
     d->executeIndicator(true);
     QQuickControl::componentComplete();
+    if (d->needsTextFormatWarning())
+        polish();
+}
+
+void QQuickAbstractButton::updatePolish()
+{
+    Q_D(QQuickAbstractButton);
+    QQuickControl::updatePolish();
+    if (d->needsTextFormatWarning()) {
+        QQuickTemplatesUtils::warnAboutImplicitRichText(this);
+        d->textFormatWarningDisplayed = true;
+    }
 }
 
 bool QQuickAbstractButton::event(QEvent *event)
@@ -1441,6 +1461,8 @@ void QQuickAbstractButton::buttonChange(ButtonChange change)
         if (d->mnemonicEnabled)
             setShortcut(QKeySequence::mnemonic(txt));
 #endif
+        if (isComponentComplete() && d->needsTextFormatWarning())
+            polish();
         emit textChanged();
         break;
     }
@@ -1504,6 +1526,48 @@ void QQuickAbstractButton::accessibleToggleAction()
     d->accessibleToggleAction();
 }
 #endif
+
+/*!
+    \since Qt 6.13
+    \qmlproperty enumeration QtQuick.Controls::AbstractButton::textFormat
+
+    This property holds the format of the \l {text} displayed by the button.
+
+    The supported values are the same as for \l {Text::textFormat}{Text.textFormat}.
+    The default value is \c Text.AutoText.
+
+    Set this to \c Text.PlainText when the text comes from a source that is
+    not under the control of the application, such as file or folder names,
+    so that it is always displayed as-is.
+
+    \note This property is applied by the button's \l {Control::}{contentItem}.
+    A custom content item needs to take it into account itself.
+*/
+QQuickText::TextFormat QQuickAbstractButton::textFormat() const
+{
+    Q_D(const QQuickAbstractButton);
+    return d->textFormat.value_or(QQuickText::AutoText);
+}
+
+void QQuickAbstractButton::setTextFormat(QQuickText::TextFormat textFormat)
+{
+    Q_D(QQuickAbstractButton);
+    const bool changed = textFormat != this->textFormat();
+    d->textFormat = textFormat;
+    if (changed)
+        emit textFormatChanged();
+}
+
+void QQuickAbstractButton::resetTextFormat()
+{
+    Q_D(QQuickAbstractButton);
+    const bool changed = textFormat() != QQuickText::AutoText;
+    d->textFormat.reset();
+    if (changed)
+        emit textFormatChanged();
+    if (d->needsTextFormatWarning())
+        polish();
+}
 
 QT_END_NAMESPACE
 

@@ -37,6 +37,7 @@ T.DelayButton {
         icon: control.icon
         defaultIconColor: control.down ? control.palette.highlight : control.palette.button
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

@@ -67,6 +67,7 @@ T.TreeViewDelegate {
         Accessible.ignored: true
         clip: false
         text: control.model.display
+        textFormat: control.textFormat
         elide: Text.ElideRight
         color: control.highlighted ? control.palette.highlightedText : control.palette.buttonText
         visible: !control.editing

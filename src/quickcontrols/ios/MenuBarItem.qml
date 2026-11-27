@@ -30,6 +30,7 @@ T.MenuBarItem {
 
         icon: control.icon
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.down ? control.palette.highlight : control.palette.button
     }

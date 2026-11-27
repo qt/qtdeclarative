@@ -48,6 +48,7 @@ T.TabButton {
         display: control.display
         alignment: control.__config.label.textVAlignment | control.__config.label.textHAlignment
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         icon: control.icon
         defaultIconColor: control.down ? pressedText : control.hovered ? hoveredText : control.palette.buttonText

@@ -31,6 +31,7 @@ T.Button {
         defaultIconColor: control.flat ? (control.down ? control.palette.highlight : control.palette.button)
             : control.palette.buttonText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
     }

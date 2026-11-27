@@ -35,6 +35,7 @@ T.MenuItem {
         icon: control.icon
         defaultIconColor: control.palette.windowText
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: defaultIconColor
         menuItem: control

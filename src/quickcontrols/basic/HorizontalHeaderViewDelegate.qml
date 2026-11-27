@@ -42,6 +42,7 @@ T.HeaderViewDelegate {
         defaultIconColor: control.palette.text
 
         text: model[control.headerView.textRole]
+        textFormat: control.textFormat
         color: control.palette.windowText
         font: control.font
     }

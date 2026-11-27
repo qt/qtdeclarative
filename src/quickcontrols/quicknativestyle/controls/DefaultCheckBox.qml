@@ -35,6 +35,7 @@ T.CheckBox {
 
     contentItem: CheckLabel {
         text: control.text
+        textFormat: control.textFormat
         font: control.font
         color: control.palette.windowText
 

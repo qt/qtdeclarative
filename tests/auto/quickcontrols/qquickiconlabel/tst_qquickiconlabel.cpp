@@ -458,7 +458,7 @@ void tst_qquickiconlabel::textFormat()
     std::unique_ptr<QObject> object(component.create());
     auto *iconLabel = qobject_cast<QQuickIconLabel *>(object.get());
     QVERIFY(iconLabel);
-    auto *iconLabelPrivate = static_cast<QQuickIconLabelPrivate *>(QQuickItemPrivate::get(iconLabel));
+    const auto *iconLabelPrivate = static_cast<QQuickIconLabelPrivate *>(QQuickItemPrivate::get(iconLabel));
 
     QCOMPARE(iconLabel->textFormat(), QQuickText::AutoText);
     QQuickMnemonicLabel *label = iconLabelPrivate->label;
