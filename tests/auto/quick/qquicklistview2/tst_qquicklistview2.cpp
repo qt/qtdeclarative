@@ -67,6 +67,7 @@ private slots:
     void delegateContextHandling();
     void fetchMore_data();
     void fetchMore();
+    void reusedItemsAfterModelChange();
 
     void changingOrientationResetsPreviousAxisValues_data();
     void changingOrientationResetsPreviousAxisValues();
@@ -1246,6 +1247,31 @@ void tst_QQuickListView2::fetchMore() // QTBUG-95107
                          << "rows" << rowCount << "->" << listView->count();
         QCOMPARE_GT(listView->count(), rowCount);
         QCOMPARE_GE(model.m_lines, listView->count()); // fetchMore() was called
+    }
+}
+
+void tst_QQuickListView2::reusedItemsAfterModelChange()
+{
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("reuseItemsModelChange.qml")));
+    auto *listView = qobject_cast<QQuickListView *>(window.rootObject());
+    QVERIFY(listView);
+    QVERIFY(listView->reuseItems());
+
+    // Scroll away and back, so that the rows that left the view are in the reuse pool.
+    listView->positionViewAtIndex(50, QQuickListView::Beginning);
+    listView->positionViewAtIndex(0, QQuickListView::Beginning);
+    QCOMPARE_GT(QQuickItemViewPrivate::get(listView)->model->poolSize(), 0);
+
+    // Each row must show the new model's data at its index, not the old model's.
+    listView->setModel(listView->property("modelB"));
+    QVERIFY(QQuickTest::qWaitForPolish(listView));
+    for (int i = 0; i < listView->count(); ++i) {
+        QQuickItem *item = listView->itemAtIndex(i);
+        if (!item)
+            continue;
+        QCOMPARE(item->property("index").toInt(), i);
+        QCOMPARE(item->property("name").toString(), QStringLiteral("B%1").arg(i));
     }
 }
 
