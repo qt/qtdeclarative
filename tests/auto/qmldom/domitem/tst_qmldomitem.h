@@ -6,7 +6,6 @@
 #include <QtQmlDom/private/qqmldomitem_p.h>
 #include <QtQmlDom/private/qqmldomtop_p.h>
 #include <QtQmlDom/private/qqmldomastdumper_p.h>
-#include <QtQmlDom/private/qqmldommock_p.h>
 #include <QtQmlDom/private/qqmldomcompare_p.h>
 #include <QtQmlDom/private/qqmldomscriptelements_p.h>
 
@@ -55,90 +54,18 @@ private slots:
                 new DomEnvironment(QStringList(), DomEnvironment::Option::SingleThreaded,
                                    DomCreationOption::Default, universePtr));
         env = DomItem(envPtr);
-        testOwnerPtr = std::shared_ptr<MockOwner>(new MockOwner(
-                Path::fromRoot(PathRoot::Env).withKey(u"testOwner"), 0,
-                QMap<QString, MockObject> {
-                        MockObject(
-                                Path::fromKey(u"obj1"),
-                                QMap<QString, MockObject> {
-                                        MockObject(
-                                                Path::fromKey(u"obj1").withKey(u"obj1_2"),
-                                                QMap<QString, MockObject> {},
-                                                QMap<QString, QCborValue> {
-                                                        { QStringLiteral(u"val1"), QCborValue(3) },
-                                                        { QLatin1String("val2"), QCborValue(4) } })
-                                                .asStringPair() },
-                                QMap<QString, QCborValue> {
-                                        { QStringLiteral(u"val1"), QCborValue(1) },
-                                        { QLatin1String("val2"), QCborValue(2) } })
-                                .asStringPair(),
-                        MockObject(
-                                Path::fromKey(u"obj2"),
-                                QMap<QString, MockObject> {
-                                        MockObject(
-                                                Path::fromKey(u"obj2").withKey(u"obj2_2"),
-                                                QMap<QString, MockObject> {},
-                                                QMap<QString, QCborValue> {
-                                                        { QStringLiteral(u"val1"), QCborValue(5) },
-                                                        { QLatin1String("val2"), QCborValue(6) },
-                                                        { QLatin1String("valX"),
-                                                          QCborValue(QStringLiteral(u"pippo")) } })
-                                                .asStringPair() },
-                                QMap<QString, QCborValue> {
-                                        { QStringLiteral(u"val1"), QCborValue(7) },
-                                        { QLatin1String("val2"), QCborValue(8) } })
-                                .asStringPair() },
-                QMap<QString, QCborValue> {
-                        { QStringLiteral(u"val1"), QCborValue(9) },
-                },
-                QMap<QString, QMap<QString, MockObject>> {
-                        { QStringLiteral(u"map"),
-                          QMap<QString, MockObject> {
-                                  MockObject(Path::fromKey(u"map").withKey(u"a"),
-                                             QMap<QString, MockObject> {},
-                                             QMap<QString, QCborValue> {
-                                                     { QStringLiteral(u"val1"), QCborValue(10) },
-                                                     { QLatin1String("val2"), QCborValue(11) } })
-                                          .asStringPair(),
-                                  MockObject(Path::fromKey(u"map").withKey(u"b"),
-                                             QMap<QString, MockObject> {},
-                                             QMap<QString, QCborValue> {
-                                                     { QStringLiteral(u"val1"), QCborValue(12) },
-                                                     { QLatin1String("val2"), QCborValue(13) } })
-                                          .asStringPair() } } },
-                QMap<QString, QMultiMap<QString, MockObject>> {
-                        { QStringLiteral(u"mmap"),
-                          QMultiMap<QString, MockObject> {
-                                  { QStringLiteral(u"a"),
-                                    MockObject(
-                                            Path::fromKey(u"mmap").withKey(u"a").withIndex(0),
-                                            QMap<QString, MockObject> {},
-                                            QMap<QString, QCborValue> {
-                                                    { QStringLiteral(u"val1"), QCborValue(14) },
-                                                    { QLatin1String("val2"), QCborValue(15) } }) },
-                                  { QStringLiteral(u"a"),
-                                    MockObject(Path::fromKey(u"mmap").withKey(u"a").withIndex(1),
-                                               QMap<QString, MockObject> {},
-                                               QMap<QString, QCborValue> {
-                                                       { QStringLiteral(u"val1"), QCborValue(16) },
-                                                       { QLatin1String("val2"),
-                                                         QCborValue(17) } }) } } } },
-                QMap<QString, QList<MockObject>> {
-                        { QStringLiteral(u"list"),
-                          QList<MockObject> {
-                                  MockObject(Path::fromKey(u"list").withIndex(0),
-                                             QMap<QString, MockObject> {},
-                                             QMap<QString, QCborValue> {
-                                                     { QStringLiteral(u"val1"), QCborValue(18) },
-                                                     { QLatin1String("val2"), QCborValue(19) } }),
-                                  MockObject(Path::fromKey(u"list").withIndex(1),
-                                             QMap<QString, MockObject> {},
-                                             QMap<QString, QCborValue> {
-                                                     { QStringLiteral(u"val1"), QCborValue(20) },
-                                                     { QLatin1String("val2"),
-                                                       QCborValue(21) } }) } } }));
-        envPtr->setExtraOwningItem(QStringLiteral(u"testOwner"), testOwnerPtr);
-        tOwner = env.key(u"testOwner");
+
+        loadedEnvPtr = std::make_shared<DomEnvironment>(
+                qmltypeDirs,
+                DomEnvironment::Option::SingleThreaded | DomEnvironment::Option::NoDependencies,
+                DomCreationOption::Default,
+                std::make_shared<DomUniverse>(QStringLiteral(u"loadedUniverse")));
+        loadedEnv = DomItem(loadedEnvPtr);
+        loadedEnvPtr->loadFile(
+                FileToLoad::fromFileSystem(loadedEnvPtr, baseDir + QStringLiteral(u"/test1.qml")),
+                [this](Path, const DomItem &, const DomItem &newIt) { loadedFileInfo = newIt; });
+        loadedEnvPtr->loadPendingDependencies();
+        loadedFile = loadedFileInfo.field(Fields::currentItem);
     }
 
     void testList()
@@ -277,6 +204,7 @@ private slots:
     void testRefCache()
     {
         Path refPath = env.canonicalPath().withKey(u"dummyRef");
+        Path otherPath = env.canonicalPath().withKey(u"anotherRef");
         RefCacheEntry e0 = RefCacheEntry::forPath(env, refPath);
         QCOMPARE(e0.cached, RefCacheEntry::Cached::None);
         bool didAdd1 = RefCacheEntry::addForPath(
@@ -297,14 +225,14 @@ private slots:
         bool didAdd3 = RefCacheEntry::addForPath(
                 env, refPath,
                 RefCacheEntry { RefCacheEntry::Cached::All,
-                                { env.canonicalPath(), tOwner.canonicalPath() } },
+                                { env.canonicalPath(), otherPath } },
                 AddOption::Overwrite);
         QVERIFY(didAdd3);
         RefCacheEntry e3 = RefCacheEntry::forPath(env, refPath);
         QCOMPARE(e3.cached, RefCacheEntry::Cached::All);
         QCOMPARE(e3.canonicalPaths.size(), 2);
         QCOMPARE(e3.canonicalPaths.first().toString(), env.canonicalPath().toString());
-        QCOMPARE(e3.canonicalPaths.last().toString(), tOwner.canonicalPath().toString());
+        QCOMPARE(e3.canonicalPaths.last().toString(), otherPath.toString());
     }
     void testEnvUniverse()
     {
@@ -329,91 +257,43 @@ private slots:
         QCOMPARE(univ3.internalKind(), DomType::DomUniverse);
     }
 
-    void testTOwner()
+    void testLoadedOwnership()
     {
-        QVERIFY(env.keys().contains(QLatin1String("testOwner")));
-        QCOMPARE(tOwner.internalKind(), DomType::MockOwner);
-        QCOMPARE(tOwner.pathFromOwner(), Path());
-        DomItem map = tOwner.key(u"map");
-        QCOMPARE(map[u"b"].key(u"val1").value().toInteger(), 12);
-        QCOMPARE(map[u"b"].container(), map);
-        QCOMPARE(map[u"b"].container()[u"b"].key(u"val1").value().toInteger(), 12);
-        QCOMPARE(map[u"b"].containingObject(), tOwner);
-        DomItem mmap = tOwner.key(u"mmap");
-        QCOMPARE(mmap[u"a"].index(0).key(u"val1").value().toInteger(), 14);
-        QCOMPARE(mmap[u"a"].container(), mmap);
-        QCOMPARE(mmap[u"a"].container()[u"a"].index(0).key(u"val1").value().toInteger(), 14);
-        QCOMPARE(mmap[u"a"].containingObject(), tOwner);
-        QCOMPARE(mmap[u"a"].index(0).container(), mmap[u"a"]);
-        QCOMPARE(mmap[u"a"].index(0).containingObject(), tOwner);
-        DomItem list = tOwner.key(u"list");
-        QCOMPARE(list[0].key(u"val1").value().toInteger(), 18);
-        QCOMPARE(list.container(), tOwner);
-        QCOMPARE(list[0].container(), list);
-        QCOMPARE(list[0].containingObject(), tOwner);
-        QCOMPARE(list[0].container()[0].key(u"val1").value().toInteger(), 18);
-        QCOMPARE(tOwner.containingObject().internalKind(), DomType::DomEnvironment);
-        QCOMPARE(tOwner.container().internalKind(), DomType::DomEnvironment);
-        // MockOwner exposes its sub-items as Key components (free-form names),
-        // so the test fixture's entries appear in keys(), not fields().
-        QCOMPARE(tOwner.keys(),
-                 QSet<QString>({ QStringLiteral(u"val1"), QStringLiteral(u"obj1"),
-                                 QStringLiteral(u"obj2"), QStringLiteral(u"map"),
-                                 QStringLiteral(u"mmap"), QStringLiteral(u"list") }));
-        auto tOwner2 = env.path(Path::fromRoot(PathRoot::Env).withKey(u"testOwner"));
-        QCOMPARE(tOwner2.internalKind(), DomType::MockOwner);
-        auto tOwner3 = tOwner.path(Path::fromRoot(PathRoot::Env).withKey(u"testOwner"));
-        QCOMPARE(tOwner3.internalKind(), DomType::MockOwner);
-        QList<qint64> values;
-        tOwner.visitTree(Path(), [&values](const Path &p, DomItem i, bool) {
-            if (i.pathFromOwner() != p)
-                myErrors()
-                        .error(QStringLiteral(u"unexpected path %1 %2")
-                                       .arg(i.pathFromOwner().toString(), p.toString()))
-                        .handle(defaultErrorHandler);
-            Q_ASSERT(i == i.path(i.canonicalPath()));
-            if (DomItem v1 = i.path(Path::fromKey(u"val1")))
-                values.append(v1.value().toInteger());
-            return true;
-        });
-        QCOMPARE(values, QList<qint64>({ 9, 1, 3, 7, 5, 10, 12, 14, 16, 18, 20 }));
+        QVERIFY(loadedFile);
+        QCOMPARE(loadedFile.internalKind(), DomType::QmlFile);
+        QCOMPARE(loadedFile.pathFromOwner(), Path());
+        QCOMPARE(loadedFile.environment(), loadedEnv);
+
+        DomItem comp = loadedFile.field(Fields::components).key(QString()).index(0);
+        QVERIFY(comp);
+        DomItem obj = comp.field(Fields::objects).index(0);
+        QCOMPARE(obj.internalKind(), DomType::QmlObject);
+        QCOMPARE(obj.owner(), loadedFile);
+        QCOMPARE(obj.environment(), loadedEnv);
+        QCOMPARE(obj.containingObject(), comp);
+
+        DomItem widthList = obj.bindings().key(u"width"_s);
+        QCOMPARE(widthList.indexes(), 1);
+        QCOMPARE(widthList.containingObject(), obj);
+        QCOMPARE(widthList.container().internalKind(), DomType::Map);
+        DomItem width = widthList.index(0);
+        QCOMPARE(width.internalKind(), DomType::Binding);
+        QCOMPARE(width.container(), widthList);
+        QCOMPARE(width.containingObject(), obj);
+        QCOMPARE(width.owner(), loadedFile);
     }
-    void testSubObj()
-    {
-        auto obj1 = tOwner.key(u"obj1");
-        QCOMPARE(obj1.internalKind(), DomType::MockObject);
-        auto obj1_1 = env.path(Path::fromKey(u"testOwner").withKey(u"obj1").withKey(u"obj1_2"));
-        QCOMPARE(obj1_1.internalKind(), DomType::MockObject);
-        QCOMPARE(obj1_1.key(u"val1").value().toInteger(), 3);
-    }
-    void testEquality()
-    {
-        auto obj1 = tOwner.key(u"obj1");
-        auto obj1_1 = env.path(Path::fromKey(u"testOwner").withKey(u"obj1").withKey(u"obj1_2"));
-        QCOMPARE(obj1_1.container(), obj1);
-        QCOMPARE(obj1_1.environment(), env);
-        QCOMPARE(obj1_1.owner(), tOwner);
-    }
+
     void lastRevision()
     {
-        using namespace Qt::StringLiterals;
-        auto univPtr = std::make_shared<DomUniverse>(u"univ"_s);
-        auto envPtr = std::make_shared<DomEnvironment>(
-                qmltypeDirs,
-                DomEnvironment::Option::SingleThreaded | DomEnvironment::Option::NoDependencies,
-                DomCreationOption::Default, univPtr);
-        DomItem fileInfo;
-        envPtr->loadFile(FileToLoad::fromFileSystem(envPtr, baseDir + u"/test1.qml"_s),
-                         [&fileInfo](Path, const DomItem &, const DomItem &newIt) {
-                             fileInfo = newIt;
-                         });
-        envPtr->loadPendingDependencies();
-        QVERIFY(fileInfo);
+        QVERIFY(loadedFileInfo);
 
-        const auto currentRevision = fileInfo.field(Fields::currentRevision).value().toInteger();
+        const auto currentRevision =
+                loadedFileInfo.field(Fields::currentRevision).value().toInteger();
         QVERIFY(currentRevision > 0);
-        QCOMPARE(fileInfo.field(Fields::lastRevision).value().toInteger(), currentRevision);
-        QCOMPARE(fileInfo.field(Fields::lastValidRevision).value().toInteger(), currentRevision);
+        QCOMPARE(loadedFileInfo.field(Fields::lastRevision).value().toInteger(),
+                 currentRevision);
+        QCOMPARE(loadedFileInfo.field(Fields::lastValidRevision).value().toInteger(),
+                 currentRevision);
     }
 
     void testLoadNoDep()
@@ -5005,10 +4885,12 @@ private:
     QString baseDir;
     QStringList qmltypeDirs;
     std::shared_ptr<DomUniverse> universePtr;
+    std::shared_ptr<DomEnvironment> loadedEnvPtr;
+    DomItem loadedEnv;
+    DomItem loadedFileInfo;
+    DomItem loadedFile;
     std::shared_ptr<DomEnvironment> envPtr;
     DomItem env;
-    std::shared_ptr<MockOwner> testOwnerPtr;
-    DomItem tOwner;
 };
 
 } // namespace Dom
