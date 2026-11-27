@@ -6,8 +6,6 @@
 
 #include <QtGui/qpainter.h>
 #include <QtGui/private/qmath_p.h>
-#include <QtQuick/private/qquickpalette_p.h>
-#include <QtQuick/private/qquickitem_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -27,6 +25,34 @@ void QQuickFusionDial::setHighlight(bool highlight)
         return;
 
     m_highlight = highlight;
+    update();
+}
+
+QColor QQuickFusionDial::buttonColor() const
+{
+    return m_buttonColor;
+}
+
+void QQuickFusionDial::setButtonColor(const QColor &color)
+{
+    if (m_buttonColor == color)
+        return;
+
+    m_buttonColor = color;
+    update();
+}
+
+QColor QQuickFusionDial::highlightColor() const
+{
+    return m_highlightColor;
+}
+
+void QQuickFusionDial::setHighlightColor(const QColor &color)
+{
+    if (m_highlightColor == color)
+        return;
+
+    m_highlightColor = color;
     update();
 }
 
@@ -52,7 +78,7 @@ void QQuickFusionDial::paint(QPainter *painter)
     QRectF br = QRectF(dx + 0.5, dy + 0.5,
                        int(r * 2 - 2 * d_ - 2),
                        int(r * 2 - 2 * d_ - 2));
-    QColor buttonColor = QQuickItemPrivate::get(this)->palette()->button().toHsv();
+    QColor buttonColor = m_buttonColor.toHsv();
     buttonColor.setHsv(buttonColor .hue(),
                        qMin(140, buttonColor .saturation()),
                        qMax(180, buttonColor.value()));
@@ -93,7 +119,7 @@ void QQuickFusionDial::paint(QPainter *painter)
     painter->drawEllipse(br.adjusted(1, 1, -1, -1));
 
     if (m_highlight) {
-        QColor highlight = QQuickItemPrivate::get(this)->palette()->highlight().toHsv();
+        QColor highlight = m_highlightColor.toHsv();
         highlight.setHsv(highlight.hue(),
                          qMin(160, highlight.saturation()),
                          qMax(230, highlight.value()));

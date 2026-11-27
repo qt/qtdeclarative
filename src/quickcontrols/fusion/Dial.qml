@@ -20,6 +20,8 @@ T.Dial {
         implicitWidth: 100
         implicitHeight: 100
         highlight: control.visualFocus
+        buttonColor: control.palette.button
+        highlightColor: control.palette.highlight
     }
 
     handle: KnobImpl {
@@ -27,6 +29,7 @@ T.Dial {
         y: control.background.y + control.background.height / 2 - height / 2
         width: control.width / 7
         height: control.height / 7
+        color: control.palette.button
         transform: [
             Translate {
                 y: -Math.min(control.background.width, control.background.height) * 0.35
