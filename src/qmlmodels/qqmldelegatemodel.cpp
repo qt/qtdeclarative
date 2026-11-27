@@ -385,6 +385,11 @@ void QQmlDelegateModel::setModel(const QVariant &model)
     if (d->m_complete)
         _q_itemsRemoved(0, d->m_count);
 
+    // Pooled items were created for the old model; reusing one for the new model
+    // leaves it showing stale data. Drain the pool, as
+    // QQmlTableInstanceModel::forceSetModel() does.
+    d->drainReusableItemsPool(0);
+
     d->disconnectFromAbstractItemModel();
     d->m_adaptorModel.setModel(model);
     d->connectToAbstractItemModel();
