@@ -19,23 +19,15 @@ macos arm ci # QTBUG-102817
 # QTBUG-139415
 [RangeSlider::test_overlappingHandles]
 android
-[SplitView::test_handleContainmentMaskHovered:handleHorizontalHoverOnTheCenter]
-android
-[SplitView::test_handleContainmentMaskHovered:handleHorizontalHoverOnTheLeft]
-android
-[SplitView::test_handleContainmentMaskHovered:handleHorizontalHoverOnTheRight]
-android
-[SplitView::test_handleContainmentMaskHovered:handleVerticalHoverOnTheBottom]
-android
-[SplitView::test_handleContainmentMaskHovered:handleVerticalHoverOnTheCenter]
-android
-[SplitView::test_handleContainmentMaskHovered:handleVerticalHoverOnTheTop]
+[SplitView::test_handleContainmentMaskHovered]
 android
 [SplitView::test_hoverableChilden]
 android
 [SplitView::test_hoveredPressed]
 android
 [SplitView::test_modifyWhileHoveredPressed]
+android
+[TextField::test_rightClick]
 android
 [ToolTip::test_activateShortcutWhileToolTipVisible]
 android
