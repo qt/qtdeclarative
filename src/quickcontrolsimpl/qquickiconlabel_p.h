@@ -17,6 +17,7 @@
 //
 
 #include <QtQuick/qquickitem.h>
+#include <QtQuick/private/qquicktext_p.h>
 #include <QtQuickControls2Impl/private/qtquickcontrols2implglobal_p.h>
 #include <QtQuickTemplates2/private/qquickicon_p.h>
 
@@ -42,6 +43,8 @@ class Q_QUICKCONTROLS2IMPL_EXPORT QQuickIconLabel : public QQuickItem
     Q_PROPERTY(QColor defaultIconColor READ defaultIconColor WRITE setDefaultIconColor
         NOTIFY defaultIconColorChanged FINAL REVISION(6, 11))
     Q_PROPERTY(bool mnemonicEnabled READ isMnemonicEnabled WRITE setMnemonicEnabled
+        FINAL REVISION(6, 13))
+    Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat
         FINAL REVISION(6, 13))
     QML_NAMED_ELEMENT(IconLabel)
     QML_ADDED_IN_VERSION(2, 3)
@@ -103,6 +106,9 @@ public:
 
     bool isMnemonicEnabled() const;
     void setMnemonicEnabled(bool mnemonicEnabled);
+
+    QQuickText::TextFormat textFormat() const;
+    void setTextFormat(QQuickText::TextFormat textFormat);
 
 signals:
     void defaultIconColorChanged();

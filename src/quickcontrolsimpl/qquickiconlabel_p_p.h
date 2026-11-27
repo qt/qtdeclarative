@@ -77,6 +77,7 @@ public:
     // and the QQuickMnemonicLabel itself. Other types like CheckBox use QQuickCheckLabel directly,
     // which derives from QQuickMnemonicLabel.
     bool mnemonicEnabled = true;
+    std::optional<QQuickText::TextFormat> textFormat;
     QQuickIconLabel::Display display = QQuickIconLabel::TextBesideIcon;
     Qt::Alignment alignment = Qt::AlignCenter;
     qreal spacing = 0;

@@ -44,6 +44,7 @@ private slots:
     void childPaintOrder();
     void defaultIconColor_data();
     void defaultIconColor();
+    void textFormat();
 };
 
 tst_qquickiconlabel::tst_qquickiconlabel()
@@ -445,6 +446,39 @@ void tst_qquickiconlabel::defaultIconColor()
              qPrintable(QStringLiteral("\n   Actual color  : %1\n   Expected color: %2")
                                 .arg(actualPixelColor.name(QColor::HexArgb),
                                      expectedPixelColor.name(QColor::HexArgb))));
+}
+
+void tst_qquickiconlabel::textFormat()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick.Controls.impl\n"
+                      "IconLabel { text: \"<b>bold</b>\" }", QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    std::unique_ptr<QObject> object(component.create());
+    auto *iconLabel = qobject_cast<QQuickIconLabel *>(object.get());
+    QVERIFY(iconLabel);
+    auto *iconLabelPrivate = static_cast<QQuickIconLabelPrivate *>(QQuickItemPrivate::get(iconLabel));
+
+    QCOMPARE(iconLabel->textFormat(), QQuickText::AutoText);
+    QQuickMnemonicLabel *label = iconLabelPrivate->label;
+    QVERIFY(label);
+    QCOMPARE(label->textFormat(), QQuickText::AutoText);
+    const qreal richTextWidth = label->implicitWidth();
+
+    // The tags should now be displayed, making the text wider.
+    iconLabel->setTextFormat(QQuickText::PlainText);
+    QCOMPARE(iconLabel->textFormat(), QQuickText::PlainText);
+    QCOMPARE(label->textFormat(), QQuickText::PlainText);
+    QCOMPARE_GT(label->implicitWidth(), richTextWidth);
+    QCOMPARE(iconLabel->implicitWidth(), label->implicitWidth());
+
+    // A label that is recreated should use the current text format.
+    iconLabel->setText(QString());
+    QVERIFY(!iconLabelPrivate->label);
+    iconLabel->setText(QStringLiteral("<i>italic</i>"));
+    QVERIFY(iconLabelPrivate->label);
+    QCOMPARE(iconLabelPrivate->label->textFormat(), QQuickText::PlainText);
 }
 
 QTEST_MAIN(tst_qquickiconlabel)
