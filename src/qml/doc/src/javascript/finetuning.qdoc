@@ -95,6 +95,28 @@ Running JavaScript code can be influenced by a few environment variables, partic
             incremental garbage collection step. It can either be a positive number,
             specifying the timelimit in milliseconds, or 0. If the value is 0,
             garbage collection becomes non-incremental.
+            \list
+            \li The default is a third of the frame time at 60 frames per second, roughly 6ms.
+            \li If the application keeps allocating while a collection cycle is running, the
+                cycle may have to be completed without regard to the time limit. For example,
+                this happens when the memory allocated outside the JavaScript heap on behalf
+                of JavaScript objects grows too far while the cycle is in progress. The
+                remaining steps are then executed in one go, which can cause a visible pause.
+                You can observe this by enabling the debug level of the
+                \e{qt.qml.gc.forcedRuns} logging category.
+            \li The time limit is a trade-off. A larger value lets each cycle finish in fewer
+                steps, which makes forced completion less likely, but makes each individual
+                step, and therefore each potential frame drop, longer. On slower CPUs a step
+                makes less progress in the same time, so a larger value may be needed.
+                If \e{qt.qml.gc.forcedRuns} reports frequent forced completions, increase the
+                value gradually, and use \e{qt.qml.gc.allocatorStats} and
+                \e{qt.qml.gc.stepExecution} to measure the effect. See
+                \l{Memory Management in the JavaScript Engine}.
+            \li Forced completions are more likely the more the application allocates. Rather
+                than only raising the time limit, use the \l{QML Profiler} to find the places where
+                allocations can be avoided, for example bindings or functions that create many
+                temporary objects, arrays or strings, and reduce them.
+            \endlist
     \row
         \li \c{QV4_MM_AGGRESSIVE_GC}
         \li Setting this environment variable runs the garbage collector before each memory
