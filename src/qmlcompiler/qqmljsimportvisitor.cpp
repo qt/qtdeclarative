@@ -2340,10 +2340,6 @@ QQmlJSImportVisitor::parseBindingExpression(
         } else {
             binding.setScriptBinding(addFunctionOrExpression(m_currentScope, name),
                                      QQmlSA::ScriptBindingKind::PropertyBinding);
-            for (QQmlJS::AST::TemplateLiteral *l = templateLit; l; l = l->next) {
-                if (QQmlJS::AST::ExpressionNode *expression = l->expression)
-                    expression->accept(this);
-            }
         }
         break;
     }

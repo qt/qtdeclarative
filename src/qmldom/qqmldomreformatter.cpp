@@ -313,7 +313,6 @@ bool ScriptFormatter::visit(TemplateLiteral *ast)
             out(str);
         }
     }
-    accept(ast->expression);
     return true;
 }
 

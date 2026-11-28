@@ -266,6 +266,8 @@ void TemplateLiteral::accept0(BaseVisitor *visitor)
     bool accepted = true;
     for (TemplateLiteral *it = this; it && accepted; it = it->next) {
         accepted = visitor->visit(it);
+        if (accepted)
+            accept(it->expression, visitor);
         visitor->endVisit(it);
     }
 }

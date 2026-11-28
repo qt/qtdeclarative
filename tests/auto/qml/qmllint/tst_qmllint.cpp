@@ -2756,6 +2756,14 @@ void TestQmllint::dirtyJsSnippet_data()
             << u"for (;;) { return 2, 3; }"_s
             << ResultBuilder::singleExpected("Do not use comma expressions."_L1, 1, 20)
             << defaultOptions;
+    QTest::newRow("commaInTemplateLiteral")
+            << u"return `${2, 3}`"_s
+            << ResultBuilder::singleExpected("Do not use comma expressions."_L1, 1, 12)
+            << defaultOptions;
+    QTest::newRow("commaInSecondTemplateSubstitution")
+            << u"return `${1}${2, 3}`"_s
+            << ResultBuilder::singleExpected("Do not use comma expressions."_L1, 1, 16)
+            << defaultOptions;
     QTest::newRow("confusing-minuses")
             << u"let a = 0, b = 0; return a-- - b;"_s
             << ResultBuilder::singleExpected("Confusing minuses"_L1, 1, 27) << defaultOptions;

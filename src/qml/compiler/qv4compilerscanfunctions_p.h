@@ -104,7 +104,6 @@ protected:
     bool visit(QQmlJS::AST::IdentifierExpression *ast) override;
     bool visit(QQmlJS::AST::ExpressionStatement *ast) override;
     bool visit(QQmlJS::AST::FunctionExpression *ast) override;
-    bool visit(QQmlJS::AST::TemplateLiteral *ast) override;
     bool visit(QQmlJS::AST::SuperLiteral *) override;
     bool visit(QQmlJS::AST::FieldMemberExpression *) override;
     bool visit(QQmlJS::AST::ArrayPattern *) override;

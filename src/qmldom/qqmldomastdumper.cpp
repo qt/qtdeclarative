@@ -383,7 +383,6 @@ public:
     bool visit(AST::TemplateLiteral *el) override {
         start(QLatin1String("TemplateLiteral value=%1 rawValue=%2 literalToken=%3")
               .arg(quotedString(el->value), quotedString(el->rawValue), loc(el->literalToken)));
-        Node::accept(el->expression, this);
         return true;
     }
     void endVisit(AST::TemplateLiteral *) override { stop(u"TemplateLiteral"); }

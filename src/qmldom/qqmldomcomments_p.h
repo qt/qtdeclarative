@@ -381,12 +381,6 @@ public:
                           this); // put other enum members at the same level as this one...
     }
 
-    bool visit(AST::TemplateLiteral *el) override
-    {
-        AST::Node::accept(el->expression, this);
-        return true;
-    }
-
     void endVisit(AST::Elision *el) override
     {
         AST::Node::accept(el->next, this); // emit other elisions at the same level

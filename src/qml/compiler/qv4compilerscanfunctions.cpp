@@ -396,17 +396,6 @@ void ScanFunctions::endVisit(ClassDeclaration *)
     leaveEnvironment();
 }
 
-bool ScanFunctions::visit(TemplateLiteral *ast)
-{
-    while (ast) {
-        if (ast->expression)
-            Node::accept(ast->expression, this);
-        ast = ast->next;
-    }
-    return true;
-
-}
-
 bool ScanFunctions::visit(SuperLiteral *)
 {
     Q_ASSERT(_context);
