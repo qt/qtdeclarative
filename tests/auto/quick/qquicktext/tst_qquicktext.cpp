@@ -2384,9 +2384,12 @@ void tst_qquicktext::embeddedImages_data()
     QTest::addColumn<QString>("error");
     QTest::addColumn<QSize>("expectedImageSize");
 
+    const QString localError = dataDirectoryUrl().scheme() == "qrc"
+            ? "Cannot read resource: " + testFile("http/notexists.png")
+            : "Cannot open: " + testFileUrl("http/notexists.png").toString();
     QTest::newRow("local") << testFileUrl("embeddedImagesLocal.qml") << "" << QSize(100, 100);
     QTest::newRow("local-error") << testFileUrl("embeddedImagesLocalError.qml")
-        << testFileUrl("embeddedImagesLocalError.qml").toString()+":3:1: QML (QQuick)?Text: Cannot open: " + testFileUrl("http/notexists.png").toString()
+        << testFileUrl("embeddedImagesLocalError.qml").toString()+":3:1: QML (QQuick)?Text: " + localError
          << QSize();
     QTest::newRow("local-relative") << testFileUrl("embeddedImagesLocalRelative.qml") << "" << QSize(100, 100);
     QTest::newRow("remote") << testFileUrl("embeddedImagesRemote.qml") << "" << QSize(100, 100);
