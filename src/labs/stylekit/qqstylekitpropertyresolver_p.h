@@ -66,7 +66,7 @@ public:
         const QQStyleKitPropertyGroup *group,
         const QQSK::Property property);
 
-    static const QList<QQStyleKitExtendableControlType> baseTypesForType(
+    static const QList<QQStyleKitExtendableControlType> &baseTypesForType(
         QQStyleKitExtendableControlType exactType);
 
 private:
@@ -93,14 +93,14 @@ private:
     static QVariant readPropertyInRelevantControls(
         const QQStyleKitControls *controls, const PropertyPathIds &ids,
         const QQStyleKitExtendableControlType exactType,
-        const QList<QQStyleKitExtendableControlType> baseTypes);
+        const QList<QQStyleKitExtendableControlType> &baseTypes);
 
     static QVariant readPropertyInVariations(
         const QList<QPointer<QQStyleKitVariation>> &variations,
         const QQStyleKitStyleAndThemeBase *styleOrTheme,
         const PropertyPathIds &ids,
         const QQStyleKitExtendableControlType exactType,
-        const QList<QQStyleKitExtendableControlType> baseTypes);
+        const QList<QQStyleKitExtendableControlType> &baseTypes);
 
     static QVariant readPropertyInStyle(
         QQStyleKitStyle *style,
