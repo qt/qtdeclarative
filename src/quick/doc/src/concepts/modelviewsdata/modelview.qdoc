@@ -124,7 +124,7 @@ To visualize data, bind the view's \c model property to a model and the
 
     The type of view will determine how the items are positioned. \l {ListView}
     will position the items in a straight line, depending on the \l {ListView::}{orientation},
-    while a \l {GridView} can lay them out in a 2 dimentional grid. It's \b {not} recommended
+    while a \l {GridView} can lay them out in a two-dimensional grid. It's \b {not} recommended
     to bind directly on \l {Item::x}{x} and \l {Item::y}{y}, since the view's layouting
     behavior will always take precedence over any positional binding.
 

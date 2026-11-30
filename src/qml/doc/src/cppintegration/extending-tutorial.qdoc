@@ -346,7 +346,7 @@ item when its contents are drawn:
 
 \snippet tutorials/extending-qml/chapter4-customPropertyTypes/piechart.cpp 0
 
-Like the \c PieChart type, the \c PieSlice type has to be exposted to QML
+Like the \c PieChart type, the \c PieSlice type has to be exposed to QML
 using QML_ELEMENT.
 
 \snippet tutorials/extending-qml/chapter4-customPropertyTypes/pieslice.h 0

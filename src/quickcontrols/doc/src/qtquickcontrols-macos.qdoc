@@ -15,7 +15,7 @@
     The macOS style is a style that looks native on macOS. The controls are drawn run-time using
     native frameworks, and is therefore only available for applications running on macOS.
 
-    \note Be aware that the apperance of this style can change from one minor Qt version to the
+    \note Be aware that the appearance of this style can change from one minor Qt version to the
     next, to better blend in with native applications on the platform.
 
     \include style-screenshots.qdocinc {file} {macOS} {macos}

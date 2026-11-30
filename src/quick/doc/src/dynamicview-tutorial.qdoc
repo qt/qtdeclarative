@@ -126,7 +126,7 @@ it is attached to moves.
 \snippet tutorials/dynamicview/dynamicview3/dynamicview.qml 1
 
 Drag events are only sent while the active property is true, so in this example the first event
-would be sent when the delegate was held with additional event sents when dragging.  The
+would be sent when the delegate was held with additional events sent when dragging.  The
 \l {QtQuick::Drag::hotSpot}{hotSpot} property specifies the relative position of the drag events
 within the dragged item, the center of the item in this instance.
 
@@ -187,7 +187,7 @@ compare against other items to determine relative position.
 
 \snippet tutorials/dynamicview/dynamicview4/dynamicview.qml 3
 
-The lessThan argument to the sort function is a comparsion function which will determine the order
+The lessThan argument to the sort function is a comparison function which will determine the order
 of the list.  In this example it can be one of the following:
 
 \snippet tutorials/dynamicview/dynamicview4/dynamicview.qml 4

@@ -50,7 +50,7 @@ Rectangle {
 \endqml
 
 Testing the example by quickly and repeatedly moving the mouse in to and out of the colored rectangle shows that the colored rectangle will settle into a green color over time, never returning to full red. This is not what we wanted! The
-problem occurs because we have used a Behavior to animate the change in color, and our state change is trigged by the mouse entering or exiting the MouseArea, which is easily interrupted.
+problem occurs because we have used a Behavior to animate the change in color, and our state change is triggered by the mouse entering or exiting the MouseArea, which is easily interrupted.
 
 To state the problem more formally, using States and Behaviors together can cause unexpected behavior when:
 \list

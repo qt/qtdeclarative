@@ -991,7 +991,7 @@ Item {
     /*!
         \qmlmethod TestCase::fuzzyCompare(actual, expected, delta, message = "")
 
-        Fails the current test case if the difference betwen \a actual and \a expected
+        Fails the current test case if the difference between \a actual and \a expected
         is greater than \a delta, and displays the optional \a message.  Similar
         to \c{qFuzzyCompare(actual, expected)} in C++ but with a required \a delta value.
 

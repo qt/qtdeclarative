@@ -204,7 +204,7 @@ the distance fields technique, unlike with the OpenGL backend.
 \section2 Perspective Transforms
 
 The OpenVG API doesn't allow paths to be transformed with non-affine transforms, but it's
-possible with Qt Quick. Consquently, when you render components using paths like Rectangles and
+possible with Qt Quick. Consequently, when you render components using paths like Rectangles and
 Text while applying perspective transforms, the OpenVG backend first renders to a VGImage before
 applying transformations. This behavior uses more memory at runtime and takes more time; avoid it
 if possible.

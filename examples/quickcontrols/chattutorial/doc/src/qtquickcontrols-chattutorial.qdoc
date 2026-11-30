@@ -720,7 +720,7 @@ Material style plugin \e must be deployed with the application, even if the
 target device doesn't use it, otherwise the QML engine will fail to find the
 import.
 
-Instead, it is better to rely on Qt Quick Controls's built-in support for
+Instead, it is better to rely on Qt Quick Controls' built-in support for
 \l {Using File Selectors with Qt Quick Controls}{style-based file selectors}.
 To do this, we must move the ToolBar out into its own file. We'll call it
 \c ChatToolBar.qml. This will be the \e "default" version of the file, which
