@@ -61,7 +61,7 @@
     \l {CheckBox::checkState}{partially checked state} when a user selects
     some, but not all, sub-items in the group.
 
-    The three availables check states are: checked, partially checked and
+    The three available check states are: checked, partially checked and
     unchecked.
 
     The checkable options are often listed vertically.

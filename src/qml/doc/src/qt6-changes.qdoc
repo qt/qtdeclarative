@@ -21,7 +21,7 @@
 
     \section2 URL resolution
 
-    In Qt 5, relative urls were often, albeit inconsistently, directly resolved, especially when
+    In Qt 5, relative URLs were often, albeit inconsistently, directly resolved, especially when
     assigned to an url property. In Qt 6 this is no longer the case.
 
     If you had a QML file stored under "/home/qml/example.qml", and "example.qml" contained

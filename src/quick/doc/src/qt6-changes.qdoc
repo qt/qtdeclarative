@@ -46,7 +46,7 @@
 
     In Qt 5, the \c name property of FontLoader was writable and would override
     the source property of the item when set. This caused some confusion as to
-    its purpose and could cause undeterministic behavior if there was a race
+    its purpose and could cause nondeterministic behavior if there was a race
     condition between the setters for the conflicting properties.
 
     This means that code such as the following will no longer work.

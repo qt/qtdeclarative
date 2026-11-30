@@ -68,7 +68,7 @@
     delivered, a Handler can take either a passive or an exclusive grab
     depending on its needs. If it takes a passive grab, it is guaranteed to
     receive the updates and the release, even if other Items or Handlers in the
-    scene take any kind of grab, passive or exclusve. Some Handlers (such as
+    scene take any kind of grab, passive or exclusive. Some Handlers (such as
     PointHandler) can work only with passive grabs; others require exclusive
     grabs; and others can "lurk" with passive grabs until they detect that a
     gesture is being performed, and then make the transition from passive to

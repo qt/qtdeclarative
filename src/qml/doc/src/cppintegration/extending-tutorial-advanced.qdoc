@@ -63,7 +63,7 @@ The following sections go into how to add support for \c Boy and \c Girl
 attendees instead of just \c Person by using inheritance and coercion, how to
 make use of default properties to implicitly assign attendees of the party as
 guests, how to assign properties as groups instead of one by one, how to use
-attached objects to keep track of invited guests' reponses, how to use a
+attached objects to keep track of invited guests' responses, how to use a
 property value source to display the lyrics of the happy birthday song over
 time, and how to expose third party objects to QML.
 
@@ -213,11 +213,11 @@ default for all of QML.
 
 The time has come for the host to send out invitations. To keep track of which
 guests have responded to the invitation and when, we need somewhere to store
-that information. Storing it in the \c BirthdayParty object iself would not
+that information. Storing it in the \c BirthdayParty object itself would not
 really fit. A better way would be to store the responses as attached objects to
 the party object.
 
-First, we declare the \c BirthdayPartyAttached class which holds the guest reponses.
+First, we declare the \c BirthdayPartyAttached class which holds the guest responses.
 \quotefromfile tutorials/extending-qml-advanced/advanced5-Attached-properties/birthdayparty.h
     \skipto BirthdayPartyAttached
     \printuntil QML_ANONYMOUS
@@ -239,7 +239,7 @@ And we attach it to the \c BirthdayParty class and define
     \skipto /^\};/
     \printuntil /^\};/
 
-Now, attached objects can be used in the QML to hold the rsvp information of the invited guests.
+Now, attached objects can be used in the QML to hold the RSVP information of the invited guests.
 \quotefromfile tutorials/extending-qml-advanced/advanced5-Attached-properties/Main.qml
     \skipto BirthdayParty
     \printuntil /^}/

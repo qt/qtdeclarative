@@ -42,7 +42,7 @@
     makes animated shader code very easy:
     \snippet shadereffects/shadereffects.qml properties
 
-    ShaderEffects can also have a custom vertext shader. Setting the mesh
+    ShaderEffects can also have a custom vertex shader. Setting the mesh
     property on ShaderEffect provides more vertices for you to manipulate,
     enabling more effects.
     \snippet shadereffects/shadereffects.qml vertex

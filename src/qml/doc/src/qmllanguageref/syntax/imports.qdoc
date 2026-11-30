@@ -213,7 +213,7 @@ local namespace qualifier which can be applied to module imports.
 
 \section3 JavaScript Resources from Modules
 
-Javascript files can be provided by modules, by adding identifier
+JavaScript files can be provided by modules, by adding identifier
 definitions to the \c qmldir file which specifies the module.
 
 For example, if the \c projects.MyQMLProject.MyFunctions module is specified
@@ -300,7 +300,7 @@ variable by joining them using the path separator. On Windows the path separator
 is a semicolon (;), on other platforms it is a colon (:). This means that you
 cannot specify resource paths or URLs in QML_IMPORT_PATH, as they contain
 colons themselves. However, you can add resource paths and URLs by calling
-QQmlEngine::addImportPath() programatically.
+QQmlEngine::addImportPath() programmatically.
 
 \note It is recommended that applications and libraries put their modules
 under "qrc:/qt/qml". This happens by default when the module is created

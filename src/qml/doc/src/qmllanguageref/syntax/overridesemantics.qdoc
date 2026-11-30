@@ -65,7 +65,7 @@ It automatically inherits the virtuality of the property it overrides. If the or
 virtual, the override is virtual as well. If it isn’t, the override is invalid and will already
 produce an error.
 
-\li The \c virtual keyword explicitly indicates that the property is intended to be overriden.
+\li The \c virtual keyword explicitly indicates that the property is intended to be overridden.
 Adding \c virtual on the overriding property has no effect, see \c override.
 \endlist
 

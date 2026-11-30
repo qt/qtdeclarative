@@ -30,7 +30,7 @@ accomplished by setting the x and y coordinates to the appropriate bindings.
 
 \section1 Anchors
 
-The \c Item type provides the abilitiy to anchor to other \l Item types. There
+The \c Item type provides the ability to anchor to other \l Item types. There
 are seven anchor lines for each item: \e left, \e right, \e{vertical center},
 \e top, \e bottom, \e baseline and \e{horizontal center}. The three vertical
 anchor lines can be anchored to any of the three vertical anchor lines of

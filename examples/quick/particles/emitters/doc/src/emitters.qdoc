@@ -14,7 +14,7 @@
     Velocity from motion gives the effect of strong particle motion through primarily moving the emitters:
     \snippet particles/emitters/velocityfrommotion.qml 0
 
-    Burst and pulse calls the burst and pulse methods on two idential emitters.
+    Burst and pulse calls the burst and pulse methods on two identical emitters.
     \snippet particles/emitters/burstandpulse.qml 0
     Note how burst takes an argument of number of particles to emit, and pulse takes an argument of number of milliseconds to emit for.
     This gives a slightly different behaviour, which is easy to see in this example.

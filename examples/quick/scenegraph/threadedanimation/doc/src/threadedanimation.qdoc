@@ -16,7 +16,7 @@
     on the standard Qt Quick animation framework driven on the main thread.
 
     The left and right spinners should behave identically under normal
-    conditions. However, once the example blocks the main thread by peforming
+    conditions. However, once the example blocks the main thread by performing
     some heavy operation, it will become noticeable that the left spinner is not
     animating smoothly anymore.
 

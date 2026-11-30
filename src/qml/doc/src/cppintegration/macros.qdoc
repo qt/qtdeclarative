@@ -600,7 +600,7 @@
   \l {Writing advanced QML Extensions with C++} demonstrates this.
 
   \note QML_ATTACHED() can currently not be redirected like this. It has to be
-  specificed in the same type that implements qmlAttachedProperties().
+  specified in the same type that implements qmlAttachedProperties().
 
   \include {qualified-class-name.qdocinc} {class name must be qualified}
 

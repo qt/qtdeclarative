@@ -245,7 +245,7 @@ However, this approach has several disadvantages:
      to the location of the property declaration, as opposed to the location
      where the property was assigned to. This slows down the development
      process by making it more difficult to track down errors.
- \li Static anaylsis to catch errors like the ones mentioned above is not
+ \li Static analysis to catch errors like the ones mentioned above is not
      possible.
  \li The actual underlying type of the property is not always immediately clear
      to the reader.
@@ -415,7 +415,7 @@ Button {
 
 \section1 Tools and Utilities
 
-For information on useful tools and utilies that make working with QML and
+For information on useful tools and utilities that make working with QML and
 Qt Quick easier, see \l {Qt Quick Tools and Utilities}.
 
 \section1 Scene Graph

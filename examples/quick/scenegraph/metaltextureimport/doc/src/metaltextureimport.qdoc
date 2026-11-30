@@ -24,7 +24,7 @@
     \snippet scenegraph/metaltextureimport/main.qml 1
     \snippet scenegraph/metaltextureimport/main.qml 2
 
-    The application exposes a custom QQuickItem subclass under ther name of
+    The application exposes a custom QQuickItem subclass under the name of
     CustomTextureItem. This is instantiated in QML. The value of the \c t
     property is animated as well.
 
@@ -53,11 +53,11 @@
     The node does not merely rely on the typical QQuickItem - QSGNode
     update sequence, it connects to QQuickWindow::beforeRendering() as
     well. That is where the contents of the Metal texture will be updated by
-    encoding a full render pass, targeting the texture, on the Qt Quicks
+    encoding a full render pass, targeting the texture, on the Qt Quick
     scenegraph's command buffer. beforeRendering() is the right place for this,
     because the signal is emitted before Qt Quick starts to encode its own
     rendering commands. Choosing QQuickWindow::beforeRenderPassRecording()
-    instead would be an error in this exanple.
+    instead would be an error in this example.
 
     \snippet scenegraph/metaltextureimport/metaltextureimport.mm 4
     \snippet scenegraph/metaltextureimport/metaltextureimport.mm 5
