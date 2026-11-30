@@ -57,6 +57,8 @@ private slots:
     void propertyDeclarations();
 
     void propertyDeclarationsAST();
+    void duplicatedPropertyAttributes_data();
+    void duplicatedPropertyAttributes();
 
     void trailingCommaInUiArray();
 
@@ -1104,6 +1106,35 @@ void tst_qqmlparser::propertyDeclarations()
                  Continue);
     QCOMPARE(actualParseResult.diagnosticMessage.message,
              expectedParseResult.diagnosticMessage.message);
+}
+
+void tst_qqmlparser::duplicatedPropertyAttributes_data()
+{
+    QTest::addColumn<QString>("attribute");
+
+    QTest::newRow("default") << QStringLiteral("default");
+    QTest::newRow("readonly") << QStringLiteral("readonly");
+    QTest::newRow("required") << QStringLiteral("required");
+    QTest::newRow("final") << QStringLiteral("final");
+    QTest::newRow("virtual") << QStringLiteral("virtual");
+    QTest::newRow("override") << QStringLiteral("override");
+}
+
+void tst_qqmlparser::duplicatedPropertyAttributes()
+{
+    QFETCH(QString, attribute);
+
+    const QString code = QStringLiteral("%1 %1 property var p").arg(attribute);
+    const ParseResult result = parseAs(SyntaxKind::UiObjectMember, code);
+
+    QCOMPARE(result.diagnosticMessage.message,
+             QStringLiteral("Duplicated '%1' attribute is not allowed.").arg(attribute));
+
+    // Warn about the second occurrence.
+    const quint32 length = quint32(attribute.size());
+    QCOMPARE(result.diagnosticMessage.loc.startLine, 1u);
+    QCOMPARE(result.diagnosticMessage.loc.startColumn, length + 2);
+    QCOMPARE(result.diagnosticMessage.loc.length, length);
 }
 
 /*
