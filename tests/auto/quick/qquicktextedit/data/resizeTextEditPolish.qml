@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 Item {
-    width: 400
+    width: textEdit.implicitWidth
     height: 150
 
     TextEdit {
