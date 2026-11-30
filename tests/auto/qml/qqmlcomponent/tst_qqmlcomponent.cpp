@@ -137,6 +137,7 @@ private slots:
     void testRequiredProperties_data();
     void testRequiredProperties();
     void testRequiredPropertiesFromQml();
+    void testRequiredPropertyReadOnlyAlias();
     void testSetInitialProperties();
     void createInsideJSModule();
     void qmlErrorIsReported();
@@ -1026,6 +1027,20 @@ void tst_qqmlcomponent::testRequiredPropertiesFromQml()
         QVERIFY(obj);
         QCOMPARE(qvariant_cast<QQuickItem *>(obj->property("it")), nullptr);
     }
+}
+
+void tst_qqmlcomponent::testRequiredPropertyReadOnlyAlias()
+{
+    // A read-only alias cannot be used to set a required property. It should not be suggested.
+    QQmlEngine eng;
+    QQmlComponent comp(&eng, testFileUrl("readOnlyAliasToRequiredNotSet.qml"));
+    QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+    std::unique_ptr<QObject> obj(comp.create());
+    QVERIFY(!obj);
+
+    const QString errors = comp.errorString();
+    QVERIFY2(errors.contains(u"Required property i was not initialized"_s), qPrintable(errors));
+    QVERIFY2(!errors.contains(u"ialias"_s), qPrintable(errors));
 }
 
 struct ComponentWithPublicSetInitial : QQmlComponent

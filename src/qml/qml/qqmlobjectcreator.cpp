@@ -2029,7 +2029,8 @@ bool QQmlObjectCreator::populateInstance(int index, QObject *instance, QObject *
             continue;
         const QQmlPropertyData *aliasProperty =
                 _propertyCache->property(_vmeMetaObject->aliasOffset() + aliasIndex);
-        if (!aliasProperty)
+        // A read-only alias cannot be used to set the required property. Don't suggest it.
+        if (!aliasProperty || (!aliasProperty->isWritable() && !aliasProperty->isQList()))
             continue;
         QObject *target = context->idValue(aliasProperty->aliasTargetObjectId());
         if (!target)
