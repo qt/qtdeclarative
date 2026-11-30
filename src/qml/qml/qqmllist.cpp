@@ -534,21 +534,6 @@ a slightly more ergonomic API, at the cost of some overhead.
 */
 
 /*!
-\fn template<typename T> QQmlListProperty<T>::QQmlListProperty(QObject *object, QList<T *> &list)
-\deprecated
-
-Convenience constructor for making a QQmlListProperty value from an existing
-QList \a list. The \a object owning the list and the \a list itself must be
-provided and kept alive as long as you are holding a QQmlListProperty referring
-to them.
-
-This constructor synthesizes the removeLast() and replace() methods
-introduced in Qt 5.15, using count(), at(), clear(), and append(). This is slow.
-If you intend to manipulate the list beyond clearing it, you should explicitly
-provide these methods.
-*/
-
-/*!
 \fn template<typename T> QQmlListProperty<T>::QQmlListProperty(QObject *object, QList<T *> *list)
 \since 5.15
 
