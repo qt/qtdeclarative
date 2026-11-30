@@ -400,9 +400,20 @@ void QQuickAbstractButtonPrivate::updateEffectiveIcon()
         if (unchanged && !iconColorResolved && actionIconColorResolved)
             unchanged = false;
 
-        // We need to mark the effective icon's color as resolved, too.
-        if (actionIconColorResolved)
-            newEffectiveIcon.resolveColor();
+        /*
+            A color wasn't set on the button's icon (which should always win over an Action's),
+            but one was set on the action's icon. Mark the effective icon's color as inherited
+            so that QQuickIconLabel can detect that it's set and respect it.
+
+            Don't use ColorResolved for this: the effective icon is what icon() returns, so it
+            gets written back to us by setIcon() whenever another icon property is set on the
+            button (e.g. icon.width), and the action's color would then be mistaken for one
+            set on the button (QTBUG-151707).
+        */
+        if (actionIconColorResolved && !iconColorResolved) {
+            QQuickIconPrivate::setResolved(newEffectiveIcon,
+                QQuickIconPrivate::InheritedColorResolved);
+        }
     }
 
     // Always update effectiveIcon because the color may have been resolved in icon,
@@ -411,15 +422,6 @@ void QQuickAbstractButtonPrivate::updateEffectiveIcon()
 
     if (unchanged)
         return;
-
-    if (action && !QQuickIconPrivate::isResolved(effectiveIcon, QQuickIconPrivate::ColorResolved)) {
-        // A color wasn't set on the button's icon (which should always win over an Action's).
-        if (QQuickIconPrivate::isResolved(action->icon(), QQuickIconPrivate::ColorResolved)) {
-            // A color was set on the action's icon; mark the effective icon's color as being
-            // explicitly set so that QQuickIconLabel can detect that it's set and respect it.
-            effectiveIcon.resolveColor();
-        }
-    }
 
     emit q->iconChanged();
 }
@@ -889,6 +891,11 @@ void QQuickAbstractButton::setIcon(const QQuickIcon &icon)
 {
     Q_D(QQuickAbstractButton);
     d->icon = icon;
+    // Setting a single icon property (e.g. icon.width) writes back the whole effective icon,
+    // including its InheritedColorResolved mark (see its docs for what an inherited color is)
+    // and the action's current color. Unmark it; otherwise the button would treat the action's
+    // color as its own and stop picking up the action's later changes.
+    QQuickIconPrivate::clearResolved(d->icon, QQuickIconPrivate::InheritedColorResolved);
     d->icon.ensureRelativeSourceResolved(this);
     d->updateEffectiveIcon();
 }

@@ -30,6 +30,8 @@ class Q_QUICKTEMPLATES2_EXPORT QQuickIconPrivate : public QSharedData
 {
 public:
     static bool isResolved(const QQuickIcon &icon, int resolveMask);
+    static void setResolved(QQuickIcon &icon, int resolveMask);
+    static void clearResolved(QQuickIcon &icon, int resolveMask);
 
     // This is based on QFont's resolve_mask.
     enum ResolveProperties {
@@ -39,6 +41,18 @@ public:
         HeightResolved = 0x0008,
         ColorResolved = 0x0010,
         CacheResolved = 0x0020,
+        /*
+            Set on AbstractButton's effective icon when its color is inherited:
+            taken from its Action's explicitly set icon color because no
+            color was set on the button's own icon.
+
+            QQuickIconLabel treats it like ColorResolved, so that the
+            Action's color wins over the style's default icon color.
+            QQuickIcon::resolve() ignores it; otherwise writing the
+            effective icon back to the button (e.g. by setting icon.width)
+            would make the button treat the Action's color as its own.
+        */
+        InheritedColorResolved = 0x0040,
         AllPropertiesResolved = 0x1ffff
     };
     int resolveMask = 0;

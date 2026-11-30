@@ -52,7 +52,8 @@ bool QQuickIconLabelPrivate::createImage()
     image->setName(icon.name());
     image->setSource(icon.resolvedSource());
     image->setSourceSize(QSize(icon.width(), icon.height()));
-    const bool explicitColor = QQuickIconPrivate::isResolved(icon, QQuickIconPrivate::ColorResolved);
+    const bool explicitColor = QQuickIconPrivate::isResolved(icon,
+        QQuickIconPrivate::ColorResolved | QQuickIconPrivate::InheritedColorResolved);
     image->setColor(explicitColor ? icon.color() : defaultIconColor);
     image->setCache(icon.cache());
     QQmlEngine::setContextForObject(image, qmlContext(q));
@@ -87,7 +88,8 @@ void QQuickIconLabelPrivate::syncImage()
     image->setName(icon.name());
     image->setSource(icon.resolvedSource());
     image->setSourceSize(QSize(icon.width(), icon.height()));
-    const bool explicitColor = QQuickIconPrivate::isResolved(icon, QQuickIconPrivate::ColorResolved);
+    const bool explicitColor = QQuickIconPrivate::isResolved(icon,
+        QQuickIconPrivate::ColorResolved | QQuickIconPrivate::InheritedColorResolved);
     image->setColor(explicitColor ? icon.color() : defaultIconColor);
     image->setCache(icon.cache());
     const int valign = alignment & Qt::AlignVertical_Mask;
