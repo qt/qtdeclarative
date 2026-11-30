@@ -25,7 +25,7 @@ interested in. See \l Item::mapFromItem and \l Item::mapToItem for converting to
 coordinates.
 
 \section1 Worked Example
-The below QML code creates an arrangment of squares, with dots added for identification of points:
+The below QML code creates an arrangement of squares, with dots added for identification of points:
 \code
 Rectangle {
     width: 200

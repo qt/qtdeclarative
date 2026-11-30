@@ -69,7 +69,7 @@
     Emitters emit logical particles into the system. These particles have a trajectory and lifespan, but no visualization.
     These particles are emitted from the location of the Emitter.
 
-    TrailEmitters are a special type of emitter which emits particles from the location of other logicial particles. Any logical
+    TrailEmitters are a special type of emitter which emits particles from the location of other logical particles. Any logical
     particle of the followed type within the bounds of a TrailEmitter will cause particle emission from its location, as if there
     were an Emitter on it with the same properties as the TrailEmitter.
 

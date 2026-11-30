@@ -5,7 +5,7 @@
 \page qtqml-javascript-finetuning.html
 \meta {keywords} {qmltopic}
 \title Configuring the JavaScript Engine
-\brief Describes the environment variables available, to control how Javascript is run.
+\brief Describes the environment variables available, to control how JavaScript is run.
 
 Running JavaScript code can be influenced by a few environment variables, particularly:
 

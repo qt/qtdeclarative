@@ -74,7 +74,7 @@ trigger these fixits, you can:
     \li Activate the fixits from your IDE.
 \endlist
 
-Applying all the fixits accross your project at once may be too large of a
+Applying all the fixits across your project at once may be too large of a
 change. Therefore, it is recommended to divide the work into more manageable
 parts. You can split the work by linting only a subset of the files, or by
 running only certain categories.

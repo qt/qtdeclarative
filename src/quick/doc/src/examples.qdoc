@@ -86,7 +86,7 @@ Qt Quick Applications and related modules, visit the \l{QML Applications} page.
 \section2 Extending QML
 
 The following tutorials show how a QML-based application can be combined and
-exteneded with C++ code using the \l{Qt Qml} module.
+extended with C++ code using the \l{Qt Qml} module.
 \list
     \li \l {Writing QML Extensions with C++}
     \li \l {Writing advanced QML Extensions with C++}

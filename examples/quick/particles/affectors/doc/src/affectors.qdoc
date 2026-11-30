@@ -81,7 +81,7 @@
 
     Turbulence has a flame with smoke, and both sets of particles being affected by a Turbulence affector. This gives a faint wind effect.
     \snippet particles/affectors/turbulence.qml 0
-    To make the wind change direction, subsitute a black and white noise image in the noiseSource parameter (it currently uses a default noise source).
+    To make the wind change direction, substitute a black and white noise image in the noiseSource parameter (it currently uses a default noise source).
 
     Wander uses a Wander affector to add some horizontal drift to snowflakes as they fall down.
     \snippet particles/affectors/wander.qml 0

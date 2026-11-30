@@ -346,7 +346,7 @@ animations with less stutter as long as the following conditions are met:
 
 \li There is exactly one window (as in QQuickWindow) on-screen.
 
-\li VSync-based throttling works as expected with the underyling graphics and
+\li VSync-based throttling works as expected with the underlying graphics and
 display stack.
 
 \endlist

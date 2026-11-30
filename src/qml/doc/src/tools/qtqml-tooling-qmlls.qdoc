@@ -98,7 +98,7 @@ use your own \QMLLS client.
 You can find the \QMLLS binary under
 \c{<Qt installation folder>/bin/qmlls} in installations of Qt
 made with \QOI. If you want your \QMLLS client to download the binary
-directly, you can download the standalone version from github via
+directly, you can download the standalone version from GitHub via
 \l{https://github.com/TheQtCompanyRnD/qmlls-workflow/releases} or
 \l{https://qtccache.qt.io/QMLLS/LatestRelease}.
 

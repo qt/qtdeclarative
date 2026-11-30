@@ -108,7 +108,7 @@
     The "fling animation" page demonstrates one use of the
     DragHandler::centroid::velocity property, which simply makes the value from
     QEventPoint::velocity() available in QML. The \c MomentumAnimation component
-    that is used in this example shows one way to simulate phyics (momentum and
+    that is used in this example shows one way to simulate physics (momentum and
     friction) without resorting to heavier solutions.
 
     \image pointerhandlers-example-fling.webp {Two red balls with velocity values
