@@ -15,6 +15,35 @@ bool QQuickIconPrivate::isResolved(const QQuickIcon &icon, int resolveMask)
     return icon.d->resolveMask & resolveMask;
 }
 
+/*!
+    \internal
+
+    Marks the properties in \a resolveMask as resolved in \a icon.
+*/
+void QQuickIconPrivate::setResolved(QQuickIcon &icon, int resolveMask)
+{
+    if ((icon.d->resolveMask & resolveMask) == resolveMask)
+        return;
+
+    icon.d.detach();
+    icon.d->resolveMask |= resolveMask;
+}
+
+/*!
+    \internal
+
+    Marks the properties in \a resolveMask as unresolved in \a icon,
+    without changing their values.
+*/
+void QQuickIconPrivate::clearResolved(QQuickIcon &icon, int resolveMask)
+{
+    if (!(icon.d->resolveMask & resolveMask))
+        return;
+
+    icon.d.detach();
+    icon.d->resolveMask &= ~resolveMask;
+}
+
 QQuickIcon::QQuickIcon()
     : d(new QQuickIconPrivate)
 {

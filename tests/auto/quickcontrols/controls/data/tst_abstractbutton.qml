@@ -607,6 +607,77 @@ TestCase {
     }
 
     Component {
+        id: actionIconColorComponent
+
+        Item {
+            id: root
+
+            property int iconWidth: 16
+            property alias action: action
+            property alias assignedButton: assignedButton
+            property alias boundButton: boundButton
+
+            Action {
+                id: action
+                checkable: true
+                checked: true
+                icon.name: "edit-copy"
+                icon.color: checked ? "green" : "red"
+            }
+
+            AbstractButton {
+                id: assignedButton
+                action: action
+            }
+
+            AbstractButton {
+                id: boundButton
+                action: action
+                icon.width: root.iconWidth
+            }
+        }
+    }
+
+    function test_actionIconColorAfterSettingOtherIconProperty_data() {
+        return [
+            { tag: "assignment" },
+            { tag: "binding" }
+        ]
+    }
+
+    // QTBUG-151707: setting an icon property other than color on the button
+    // shouldn't stop it from following its Action's icon color.
+    function test_actionIconColorAfterSettingOtherIconProperty(data) {
+        let root = createTemporaryObject(actionIconColorComponent, testCase)
+        verify(root)
+        let control = data.tag === "binding" ? root.boundButton : root.assignedButton
+        let act = root.action
+        compare(control.icon.color, Qt.color("green"))
+
+        // Write back the whole icon, either directly or by re-evaluating the binding.
+        if (data.tag === "binding")
+            root.iconWidth = 24
+        else
+            control.icon.width = 24
+        compare(control.icon.width, 24)
+        compare(control.icon.color, Qt.color("green"))
+
+        let spy = signalSpy.createObject(control, {target: control, signalName: "iconChanged"})
+        verify(spy.valid)
+
+        act.checked = false
+        compare(act.icon.color, Qt.color("red"))
+        compare(control.icon.color, Qt.color("red"))
+        compare(spy.count, 1)
+
+        // A color set on the button should still win over the Action's.
+        control.icon.color = "blue"
+        compare(control.icon.color, Qt.color("blue"))
+        act.checked = true
+        compare(control.icon.color, Qt.color("blue"))
+    }
+
+    Component {
         id: actionButton
         AbstractButton {
             width: 100
