@@ -18,6 +18,7 @@
 #include <QtQuick/private/qquickpalette_p.h>
 #include <QtQuick/private/qquickabstractpaletteprovider_p.h>
 #include <QtGui/qwindow.h>
+#include <QtCore/qthread.h>
 #include <QtQml/private/qlazilyallocated_p.h>
 
 QT_BEGIN_NAMESPACE
@@ -149,8 +150,12 @@ template<class I, class Impl>
 QQuickPalette *QQuickPaletteProviderPrivateBase<I, Impl>::palette() const
 {
     if (!providesPalette()) {
-        // It's required to create a new palette without parent,
-        // because this method can be called from the rendering thread
+        // Create the palette on the item's thread: the item owns and deletes it,
+        // so a palette with another thread's affinity would receive events
+        // (e.g. QDisconnectNotifyEvent) after the item has deleted it.
+        Q_ASSERT_X(QThread::currentThread() == itemWithPalette()->thread(),
+            "QQuickPaletteProviderPrivateBase::palette()",
+            "The palette must be created on the item's thread, not e.g. the render thread");
         const_cast<Self*>(this)->registerPalette(std::make_unique<QQuickPalette>());
         Q_EMIT const_cast<Self*>(this)->itemWithPalette()->paletteCreated();
     }
