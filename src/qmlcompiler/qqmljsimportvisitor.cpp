@@ -284,6 +284,8 @@ QQmlJSImportVisitor::resolveAliasProperty(const QQmlJSScope::Ptr &object,
 
     // The first component has to be an ID. Find the object it refers to.
     QQmlJSScope::ConstPtr type = m_scopesById.scope(components.takeFirst(), object);
+
+    bool targetIsWritable = true;
     QQmlJSScope::ConstPtr typeScope;
     if (!type.isNull()) {
         foundProperty = true;
@@ -322,6 +324,7 @@ QQmlJSImportVisitor::resolveAliasProperty(const QQmlJSScope::Ptr &object,
             typeScope = type;
             type = target.type();
             targetProperty = target;
+            targetIsWritable = targetIsWritable && target.isWritable();
         }
     }
 
@@ -348,11 +351,11 @@ QQmlJSImportVisitor::resolveAliasProperty(const QQmlJSScope::Ptr &object,
         newProperty.setType(type);
         // Copy additional property information from target
         newProperty.setIsList(targetProperty.isList());
-        newProperty.setIsWritable(targetProperty.isWritable());
+        const bool onlyId = !property.aliasExpression().contains(u'.');
+        newProperty.setIsWritable(!onlyId && property.isWritable() && targetIsWritable);
         newProperty.setIsFinal(targetProperty.isFinal());
         newProperty.setIsPointer(targetProperty.isPointer());
 
-        const bool onlyId = !property.aliasExpression().contains(u'.');
         if (onlyId) {
             newProperty.setAliasTargetScope(type);
             newProperty.setAliasTargetName(QStringLiteral("id-only-alias"));
