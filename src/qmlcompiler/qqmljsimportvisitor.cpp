@@ -1204,12 +1204,18 @@ void QQmlJSImportVisitor::checkRequiredProperties()
         if (allAliasesToTargetIt == m_propertyAliases.constEnd())
             return false;
 
-        // If one alias is in the file root component, than the required property can be fulfilled
+        // If an alias is in the file root component, then the required property can be fulfilled
         // by the alias when it is instantiated, and we shouldn't warn in the current QML component
         // about the unsatisfied required property.
+        // A read-only alias can't be used to set the required property, though.
         return std::any_of(
                 allAliasesToTargetIt->constBegin(), allAliasesToTargetIt->constEnd(),
-                [](const Property &property) { return property.scope->isFileRootComponent(); });
+                [](const Property &property) {
+                    if (!property.scope->isFileRootComponent())
+                        return false;
+                    const QQmlJSMetaProperty alias = property.scope->property(property.name);
+                    return alias.isWritable() || alias.isList();
+                });
     };
 
     const auto requiredSetThroughAlias = [&](const QList<QQmlJSScope::ConstPtr> &scopesToSearch,
