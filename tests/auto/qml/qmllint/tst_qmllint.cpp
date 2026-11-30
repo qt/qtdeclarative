@@ -2070,6 +2070,15 @@ void TestQmllint::dirtyQmlSnippet_data()
                u"}"_s
             << Result{ { { "Component is missing required property r1 from Foo"_L1, 5, 1 } } }
             << defaultOptions;
+    QTest::newRow("requiredPropertyUnsatisfiedByReadOnlyRootAlias")
+            << u"import QtQuick\n"
+               u"Item {\n"
+               u"    component Foo: Item { required property int r }\n"
+               u"    readonly property alias r: foo.r\n"
+               u"    Foo { id: foo }\n"
+               u"}"_s
+            << Result{ { { "Component is missing required property r from Foo"_L1, 5, 5 } } }
+            << defaultOptions;
     QTest::newRow("requiredFromBaseUnsatisfiedByAlias")
             << u"component Base: Item { required property var r1; }\n"
                u"component Foo: Base {}\n"
