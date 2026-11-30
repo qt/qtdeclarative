@@ -23,7 +23,10 @@ void test_qml_app_deployment::canRun()
     // and not from the filesystem.
     view.engine()->addImportPath(QLatin1String("qrc:///"));
 #endif
-    QVERIFY(QQuickTest::showView(view, QUrl("qrc:///main.qml")));
+    QByteArray errorMessage;
+    QVERIFY2(QQuickTest::initView(view, QUrl("qrc:///main.qml"), false, &errorMessage),
+             errorMessage.constData());
+    QVERIFY(view.rootObject());
 }
 
 QTEST_MAIN(test_qml_app_deployment)
