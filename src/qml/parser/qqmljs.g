@@ -1338,7 +1338,7 @@ UiPropertyAttributes: AttrRequired UiPropertyAttributes;
     case $rule_number: {
         AST::UiPropertyAttributes *node = sym(2).UiPropertyAttributes;
         if (node->isRequired())
-            diagnostic_messages.append(compileError(node->requiredToken(), QLatin1String("Duplicated 'required' attribute is not allowed."), QtCriticalMsg));
+            syntaxError(node->requiredToken(), "Duplicated 'required' attribute is not allowed.");
         node->m_requiredToken = loc(1);
         sym(1).UiPropertyAttributes = node;
     } break;
@@ -1349,7 +1349,7 @@ UiPropertyAttributes: AttrDefault UiPropertyAttributes;
     case $rule_number: {
         AST::UiPropertyAttributes *node = sym(2).UiPropertyAttributes;
         if (node->isDefaultMember())
-            diagnostic_messages.append(compileError(node->requiredToken(), QLatin1String("Duplicated 'default' attribute is not allowed."), QtCriticalMsg));
+            syntaxError(node->defaultToken(), "Duplicated 'default' attribute is not allowed.");
         node->m_defaultToken = loc(1);
         sym(1).UiPropertyAttributes = node;
     } break;
@@ -1360,7 +1360,7 @@ UiPropertyAttributes: AttrReadonly UiPropertyAttributes;
     case $rule_number: {
         AST::UiPropertyAttributes *node = sym(2).UiPropertyAttributes;
         if (node->isReadonly())
-            diagnostic_messages.append(compileError(node->requiredToken(), QLatin1String("Duplicated 'readonly' attribute is not allowed."), QtCriticalMsg));
+            syntaxError(node->readonlyToken(), "Duplicated 'readonly' attribute is not allowed.");
         node->m_readonlyToken = loc(1);
         sym(1).UiPropertyAttributes = node;
     } break;
