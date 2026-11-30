@@ -718,6 +718,21 @@ void TestQmllint::dirtyQmlCode_data()
             << QStringLiteral("assignToReadOnlyProperty.qml")
             << Result{ { { "Cannot assign to read-only property activeFocus"_L1 } } }
             << defaultOptions;
+    QTest::newRow("AssignToReadOnlyAlias")
+            << QStringLiteral("assignToReadOnlyAlias.qml")
+            << Result{ { { "Cannot assign to read-only property a001"_L1, 43, 15 },
+                         { "Cannot assign to read-only property a010"_L1, 44, 15 },
+                         { "Cannot assign to read-only property a011"_L1, 45, 15 },
+                         { "Cannot assign to read-only property a100"_L1, 46, 15 },
+                         { "Cannot assign to read-only property a101"_L1, 47, 15 },
+                         { "Cannot assign to read-only property a110"_L1, 48, 15 },
+                         { "Cannot assign to read-only property a111"_L1, 49, 15 },
+                         { "Cannot assign to read-only property readOnlyPx"_L1, 51, 21 },
+                         { "Cannot assign to read-only property obj"_L1, 52, 14 },
+                         { "Cannot assign to read-only property a100"_L1, 53, 32 } },
+                       { { "Cannot assign to read-only property a000"_L1 },
+                         { "Cannot assign to read-only property px"_L1 } } }
+            << defaultOptions;
     QTest::newRow("AssignToReadOnlyProperty2")
             << QStringLiteral("assignToReadOnlyProperty2.qml")
             << Result{ { { "Cannot assign to read-only property activeFocus"_L1 } } }
