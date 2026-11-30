@@ -1047,7 +1047,7 @@ void QQStyleKitPropertyGroup::forEachRelevantStyleReader(
             continue;
 
         const QQStyleKitExtendableControlType readerType = reader->controlType();
-        const auto baseTypes = QQStyleKitPropertyResolver::baseTypesForType(readerType);
+        const auto &baseTypes = QQStyleKitPropertyResolver::baseTypesForType(readerType);
         if (readerType != controlType && !baseTypes.contains(controlType))
             continue;
 
