@@ -134,6 +134,9 @@ private slots:
     void valuesOfInnerList();
     void arrayLikes();
     void functionInNested();
+    void functionInAppendedObject();
+    void functionMixedWithOtherRoles();
+    void functionRoleTypeConflict();
     void properWorkerAgentLifecycle();
     void emptyListRoleSurvivesCachegen();
     void crashCanMoveIntegerOverflow();
@@ -2231,6 +2234,46 @@ void tst_qqmllistmodel::functionInNested()
 
     QScopedPointer<QObject> o(c.create());
     QVERIFY(!o.isNull());
+}
+
+void tst_qqmllistmodel::functionInAppendedObject()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("functionInAppendedObject.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+    QCOMPARE(o->property("appendedResult").toInt(), 1);
+    QCOMPARE(o->property("insertedResult").toInt(), 2);
+}
+
+void tst_qqmllistmodel::functionMixedWithOtherRoles()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("functionMixedWithOtherRoles.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+    QCOMPARE(o->property("name").toString(), u"mixed"_s);
+    QCOMPARE(o->property("number").toInt(), 42);
+    QCOMPARE(o->property("flag").toBool(), true);
+    QCOMPARE(o->property("result").toInt(), 7);
+}
+
+void tst_qqmllistmodel::functionRoleTypeConflict()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("functionRoleTypeConflict.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+
+    QTest::ignoreMessage(
+            QtWarningMsg,
+            QRegularExpression("Can't assign to existing role 'func' of different type"));
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(!o.isNull());
+    QCOMPARE(o->property("conflictingValue").toString(), QString());
 }
 
 void tst_qqmllistmodel::properWorkerAgentLifecycle()

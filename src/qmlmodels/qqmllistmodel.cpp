@@ -698,6 +698,14 @@ void ListModel::set(int elementIndex, QV4::Object *object, ListModel::SetElement
                 QUrl qurl = QUrl(url->href()); // does what the private UrlObject->toQUrl would do
                 e->setUrlPropertyFast(r, qurl);
             }
+        } else if (QV4::FunctionObject *f = propertyValue->as<QV4::FunctionObject>()) {
+            const ListLayout::Role &r =
+                    m_layout->getRoleOrCreate(propertyName, ListLayout::Role::Function);
+            if (r.type == ListLayout::Role::Function) {
+                QJSValue jsv;
+                QJSValuePrivate::setValue(&jsv, *f);
+                e->setFunctionPropertyFast(r, jsv);
+            }
         } else if (QV4::Object *o = propertyValue->as<QV4::Object>()) {
             if (QV4::QObjectWrapper *wrapper = o->as<QV4::QObjectWrapper>()) {
                 const ListLayout::Role &r = m_layout->getRoleOrCreate(propertyName, ListLayout::Role::QObject);
