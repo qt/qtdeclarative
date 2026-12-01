@@ -719,6 +719,19 @@ QVariant QQuickMatrix4x4ValueType::create(const QJSValue &params)
     return QVariant();
 }
 
+QString QQuickMatrix4x4ValueType::toString() const
+{
+    QString result = QStringLiteral("QMatrix4x4(");
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            result += QString::number((*this)(row, column));
+            if (row != 3 || column != 3)
+                result += QStringLiteral(", ");
+        }
+    }
+    return result + u')';
+}
+
 QMatrix4x4 QQuickMatrix4x4ValueType::times(const QMatrix4x4 &m) const
 {
     return *this * m;

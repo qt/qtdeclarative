@@ -1937,6 +1937,10 @@ void tst_qqmlvaluetypes::constructors()
     QCOMPARE(o->property("vector4d"), QVariant(QVector4D()));
     QCOMPARE(o->property("quaternion"), QVariant(QQuaternion()));
     QCOMPARE(o->property("matrix4x4"), QVariant(QMatrix4x4()));
+    QCOMPARE(o->property("matrix4x4FromObject"),
+             QVariant(QMatrix4x4(2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 5)));
+    QCOMPARE(o->property("matrix4x4String"),
+             QStringLiteral("QMatrix4x4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"));
     QCOMPARE(o->property("font"), QVariant(QFont()));
     QCOMPARE(o->property("easeCurve"), QVariant(QEasingCurve()));
 }
