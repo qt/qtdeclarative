@@ -5207,6 +5207,11 @@ void TestQmllint::quickPlugin()
             .addExpected("Unexpected type for property \"valueFromText\" expected function got int"_L1)
             .addExpected("Unexpected type for property \"rowHeightProvider\" expected function got int"_L1)
             .build(), withQuickPlugin);
+    runTest("pluginQuick_untypedQtFunction.qml",
+            ResultBuilder()
+            .addExpected("Qt.rgba() returns an untyped value that cannot be compiled to C++. Use Color.rgba() instead."_L1, 4, 26)
+            .addExpected("Qt.darker() returns an untyped value that cannot be compiled to C++. Use Color.darker() instead."_L1, 5, 26)
+            .build(), withQuickPlugin);
     runTest("pluginQuick_varPropClean.qml", ResultBuilder::cleanResult(), withQuickPlugin);
     runTest("pluginQuick_attachedClean.qml", ResultBuilder::cleanResult(), withQuickPlugin);
     runTest("pluginQuick_attachedIgnore.qml", ResultBuilder::cleanResult(), withQuickPlugin);

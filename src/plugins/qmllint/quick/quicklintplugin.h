@@ -181,6 +181,18 @@ private:
     QQmlSA::LoggerWarningId category;
 };
 
+class UntypedQtFunctionPass : public QQmlSA::PropertyPass
+{
+public:
+    UntypedQtFunctionPass(QQmlSA::PassManager *manager);
+
+    void onCall(const QQmlSA::Element &element, const QString &propertyName,
+                const QQmlSA::Element &readScope, QQmlSA::SourceLocation location) override;
+
+private:
+    QQmlSA::Element m_colorSingleton;
+};
+
 class StateNoItemChildrenValidator : public QQmlSA::ElementPass
 {
 public:

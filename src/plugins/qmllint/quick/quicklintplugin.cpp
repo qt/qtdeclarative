@@ -21,6 +21,7 @@ static constexpr QQmlSA::LoggerWarningId quickControlsAttachedPropertyReuse { "Q
 static constexpr QQmlSA::LoggerWarningId quickAttachedPropertyReuse { "Quick.attached-property-reuse" };
 static constexpr QQmlSA::LoggerWarningId quickColor { "Quick.color" };
 static constexpr QQmlSA::LoggerWarningId quickStateNoChildItem { "Quick.state-no-child-item" };
+static constexpr QQmlSA::LoggerWarningId quickUntypedQtFunction { "Quick.untyped-qtfunction" };
 
 ForbiddenChildrenPropertyValidatorPass::ForbiddenChildrenPropertyValidatorPass(
         QQmlSA::PassManager *manager)
@@ -730,6 +731,54 @@ void ColorValidatorPass::onBinding(const QQmlSA::Element &element, const QString
                                binding.sourceLocation(), suggestion);
 }
 
+UntypedQtFunctionPass::UntypedQtFunctionPass(QQmlSA::PassManager *manager)
+    : PropertyPass(manager), m_colorSingleton(resolveType("QtQuick"_L1, "Color"_L1))
+{
+}
+
+void UntypedQtFunctionPass::onCall(const QQmlSA::Element &, const QString &propertyName,
+                                   const QQmlSA::Element &readScope,
+                                   QQmlSA::SourceLocation location)
+{
+    // The Qt.* factory functions return an untyped QVariant that the QML script compiler cannot
+    // convert to the property type. The alternatives below are typed.
+    struct ColorReplacement
+    {
+        QLatin1StringView qtFunction;
+        QLatin1StringView colorFunction;
+    };
+    static constexpr ColorReplacement colorReplacements[] = {
+        { "color"_L1, "fromString"_L1 },
+        { "rgba"_L1, "rgba"_L1 },
+        { "hsla"_L1, "hsla"_L1 },
+        { "hsva"_L1, "hsva"_L1 },
+        { "colorEqual"_L1, "equal"_L1 },
+        { "lighter"_L1, "lighter"_L1 },
+        { "darker"_L1, "darker"_L1 },
+        { "alpha"_L1, "transparent"_L1 },
+        { "tint"_L1, "tint"_L1 },
+    };
+
+    if (m_colorSingleton) {
+        for (const auto &replacement : colorReplacements) {
+            if (propertyName != replacement.qtFunction)
+                continue;
+            // The location covers the function name. Extend it backwards over "Qt." and
+            // replace the whole callee.
+            const QQmlSA::SourceLocation callee(location.offset() - 3, location.length() + 3,
+                                                location.startLine(), location.startColumn() - 3);
+            const QQmlSA::FixSuggestion fix(
+                    "Use Color.%1() instead."_L1.arg(replacement.colorFunction), callee,
+                    QQmlSA::DocumentEdit(readScope.filePath(), callee,
+                                         "Color."_L1 + replacement.colorFunction));
+            emitWarning("Qt.%1() returns an untyped value that cannot be compiled to C++. "
+                        "Use Color.%2() instead."_L1.arg(propertyName, replacement.colorFunction),
+                        quickUntypedQtFunction, location, fix);
+            return;
+        }
+    }
+}
+
 void AttachedPropertyReuse::onRead(const QQmlSA::Element &element, const QString &propertyName,
                                    const QQmlSA::Element &readScope,
                                    QQmlSA::SourceLocation location)
@@ -841,6 +890,8 @@ void QmlLintQuickPlugin::registerPasses(QQmlSA::PassManager *manager,
                                       QAnyStringView(), QAnyStringView());
         manager->registerPropertyPass(std::make_unique<ColorValidatorPass>(manager),
                                       QAnyStringView(), QAnyStringView());
+        manager->registerPropertyPass(std::make_unique<UntypedQtFunctionPass>(manager), "QtQml",
+                                      "Qt", QAnyStringView());
 
         auto forbiddenChildProperty =
                 std::make_unique<ForbiddenChildrenPropertyValidatorPass>(manager);

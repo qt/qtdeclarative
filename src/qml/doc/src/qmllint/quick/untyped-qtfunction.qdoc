@@ -1,0 +1,42 @@
+// Copyright (C) 2026 The Qt Company Ltd.
+// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only
+
+/*!
+\ingroup qmllint-warnings-and-errors
+
+\title Quick: Untyped Qt function
+\brief [Quick.untyped-qtfunction] Untyped Qt.* functions that have typed alternatives.
+
+\qmllintwarningcategory Quick.untyped-qtfunction
+
+\section1 Use the typed alternative to an untyped Qt.* function
+
+\section2 What happened?
+You called one of the \c Qt color functions, such as \c{Qt.rgba()},
+\c{Qt.darker()}, or \c{Qt.tint()}.
+
+\section2 Why is that bad?
+These functions return an untyped value. The QML script compiler cannot convert
+it to the type of the property you assign it to. The binding is not compiled
+and runs in the interpreter, which is slower.
+
+\section2 Example
+\qml
+import QtQuick
+
+Rectangle {
+    color: Qt.rgba(1, 0, 0, 0.5)
+    border.color: Qt.darker("red", 1.5)
+}
+\endqml
+To fix this warning, use the functions of the \l Color singleton:
+\qml
+import QtQuick
+
+Rectangle {
+    color: Color.rgba(1, 0, 0, 0.5)
+    border.color: Color.darker("red", 1.5)
+}
+\endqml
+\sa Color
+*/

@@ -57,6 +57,11 @@
             "name": "state-no-child-item",
             "settingsName": "StateNoChildItem",
             "description": "Warn about State Objects that have illegal child items"
+        },
+        {
+            "name": "untyped-qtfunction",
+            "settingsName": "UntypedQtFunction",
+            "description": "Warn about untyped Qt.* functions that have typed alternatives"
         }
     ]
 }

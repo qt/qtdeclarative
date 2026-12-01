@@ -477,6 +477,10 @@ QSizeF QtObject::size(double w, double h) const
     key-value pairs where valid keys are the \l{fontvaluetypedocs}{font} type's
     subproperty names, and the values are valid values for each subproperty.
     Invalid keys will be ignored.
+
+    \note The compiled QML code cannot convert the result to the property type.
+    Prefer assigning a \l{QML Value Types}{structured value}, such as
+    \c{({ family: "Helvetica", pixelSize: 12 })}, to a property of type \c font.
 */
 QVariant QtObject::font(const QJSValue &fontSpecifier) const
 {
@@ -531,6 +535,10 @@ static QVariant constructFromJSValue(QJSEngine *e, QMetaType type, T... paramete
     \qmlmethod vector2d Qt::vector2d(real x, real y)
 
     Returns a vector2d with the specified \a x and \a y values.
+
+    \note The compiled QML code cannot convert the result to the property type.
+    Prefer assigning a \l{QML Value Types}{structured value}, such as \c{({ x: 1, y: 2 })},
+    to a property of type \c vector2d.
 */
 QVariant QtObject::vector2d(double x, double y) const
 {
@@ -541,6 +549,10 @@ QVariant QtObject::vector2d(double x, double y) const
     \qmlmethod vector3d Qt::vector3d(real x, real y, real z)
 
     Returns a vector3d with the specified \a x, \a y, and \a z values.
+
+    \note The compiled QML code cannot convert the result to the property type.
+    Prefer assigning a \l{QML Value Types}{structured value}, such as \c{({ x: 1, y: 2, z: 3 })},
+    to a property of type \c vector3d.
 */
 QVariant QtObject::vector3d(double x, double y, double z) const
 {
@@ -551,6 +563,10 @@ QVariant QtObject::vector3d(double x, double y, double z) const
     \qmlmethod vector4d Qt::vector4d(real x, real y, real z, real w)
 
     Returns a vector4d with the specified \a x, \a y, \a z, and \a w values.
+
+    \note The compiled QML code cannot convert the result to the property type.
+    Prefer assigning a \l{QML Value Types}{structured value}, such as \c{({ x: 1, y: 2, z: 3, w: 4 })},
+    to a property of type \c vector4d.
 */
 QVariant QtObject::vector4d(double x, double y, double z, double w) const
 {
@@ -561,6 +577,10 @@ QVariant QtObject::vector4d(double x, double y, double z, double w) const
     \qmlmethod quaternion Qt::quaternion(real scalar, real x, real y, real z)
 
     Returns a quaternion with the specified \a scalar, \a x, \a y, and \a z values.
+
+    \note The compiled QML code cannot convert the result to the property type.
+    Prefer assigning a \l{QML Value Types}{structured value}, such as \c{({ scalar: 1, x: 0, y: 0, z: 0 })},
+    to a property of type \c quaternion.
 */
 QVariant QtObject::quaternion(double scalar, double x, double y, double z) const
 {
@@ -571,6 +591,10 @@ QVariant QtObject::quaternion(double scalar, double x, double y, double z) const
     \qmlmethod matrix4x4 Qt::matrix4x4()
 
     Returns an identity matrix4x4.
+
+    \note The compiled QML code cannot convert the result to the property type.
+    Prefer assigning a \l{QML Value Types}{structured value}, such as
+    \c{({ m11: 1, m22: 1, m33: 1, m44: 1 })}, to a property of type \c matrix4x4.
  */
 QVariant QtObject::matrix4x4() const
 {
