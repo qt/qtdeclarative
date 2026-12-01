@@ -11,6 +11,7 @@
 #include <QtQuick/private/qquickitem_p.h>
 #include <QtQuick/qquickview.h>
 #include <QtQml/private/qqmlglobal_p.h> // qmlobject_cast
+#include <qpa/qwindowsysteminterface.h>
 
 #include <QtQuickTestUtils/private/qmlutils_p.h>
 #include <QtQuickTestUtils/private/viewtestutils_p.h>
@@ -262,6 +263,7 @@ private slots:
     void mouseEventDelivery();
     void touchReleaseOutside_data();
     void touchReleaseOutside();
+    void touchCancel();
     void dynamicCreation();
     void handlerInWindow();
     void dynamicCreationInWindow();
@@ -632,6 +634,38 @@ void tst_PointerHandlers::touchReleaseOutside()
     qCDebug(lcPointerTests) << "events after touch release" << eventItem1->eventList;
     QCOMPARE(eventItem1->eventList.size(), eventCount);
     QCOMPARE_EVENT(endIndexToTest, endDestination, endType, endState, endGrabState);
+}
+
+void tst_PointerHandlers::touchCancel()
+{
+    QScopedPointer<QQuickView> windowPtr;
+    createView(windowPtr, "singleitem.qml");
+    QQuickView *window = windowPtr.data();
+
+    EventItem *eventItem1 = window->rootObject()->findChild<EventItem*>();
+    QVERIFY(eventItem1);
+    EventHandler *handler = window->rootObject()->findChild<EventHandler*>();
+    QVERIFY(handler);
+
+    handler->grabPoint = true;
+
+    QTest::touchEvent(window, touchscreen.get()).press(0, QPoint(20, 20), window);
+    QQuickTouchUtils::flush(window);
+    auto *epd = QPointingDevicePrivate::get(touchscreen.get())->pointById(0);
+    QCOMPARE(epd->exclusiveGrabber.data(), static_cast<QObject *>(handler));
+    eventItem1->eventList.clear();
+
+    QWindowSystemInterface::handleTouchCancelEvent(window, touchscreen.get());
+    QCoreApplication::processEvents();
+    qCDebug(lcPointerTests) << "events after touch cancel" << eventItem1->eventList;
+
+    // The handler should be told exactly once that its grab was canceled
+    QList<QPointingDevice::GrabTransition> transitions;
+    for (const auto &event : std::as_const(eventItem1->eventList)) {
+        if (event.destination == Event::HandlerDestination && event.type == QEvent::None)
+            transitions << QPointingDevice::GrabTransition(event.grabTransition);
+    }
+    QCOMPARE(transitions, QList<QPointingDevice::GrabTransition>{ QPointingDevice::CancelGrabExclusive });
 }
 
 void tst_PointerHandlers::dynamicCreation()

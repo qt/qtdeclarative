@@ -67,6 +67,7 @@ private slots:
     void nestedAndSiblingPropagation();
     void grabUngrabItemCoordinates_data();
     void grabUngrabItemCoordinates();
+    void touchCancelExclusiveGrab();
 
 private:
     void createView(QScopedPointer<QQuickView> &window, const char *fileName,
@@ -1458,6 +1459,40 @@ void tst_TapHandler::grabUngrabItemCoordinates()
     const auto releasePoint = grabChangedSpy.last().at(1).value<QEventPoint>();
     QCOMPARE(pressPoint.position(), expectedItemGrabPos);
     QCOMPARE(releasePoint.position(), expectedItemUngrabPos);
+}
+
+void tst_TapHandler::touchCancelExclusiveGrab()
+{
+    QScopedPointer<QQuickView> windowPtr;
+    createView(windowPtr, "simpleTapHandler.qml");
+    QQuickView *window = windowPtr.data();
+
+    QQuickTapHandler *handler = window->rootObject()->findChild<QQuickTapHandler *>();
+    QVERIFY(handler);
+    // WithinBounds takes an exclusive grab on press
+    handler->setGesturePolicy(QQuickTapHandler::WithinBounds);
+
+    QSignalSpy grabChangedSpy(handler, &QQuickPointerHandler::grabChanged);
+    QSignalSpy canceledSpy(handler, &QQuickPointerHandler::canceled);
+    QSignalSpy tappedSpy(handler, &QQuickTapHandler::tapped);
+
+    QTest::touchEvent(window, touchscreen.get()).press(1, QPoint(50, 50), window);
+    QQuickTouchUtils::flush(window);
+    QTRY_VERIFY(handler->isPressed());
+    grabChangedSpy.clear();
+
+    QWindowSystemInterface::handleTouchCancelEvent(window, touchscreen.get());
+    QCoreApplication::processEvents();
+
+    // The handler should be told exactly once that its grab was canceled
+    QCOMPARE(grabChangedSpy.size(), 1);
+    QCOMPARE(grabChangedSpy.first().first().value<QPointingDevice::GrabTransition>(),
+             QPointingDevice::CancelGrabExclusive);
+    QEXPECT_FAIL("", "TapHandler emits canceled both from QQuickPointerHandler::onGrabChanged() "
+                     "and from QQuickTapHandler::setPressed()", Continue);
+    QCOMPARE(canceledSpy.size(), 1);
+    QVERIFY(!handler->isPressed());
+    QCOMPARE(tappedSpy.size(), 0);
 }
 
 QTEST_MAIN(tst_TapHandler)
