@@ -990,20 +990,12 @@ bool QStyleKitStylePrivate::loadStyle()
                  qPrintable(stylePath));
         return false;
     }
-    const bool isReload = style != nullptr;
     delete style;
     style = styleObject;
     style->setParent(q);
 
-    if (!isReload) {
-        QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, q,
-                         [this]() {
-                             if (style && style->themeName() == QLatin1String("System")) {
-                                 style->recreateTheme();
-                                 updateStyle();
-                             }
-                         });
-    }
+    // React to (recursive) theme and fallback style changes
+    connect(style, &QQStyleKitStyle::__styleReset, this, &QStyleKitStylePrivate::updateStyle);
 
     if (style->loaded())
         QQStyleKitReader::resetReadersForStyle(style);
@@ -2079,7 +2071,6 @@ void QStyleKitStyle::setThemeName(const QString &themeName)
     if (d->style->themeName() == themeName)
         return;
     d->style->setThemeName(themeName);
-    d->updateStyle();
     emit themeNameChanged(d->style->themeName());
 }
 
