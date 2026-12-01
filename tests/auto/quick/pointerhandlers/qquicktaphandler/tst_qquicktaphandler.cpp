@@ -67,7 +67,8 @@ private slots:
     void nestedAndSiblingPropagation();
     void grabUngrabItemCoordinates_data();
     void grabUngrabItemCoordinates();
-    void touchCancelExclusiveGrab();
+    void touchCancel_data();
+    void touchCancel();
 
 private:
     void createView(QScopedPointer<QQuickView> &window, const char *fileName,
@@ -1461,33 +1462,45 @@ void tst_TapHandler::grabUngrabItemCoordinates()
     QCOMPARE(releasePoint.position(), expectedItemUngrabPos);
 }
 
-void tst_TapHandler::touchCancelExclusiveGrab()
+void tst_TapHandler::touchCancel_data()
 {
+    QTest::addColumn<QQuickTapHandler::GesturePolicy>("gesturePolicy");
+    QTest::addColumn<QPointingDevice::GrabTransition>("expectedTransition");
+
+    // WithinBounds takes an exclusive grab on press, DragThreshold a passive grab
+    QTest::newRow("WithinBounds") << QQuickTapHandler::WithinBounds << QPointingDevice::CancelGrabExclusive;
+    QTest::newRow("DragThreshold") << QQuickTapHandler::DragThreshold << QPointingDevice::CancelGrabPassive;
+}
+
+void tst_TapHandler::touchCancel()
+{
+    QFETCH(QQuickTapHandler::GesturePolicy, gesturePolicy);
+    QFETCH(QPointingDevice::GrabTransition, expectedTransition);
+
     QScopedPointer<QQuickView> windowPtr;
     createView(windowPtr, "simpleTapHandler.qml");
     QQuickView *window = windowPtr.data();
 
     QQuickTapHandler *handler = window->rootObject()->findChild<QQuickTapHandler *>();
     QVERIFY(handler);
-    // WithinBounds takes an exclusive grab on press
-    handler->setGesturePolicy(QQuickTapHandler::WithinBounds);
+    handler->setGesturePolicy(gesturePolicy);
 
     QSignalSpy grabChangedSpy(handler, &QQuickPointerHandler::grabChanged);
     QSignalSpy canceledSpy(handler, &QQuickPointerHandler::canceled);
     QSignalSpy tappedSpy(handler, &QQuickTapHandler::tapped);
 
-    QTest::touchEvent(window, touchscreen.get()).press(1, QPoint(50, 50), window);
+    auto touchSequence = QTest::touchEvent(window, touchscreen.get(), false);
+    touchSequence.press(1, QPoint(50, 50), window).commit();
     QQuickTouchUtils::flush(window);
     QTRY_VERIFY(handler->isPressed());
     grabChangedSpy.clear();
 
-    QWindowSystemInterface::handleTouchCancelEvent(window, touchscreen.get());
-    QCoreApplication::processEvents();
+    QVERIFY(touchSequence.cancel());
 
     // The handler should be told exactly once that its grab was canceled
     QCOMPARE(grabChangedSpy.size(), 1);
     QCOMPARE(grabChangedSpy.first().first().value<QPointingDevice::GrabTransition>(),
-             QPointingDevice::CancelGrabExclusive);
+             expectedTransition);
     QEXPECT_FAIL("", "TapHandler emits canceled both from QQuickPointerHandler::onGrabChanged() "
                      "and from QQuickTapHandler::setPressed()", Continue);
     QCOMPARE(canceledSpy.size(), 1);
