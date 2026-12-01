@@ -124,7 +124,6 @@ protected:
 
     void classBegin() override;
     void componentComplete() override;
-    bool event(QEvent *) override;
 
     QPointerEvent *currentEvent();
     virtual bool wantsPointerEvent(QPointerEvent *event);

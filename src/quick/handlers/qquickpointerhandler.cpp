@@ -719,28 +719,6 @@ void QQuickPointerHandler::setParentItem(QQuickItem *p)
 }
 
 /*! \internal
-    Pointer Handlers do most of their work in implementations of virtual functions
-    that are called directly from QQuickItem, not by direct event handling.
-    But it's convenient to deliver TouchCancel events via QCoreApplication::sendEvent().
-    Perhaps it will turn out that more events could be delivered this way.
-*/
-bool QQuickPointerHandler::event(QEvent *e)
-{
-    switch (e->type()) {
-    case QEvent::TouchCancel: {
-        auto te = static_cast<QTouchEvent *>(e);
-        for (int i = 0; i < te->pointCount(); ++i)
-            onGrabChanged(this, QPointingDevice::CancelGrabExclusive, te, te->point(i));
-        return true;
-        break;
-    }
-    default:
-        return QObject::event(e);
-        break;
-    }
-}
-
-/*! \internal
     The entry point to handle the \a event: it's called from
     QQuickItemPrivate::handlePointerEvent(), begins with wantsPointerEvent(),
     and calls handlePointerEventImpl() if that returns \c true.

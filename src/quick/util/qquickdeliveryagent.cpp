@@ -2099,6 +2099,11 @@ void QQuickDeliveryAgentPrivate::onGrabChanged(QObject *grabber, QPointingDevice
 
     // note: event can be null, if the signal was emitted from QPointingDevicePrivate::removeGrabber(grabber)
     if (auto *handler = qmlobject_cast<QQuickPointerHandler *>(grabber)) {
+        // QPointingDevicePrivate::sendTouchCancelEvent() ends the grabs of a canceled touch
+        // sequence by clearing the exclusive grabber, which is reported as UngrabExclusive.
+        // The grab did not end normally though, so tell the handler that it was canceled.
+        if (transition == QPointingDevice::UngrabExclusive && event && event->type() == QEvent::TouchCancel)
+            transition = QPointingDevice::CancelGrabExclusive;
         if (handler->parentItem()) {
             auto itemPriv = QQuickItemPrivate::get(handler->parentItem());
             if (itemPriv->deliveryAgent() == q) {
