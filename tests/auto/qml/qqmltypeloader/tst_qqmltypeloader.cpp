@@ -30,9 +30,10 @@
 
 #if QT_CONFIG(process)
 #include <QtCore/qprocess.h>
+#endif
+
 #include <QtCore/qresource.h>
 #include <QtCore/qscopeguard.h>
-#endif
 
 #include <algorithm>
 
