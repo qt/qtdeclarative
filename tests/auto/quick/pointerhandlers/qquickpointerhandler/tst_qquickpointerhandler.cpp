@@ -11,7 +11,6 @@
 #include <QtQuick/private/qquickitem_p.h>
 #include <QtQuick/qquickview.h>
 #include <QtQml/private/qqmlglobal_p.h> // qmlobject_cast
-#include <qpa/qwindowsysteminterface.h>
 
 #include <QtQuickTestUtils/private/qmlutils_p.h>
 #include <QtQuickTestUtils/private/viewtestutils_p.h>
@@ -216,6 +215,8 @@ public:
                 point.setAccepted(true); // does NOT imply a grab
             if (grabPoint)
                 setExclusiveGrab(event, point, true);
+            if (passiveGrabPoint)
+                setPassiveGrab(event, point, true);
             qCDebug(lcPointerTests) << "        " << point << "accepted?" << wasAccepted << "->" << acceptPoint
                                     << "grabbed?" << (event->exclusiveGrabber(point) == this);
             // target item holds the eventList, which records all events to the item and handler in order
@@ -241,6 +242,7 @@ public:
     bool ignoreEvent = true;
     bool acceptPoint = false;
     bool grabPoint = false;
+    bool passiveGrabPoint = false;
     int pressEventCount = 0;
     int updateEventCount = 0;
     int releaseEventCount = 0;
@@ -263,6 +265,7 @@ private slots:
     void mouseEventDelivery();
     void touchReleaseOutside_data();
     void touchReleaseOutside();
+    void touchCancel_data();
     void touchCancel();
     void dynamicCreation();
     void handlerInWindow();
@@ -636,8 +639,20 @@ void tst_PointerHandlers::touchReleaseOutside()
     QCOMPARE_EVENT(endIndexToTest, endDestination, endType, endState, endGrabState);
 }
 
+void tst_PointerHandlers::touchCancel_data()
+{
+    QTest::addColumn<bool>("exclusiveGrab");
+    QTest::addColumn<QPointingDevice::GrabTransition>("expectedTransition");
+
+    QTest::newRow("exclusive grab") << true << QPointingDevice::CancelGrabExclusive;
+    QTest::newRow("passive grab") << false << QPointingDevice::CancelGrabPassive;
+}
+
 void tst_PointerHandlers::touchCancel()
 {
+    QFETCH(bool, exclusiveGrab);
+    QFETCH(QPointingDevice::GrabTransition, expectedTransition);
+
     QScopedPointer<QQuickView> windowPtr;
     createView(windowPtr, "singleitem.qml");
     QQuickView *window = windowPtr.data();
@@ -647,16 +662,21 @@ void tst_PointerHandlers::touchCancel()
     EventHandler *handler = window->rootObject()->findChild<EventHandler*>();
     QVERIFY(handler);
 
-    handler->grabPoint = true;
+    handler->grabPoint = exclusiveGrab;
+    handler->passiveGrabPoint = !exclusiveGrab;
 
-    QTest::touchEvent(window, touchscreen.get()).press(0, QPoint(20, 20), window);
+    auto touchSequence = QTest::touchEvent(window, touchscreen.get(), false);
+    touchSequence.press(0, QPoint(20, 20), window).commit();
     QQuickTouchUtils::flush(window);
+
     auto *epd = QPointingDevicePrivate::get(touchscreen.get())->pointById(0);
-    QCOMPARE(epd->exclusiveGrabber.data(), static_cast<QObject *>(handler));
+    if (exclusiveGrab)
+        QCOMPARE(epd->exclusiveGrabber.data(), static_cast<QObject *>(handler));
+    else
+        QVERIFY(epd->passiveGrabbers.contains(handler));
     eventItem1->eventList.clear();
 
-    QWindowSystemInterface::handleTouchCancelEvent(window, touchscreen.get());
-    QCoreApplication::processEvents();
+    QVERIFY(touchSequence.cancel());
     qCDebug(lcPointerTests) << "events after touch cancel" << eventItem1->eventList;
 
     // The handler should be told exactly once that its grab was canceled
@@ -665,7 +685,7 @@ void tst_PointerHandlers::touchCancel()
         if (event.destination == Event::HandlerDestination && event.type == QEvent::None)
             transitions << QPointingDevice::GrabTransition(event.grabTransition);
     }
-    QCOMPARE(transitions, QList<QPointingDevice::GrabTransition>{ QPointingDevice::CancelGrabExclusive });
+    QCOMPARE(transitions, QList<QPointingDevice::GrabTransition>{ expectedTransition });
 }
 
 void tst_PointerHandlers::dynamicCreation()
