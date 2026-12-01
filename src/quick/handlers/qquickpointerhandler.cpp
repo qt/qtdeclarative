@@ -8,6 +8,7 @@
 #include <QtQuick/private/qquickhandlerpoint_p.h>
 #include <QtQuick/private/qquickdeliveryagent_p_p.h>
 #include <QtGui/private/qinputdevice_p.h>
+#include <QtGui/private/qpointingdevice_p.h>
 
 #include <QtCore/qpointer.h>
 
@@ -556,12 +557,11 @@ bool QQuickPointerHandler::setExclusiveGrab(QPointerEvent *ev, const QEventPoint
 void QQuickPointerHandler::cancelAllGrabs(QPointerEvent *event, QEventPoint &point)
 {
     qCDebug(lcPointerHandlerGrab) << point;
-    if (event->exclusiveGrabber(point) == this) {
-        event->setExclusiveGrabber(point, nullptr);
-        onGrabChanged(this, QPointingDevice::CancelGrabExclusive, event, point);
-    }
-    if (event->removePassiveGrabber(point, this))
-        onGrabChanged(this, QPointingDevice::CancelGrabPassive, event, point);
+    // Report the ungrabs as canceled, so that we're told once, via the delivery agent
+    auto *devPriv = QPointingDevicePrivate::get(const_cast<QPointingDevice *>(event->pointingDevice()));
+    if (event->exclusiveGrabber(point) == this)
+        devPriv->setExclusiveGrabber(event, point, nullptr, /* cancel */ true);
+    devPriv->removePassiveGrabber(event, point, this, /* cancel */ true);
 }
 
 QPointF QQuickPointerHandler::eventPos(const QEventPoint &point) const
