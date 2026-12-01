@@ -69,6 +69,8 @@ private slots:
     void grabUngrabItemCoordinates();
     void touchCancel_data();
     void touchCancel();
+    void secondPointCancels_data();
+    void secondPointCancels();
 
 private:
     void createView(QScopedPointer<QQuickView> &window, const char *fileName,
@@ -1506,6 +1508,52 @@ void tst_TapHandler::touchCancel()
     QCOMPARE(canceledSpy.size(), 1);
     QVERIFY(!handler->isPressed());
     QCOMPARE(tappedSpy.size(), 0);
+}
+
+void tst_TapHandler::secondPointCancels_data()
+{
+    touchCancel_data();
+}
+
+void tst_TapHandler::secondPointCancels()
+{
+    QFETCH(QQuickTapHandler::GesturePolicy, gesturePolicy);
+    QFETCH(QPointingDevice::GrabTransition, expectedTransition);
+
+    QScopedPointer<QQuickView> windowPtr;
+    createView(windowPtr, "simpleTapHandler.qml");
+    QQuickView *window = windowPtr.data();
+
+    QQuickTapHandler *handler = window->rootObject()->findChild<QQuickTapHandler *>();
+    QVERIFY(handler);
+    handler->setGesturePolicy(gesturePolicy);
+
+    QSignalSpy grabChangedSpy(handler, &QQuickPointerHandler::grabChanged);
+    QSignalSpy canceledSpy(handler, &QQuickPointerHandler::canceled);
+    QSignalSpy tappedSpy(handler, &QQuickTapHandler::tapped);
+
+    auto touchSequence = QTest::touchEvent(window, touchscreen.get(), false);
+    touchSequence.press(1, QPoint(40, 40), window).commit();
+    QQuickTouchUtils::flush(window);
+    QTRY_VERIFY(handler->isPressed());
+    grabChangedSpy.clear();
+
+    // A second point within the same item makes the single point handler cancel its grab
+    touchSequence.stationary(1).press(2, QPoint(60, 60), window).commit();
+    QQuickTouchUtils::flush(window);
+
+    // The handler should be told exactly once that its grab was canceled
+    QCOMPARE(grabChangedSpy.size(), 1);
+    QCOMPARE(grabChangedSpy.first().first().value<QPointingDevice::GrabTransition>(),
+             expectedTransition);
+    QEXPECT_FAIL("", "TapHandler emits canceled both from QQuickPointerHandler::onGrabChanged() "
+                     "and from QQuickTapHandler::setPressed()", Continue);
+    QCOMPARE(canceledSpy.size(), 1);
+    QVERIFY(!handler->isPressed());
+    QCOMPARE(tappedSpy.size(), 0);
+
+    touchSequence.release(1, QPoint(40, 40), window).release(2, QPoint(60, 60), window).commit();
+    QQuickTouchUtils::flush(window);
 }
 
 QTEST_MAIN(tst_TapHandler)
