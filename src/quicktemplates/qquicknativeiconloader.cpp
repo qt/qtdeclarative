@@ -10,12 +10,13 @@
 
 QT_BEGIN_NAMESPACE
 
-QQuickNativeIconLoader::QQuickNativeIconLoader(int slot, QObject *parent)
+QQuickNativeIconLoader::QQuickNativeIconLoader(int slot, QObject *parent, QQmlEngine *engine)
     : m_parent(parent),
+      m_engine(engine),
       m_slot(slot),
       m_enabled(false)
 {
-    Q_ASSERT(slot != -1 && parent);
+    Q_ASSERT(slot != -1 && parent && engine);
 }
 
 bool QQuickNativeIconLoader::isEnabled() const
@@ -53,7 +54,7 @@ void QQuickNativeIconLoader::loadIcon()
     if (m_icon.source().isEmpty()) {
         clear(m_parent);
     } else {
-        load(qmlEngine(m_parent), m_icon.source());
+        load(m_engine, m_icon.source());
         if (m_slot != -1 && isLoading()) {
             connectFinished(m_parent, m_slot);
             m_slot = -1;

@@ -12,6 +12,7 @@
 #include <QtGui/qpa/qplatformmenu.h>
 #include <QtGui/qpa/qplatformtheme.h>
 #include <QtGui/private/qguiapplication_p.h>
+#include <QtQml/qqml.h>
 //#include <QtQuickTemplates2/private/qquickshortcutcontext_p_p.h>
 #include <QtQuickTemplates2/private/qquickabstractbutton_p_p.h>
 #include <QtQuickTemplates2/private/qquickaction_p.h>
@@ -259,7 +260,9 @@ QQuickNativeIconLoader *QQuickNativeMenuItem::iconLoader() const
     if (!m_iconLoader) {
         QQuickNativeMenuItem *that = const_cast<QQuickNativeMenuItem *>(this);
         static int slot = staticMetaObject.indexOfSlot("updateIcon()");
-        m_iconLoader = new QQuickNativeIconLoader(slot, that);
+        // We're created from C++, without a QML context, so look up
+        // the engine (needed to load icons) via the parent menu.
+        m_iconLoader = new QQuickNativeIconLoader(slot, that, qmlEngine(m_parentMenu));
         // Qt Labs Platform's QQuickMenuItem would call m_iconLoader->setEnabled(m_complete) here,
         // but since QQuickMenuPrivate::maybeCreateAndInsertNativeItem asserts that the menu's
         // completed loading, we can just set it to true.

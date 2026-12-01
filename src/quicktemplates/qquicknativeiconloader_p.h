@@ -27,11 +27,12 @@
 QT_BEGIN_NAMESPACE
 
 class QObject;
+class QQmlEngine;
 
 class QQuickNativeIconLoader : public QQuickPixmap
 {
 public:
-    QQuickNativeIconLoader(int slot, QObject *parent);
+    QQuickNativeIconLoader(int slot, QObject *parent, QQmlEngine *engine);
 
     bool isEnabled() const;
     void setEnabled(bool enabled);
@@ -45,6 +46,7 @@ private:
     void loadIcon();
 
     QObject *m_parent;
+    QQmlEngine *m_engine;
     int m_slot;
     bool m_enabled;
     QQuickIcon m_icon;
