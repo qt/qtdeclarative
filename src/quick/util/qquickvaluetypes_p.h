@@ -286,6 +286,8 @@ public:
     static QVariant create(const QJSValue &params);
 
     Q_INVOKABLE QQuickMatrix4x4ValueType() = default;
+    Q_INVOKABLE QQuickMatrix4x4ValueType(const QMatrix4x4 &matrix4x4) : QMatrix4x4(matrix4x4) {}
+    Q_INVOKABLE QString toString() const;
 
     qreal m11() const { return (*this)(0, 0); }
     qreal m12() const { return (*this)(0, 1); }
