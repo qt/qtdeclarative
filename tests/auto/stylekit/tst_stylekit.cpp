@@ -47,6 +47,8 @@ class tst_StyleKit : public QObject
 private slots:
     void setNullptrStyle();
     void changeFallbackStyleAtRunTime();
+    void setCustomFallbackStyle_data();
+    void setCustomFallbackStyle();
     void propagationStyleAndFallback();
     void propagationThemeAndStyle();
     void propagationThemeStyleFallbackStyle_data();
@@ -112,6 +114,46 @@ void tst_StyleKit::changeFallbackStyleAtRunTime()
     style.setFallbackStyle(&fallbackStyle);
     QCOMPARE(fallbackChangedSpy.count(), 3);
     QCOMPARE(reader.spacing(), 3);
+}
+
+void tst_StyleKit::setCustomFallbackStyle_data()
+{
+    QTest::addColumn<bool>("setBeforeCompleted");
+    QTest::newRow("before completed") << true;
+    QTest::newRow("after completed") << false;
+}
+
+void tst_StyleKit::setCustomFallbackStyle()
+{
+    /* Style assigns a default fallback style to itself. A custom fallback style
+     * that is assigned to the style should replace it, regardless if it was
+     * assigned before or after the style was completed. */
+    QFETCH(bool, setBeforeCompleted);
+
+    QQStyleKitStyle customFallbackStyle;
+    static_cast<QQmlParserStatus *>(&customFallbackStyle)->componentComplete();
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine, QUrl::fromLocalFile(
+            QStringLiteral(QT_QMLTEST_DATADIR) + "/customFallbackStyle.qml"_L1));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QScopedPointer<QQStyleKitStyle> style(
+            qobject_cast<QQStyleKitStyle *>(component.beginCreate(engine.rootContext())));
+    QVERIFY(style);
+
+    if (setBeforeCompleted)
+        style->setFallbackStyle(&customFallbackStyle);
+
+    component.completeCreate();
+
+    if (!setBeforeCompleted) {
+        // The style should get the default fallback style from Style
+        QVERIFY(style->fallbackStyle());
+        QCOMPARE_NE(style->fallbackStyle(), &customFallbackStyle);
+        style->setFallbackStyle(&customFallbackStyle);
+    }
+
+    QCOMPARE(style->fallbackStyle(), &customFallbackStyle);
 }
 
 void tst_StyleKit::propagationStyleAndFallback()
