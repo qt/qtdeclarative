@@ -4,6 +4,9 @@
 #include <QtTest/QTest>
 #include <QtTest/QSignalSpy>
 #include <QtCore/qcoreapplication.h>
+#include <QtCore/qscopeguard.h>
+#include <QtGui/qguiapplication.h>
+#include <QtGui/qstylehints.h>
 #include <QtQml/qqmlengine.h>
 #include <QtQml/qqmlcomponent.h>
 #include <QtQml/qqmlparserstatus.h>
@@ -40,6 +43,30 @@ static QString objectNameOfCreated(QQmlComponent *component)
     return objectNameOf(obj.data());
 }
 
+/* Requests the opposite of the current color scheme, so that we know that it will
+ * actually change. Returns false if the color scheme didn't change, since not all
+ * platforms support it (e.g. offscreen). On some platforms (e.g. macOS) the change
+ * is delivered asynchronously, so we wait for it. The caller is responsible for
+ * calling QStyleHints::unsetColorScheme() afterwards, to not affect other tests. */
+[[nodiscard]] static bool toggleColorScheme()
+{
+    QStyleHints *styleHints = QGuiApplication::styleHints();
+    QSignalSpy colorSchemeChangedSpy(styleHints, &QStyleHints::colorSchemeChanged);
+    if (!colorSchemeChangedSpy.isValid())
+        return false;
+
+    const Qt::ColorScheme newColorScheme =
+        styleHints->colorScheme() == Qt::ColorScheme::Dark
+        ? Qt::ColorScheme::Light : Qt::ColorScheme::Dark;
+
+    styleHints->setColorScheme(newColorScheme);
+
+    if (!colorSchemeChangedSpy.wait(1000) && colorSchemeChangedSpy.isEmpty())
+        return false;
+
+    return styleHints->colorScheme() == newColorScheme;
+}
+
 class tst_StyleKit : public QObject
 {
     Q_OBJECT
@@ -60,6 +87,9 @@ private slots:
     void addOrRemoveStyleReaderWhileChangingTheme();
     void changeThemeWhileChangingTheme();
     void addOrRemoveStyleWhileIteratingStyles();
+    void emitStyleResetWhenStyleIsReapplied();
+    void colorSchemeChanged_data();
+    void colorSchemeChanged();
     void emitControlPropertyChangedInAllRelevantStyleReaders();
     void emitDelegatePropertyChangedInAllRelevantStyleReaders();
     void emitControlPropertyChangedInFallbackStyle();
@@ -603,6 +633,14 @@ void tst_StyleKit::addOrRemoveStyleWhileIteratingStyles()
     QList<QPointer<QQStyleKitStyle>> styles;
     QList<QPointer<QQStyleKitStyle>> addedStyles;
 
+    QQStyleKitStyle fallbackFallbackStyle;
+    fallbackFallbackStyle.componentComplete();
+    QVERIFY(fallbackFallbackStyle.loaded());
+
+    QQStyleKitStyle sharedFallbackStyle;
+    sharedFallbackStyle.componentComplete();
+    QVERIFY(sharedFallbackStyle.loaded());
+
     auto *attached = QQStyleKit::qmlAttachedProperties();
     QVERIFY(attached);
 
@@ -611,10 +649,6 @@ void tst_StyleKit::addOrRemoveStyleWhileIteratingStyles()
         qDeleteAll(styles);
         qDeleteAll(addedStyles);
     });
-
-    QQStyleKitStyle sharedFallbackStyle;
-    sharedFallbackStyle.button()->setSpacing(11);
-    sharedFallbackStyle.componentComplete();
 
     for (int i = 0; i < styleCount; ++i) {
         auto *s = new QQStyleKitStyle;
@@ -630,13 +664,11 @@ void tst_StyleKit::addOrRemoveStyleWhileIteratingStyles()
     QQStyleKitReader currentReader;
     currentReader.setControlType(QQStyleKitReader::ControlType::Button);
     currentReader.setCompleted(true);
-    QCOMPARE(currentReader.spacing(), 11);
 
     QQStyleKitReader middleReader;
     middleReader.setControlType(QQStyleKitReader::ControlType::Button);
     middleReader.setCompleted(true);
     middleReader.setExplicitStyle(styles[emittingStyle]);
-    QCOMPARE(middleReader.spacing(), 11);
 
     QSignalSpy currentSpy(&currentReader, &QQStyleKitReader::spacingChanged);
     QSignalSpy middleSpy(&middleReader, &QQStyleKitReader::spacingChanged);
@@ -647,7 +679,7 @@ void tst_StyleKit::addOrRemoveStyleWhileIteratingStyles()
      * QQStyleKitStyle::forEachStyle() to iterate and reapply the styles, since they all
      * depend on a change to the fallback style.
      * The styles are reapplied in the order they were created, so when the reader of the middle
-     * style is notified about the theme change, the iteration has already passed the first style,
+     * style is notified about the style change, the iteration has already passed the first style,
      * but has not yet reached the current style. Ensure that deleting the first style at that
      * point is safe, and that it doesn't cause the iteration to fail. Also ensure that adding a lot
      * of new styles at this point, which typically cause the list that forEachStyle() iterates to
@@ -663,7 +695,7 @@ void tst_StyleKit::addOrRemoveStyleWhileIteratingStyles()
         }
     });
 
-    sharedFallbackStyle.setThemeName("Dark");
+    sharedFallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
 
     // Verify that the spacingChanged connection above ran
     QVERIFY(stylesChangedFromHandler);
@@ -838,6 +870,104 @@ void tst_StyleKit::changeThemeWhileChangingTheme()
         QVERIFY2(notifyCount[i] > 0,
                  qPrintable(QStringLiteral("reader %1 got no changed signals").arg(i)));
     }
+}
+
+void tst_StyleKit::emitStyleResetWhenStyleIsReapplied()
+{
+    /* __styleReset is emitted whenever a style has been reapplied, that is, whenever
+     * something that can change the properties it resolves has changed, like its
+     * theme or its fallback style. Since a style also resolves properties from the
+     * styles it falls back to, a change in a fallback style emits __styleReset in
+     * every style that depends on it as well. */
+    LOAD_STYLE(fallbackStyleWithThemes.qml)
+    QQStyleKitStyle *fallbackStyle = style.data();
+    QVERIFY(fallbackStyle->loaded());
+    QCOMPARE(fallbackStyle->themeName(), "Light"_L1);
+
+    QQStyleKitStyle topLevelStyle;
+    topLevelStyle.setThemeName("Light");
+    topLevelStyle.componentComplete();
+    QVERIFY(topLevelStyle.loaded());
+
+    QSignalSpy topLevelStyleResetSpy(&topLevelStyle, &QQStyleKitStyle::__styleReset);
+    QSignalSpy fallbackTopLevelStyleResetSpy(fallbackStyle, &QQStyleKitStyle::__styleReset);
+    QVERIFY(topLevelStyleResetSpy.isValid());
+    QVERIFY(fallbackTopLevelStyleResetSpy.isValid());
+
+    // Changing the fallback style changes the top-level
+    topLevelStyle.setFallbackStyle(fallbackStyle);
+    QCOMPARE(topLevelStyleResetSpy.count(), 1);
+    QCOMPARE(fallbackTopLevelStyleResetSpy.count(), 0);
+
+    // A theme change in the fallback affects the top-level
+    fallbackStyle->setThemeName("Dark");
+    QCOMPARE(topLevelStyleResetSpy.count(), 2);
+    QCOMPARE(fallbackTopLevelStyleResetSpy.count(), 1);
+
+    // Removing the fallback affects only the top-level
+    topLevelStyle.setFallbackStyle(nullptr);
+    QCOMPARE(topLevelStyleResetSpy.count(), 3);
+    QCOMPARE(fallbackTopLevelStyleResetSpy.count(), 1);
+
+    // Once removed, a theme change in the fallback no longer affects the top-level
+    fallbackStyle->setThemeName("Light");
+    QCOMPARE(topLevelStyleResetSpy.count(), 3);
+    QCOMPARE(fallbackTopLevelStyleResetSpy.count(), 2);
+}
+
+void tst_StyleKit::colorSchemeChanged_data()
+{
+    QTest::addColumn<bool>("topLevelUsesSystemTheme");
+    QTest::addColumn<bool>("fallbackUsesSystemTheme");
+    QTest::addColumn<int>("expectedTopLevelStyleResetCount");
+    QTest::addColumn<int>("expectedFallbackStyleResetCount");
+
+    QTest::newRow("no system theme") << false << false << 0 << 0;
+    QTest::newRow("system theme in top-level") << true << false << 1 << 0;
+    QTest::newRow("system theme in fallback") << false << true << 1 << 1;
+    QTest::newRow("system theme in both") << true << true << 1 << 1;
+}
+
+void tst_StyleKit::colorSchemeChanged()
+{
+    /* When the color scheme changes, only the styles that use the "System" theme
+     * need to recreate their theme and emit __styleReset. In addition, a style that
+     * has such a style in its fallback chain resolves properties from it, so it should
+     * emit __styleReset as well. But a fallback style doesn't depend on the styles
+     * that fall back to it, so it should not be affected by them. */
+    QFETCH(bool, topLevelUsesSystemTheme);
+    QFETCH(bool, fallbackUsesSystemTheme);
+    QFETCH(int, expectedTopLevelStyleResetCount);
+    QFETCH(int, expectedFallbackStyleResetCount);
+
+    LOAD_STYLE(fallbackStyleWithThemes.qml)
+    QQStyleKitStyle *fallbackStyle = style.data();
+    QVERIFY(fallbackStyle->loaded());
+
+    /* The top-level style needs a light and a dark theme for its theme to actually
+     * change with the color scheme, so we create it from the same file as LOAD_STYLE
+     * used (fallbackStyleWithThemes.qml). */
+    QScopedPointer<QQStyleKitStyle> topLevelStyle(
+            qobject_cast<QQStyleKitStyle *>(component.create()));
+    QVERIFY(topLevelStyle);
+    QVERIFY(topLevelStyle->loaded());
+    topLevelStyle->setFallbackStyle(fallbackStyle);
+
+    // Set the themes before creating the spies, since setting them emits __styleReset
+    topLevelStyle->setThemeName(topLevelUsesSystemTheme ? "System" : "Light");
+    fallbackStyle->setThemeName(fallbackUsesSystemTheme ? "System" : "Light");
+
+    QSignalSpy topLevelStyleResetSpy(topLevelStyle.data(), &QQStyleKitStyle::__styleReset);
+    QSignalSpy fallbackStyleResetSpy(fallbackStyle, &QQStyleKitStyle::__styleReset);
+    QVERIFY(topLevelStyleResetSpy.isValid());
+    QVERIFY(fallbackStyleResetSpy.isValid());
+
+    auto restoreColorScheme = qScopeGuard([] { QGuiApplication::styleHints()->unsetColorScheme(); });
+    if (!toggleColorScheme())
+        QSKIP("This platform does not support changing the color scheme");
+
+    QCOMPARE(topLevelStyleResetSpy.count(), expectedTopLevelStyleResetCount);
+    QCOMPARE(fallbackStyleResetSpy.count(), expectedFallbackStyleResetCount);
 }
 
 void tst_StyleKit::emitControlPropertyChangedInAllRelevantStyleReaders()

@@ -184,6 +184,18 @@ QT_BEGIN_NAMESPACE
     \sa themeName, customThemeNames
 */
 
+/*!
+    \qmlsignal Style::__styleReset()
+    \internal
+
+    This signal is emitted when this style, or a \l {fallbackStyle}{fallback style}
+    it depends on, has changed in such a way that every property resolved from
+    this style should be considered changed. This includes, for example, theme
+    changes.
+
+    \sa theme, themeName, fallbackStyle
+*/
+
 static const QString kSystem = "System"_L1;
 static const QString kLight = "Light"_L1;
 static const QString kDark = "Dark"_L1;
@@ -194,6 +206,20 @@ QQStyleKitStyle::QQStyleKitStyle(QObject *parent)
     , m_themeName(kSystem)
 {
     s_allStyles.append(this);
+
+    /* When the system color scheme changes, updateColorSchemeChanged() updates every
+     * style that has a theme that depends on it. Since it handles all the styles in
+     * one go, we use a single connection for the whole application. The receiver
+     * is styleHints() rather than this, since the connection needs to outlive the
+     * style that happened to be created first. And we store the connection rather
+     * than a bool, so that we reconnect if the QGuiApplication (and with it
+     * styleHints()) is recreated, which can happen in tests. */
+    static QMetaObject::Connection colorSchemeConnection;
+    if (!colorSchemeConnection) {
+        QStyleHints *hints = QGuiApplication::styleHints();
+        colorSchemeConnection = connect(hints, &QStyleHints::colorSchemeChanged,
+            hints, &QQStyleKitStyle::updateColorSchemeChanged);
+    }
 }
 
 QQStyleKitStyle::~QQStyleKitStyle()
@@ -202,6 +228,39 @@ QQStyleKitStyle::~QQStyleKitStyle()
 
     if (m_theme)
         m_theme->deleteLater();
+}
+
+void QQStyleKitStyle::updateColorSchemeChanged()
+{
+    /* Recreate the theme in all styles (both top-level and fallback) with themeName == "System"
+     * to match the OS color scheme, and reapply all styles that depend on any of them. */
+    QVarLengthArray<QPointer<QQStyleKitStyle>, 4> affectedStyles;
+
+    // Recreate the theme of every style that follows the system color scheme
+    forEachStyle([&affectedStyles](QQStyleKitStyle *style) {
+        if (QString::compare(style->themeName(), kSystem, Qt::CaseInsensitive) != 0)
+            return;
+        if (style->recreateTheme())
+            affectedStyles.append(style);
+    });
+
+    if (affectedStyles.isEmpty())
+        return;
+
+    /* Reapply every style that was affected directly, as well as every style that has an
+     * affected style in its fallback chain. Doing so also for styles that no StyleReader
+     * reads from is both cheap and necessary. Cheap, because resetReadersForStyle() is a
+     * no-op unless the style is current or has explicit readers. And necessary, because
+     * the palettes and fonts resolved into a style's theme need to be up-to-date already
+     * by the time a StyleReader starts reading from it. */
+    forEachStyle([&affectedStyles](QQStyleKitStyle *style) {
+        for (const QQStyleKitStyle *affected : affectedStyles) {
+            if (affected && style->dependsOn(affected)) {
+                style->reapplyStyle();
+                return;
+            }
+        }
+    });
 }
 
 QQuickPalette *QQStyleKitStyle::palette() const
@@ -332,14 +391,14 @@ void QQStyleKitStyle::setThemeName(const QString &themeName)
     m_themeName = themeName;
 
     if (m_completed) {
-        recreateTheme();
-        reapplyStylesDependingOnThis();
+        if (recreateTheme())
+            reapplyStylesDependingOnThis();
     }
 
     emit themeNameChanged();
 }
 
-void QQStyleKitStyle::recreateTheme()
+bool QQStyleKitStyle::recreateTheme()
 {
     QString effectiveThemeName;
     QQmlComponent *effectiveThemeComponent = nullptr;
@@ -380,8 +439,8 @@ void QQStyleKitStyle::recreateTheme()
     }
 
     if (m_theme) {
-        if (m_effectiveThemeName == effectiveThemeName)
-            return;
+        if (m_currentThemeComponent == effectiveThemeComponent)
+            return false;
 
         m_theme->deleteLater();
         m_theme = nullptr;
@@ -432,6 +491,7 @@ void QQStyleKitStyle::recreateTheme()
 #endif
 
     emit themeChanged();
+    return true;
 }
 
 void QQStyleKitStyle::reapplyStyle()
@@ -449,6 +509,8 @@ void QQStyleKitStyle::reapplyStyle()
 
     QQStyleKitVariation::resetVariationsForStyle(this);
     QQStyleKitReader::resetReadersForStyle(this);
+
+    emit __styleReset();
 }
 
 void QQStyleKitStyle::reapplyStylesDependingOnThis()
