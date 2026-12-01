@@ -69,7 +69,7 @@ public:
     void setThemeName(const QString &themeName);
     QString themeName() const;
     QQStyleKitTheme *theme() const;
-    void recreateTheme();
+    bool recreateTheme();
 
     bool loaded() const;
     bool hasExplicitReaders() const { return m_explicitReaderCount > 0; }
@@ -91,6 +91,7 @@ signals:
     void themeNameChanged();
     void availableThemeNamesChanged();
     void customThemeNamesChanged();
+    void __styleReset();
 
 private:
     void parseThemes();
@@ -99,6 +100,8 @@ private:
     void executeFallbackStyle();
     void syncFromQPalette(const QPalette &palette);
     QPalette effectivePalette() const;
+
+    static void updateColorSchemeChanged();
 
     Q_DISABLE_COPY(QQStyleKitStyle)
 
