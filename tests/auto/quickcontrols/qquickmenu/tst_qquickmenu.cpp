@@ -37,6 +37,7 @@
 #include <QtQuickTemplates2/private/qquickmenu_p_p.h>
 #include <QtQuickTemplates2/private/qquickmenuitem_p.h>
 #include <QtQuickTemplates2/private/qquickmenuseparator_p.h>
+#include <QtQuickTemplates2/private/qquicknativeiconloader_p.h>
 #include <QtQuickTemplates2/private/qquicknativemenuitem_p.h>
 #include <QtQuickTemplates2/private/qquickpopupitem_p_p.h>
 #include <QtQuickTemplates2/private/qquickpopupwindow_p_p.h>
@@ -118,6 +119,7 @@ private slots:
     void nativeDynamicActions();
     void nativeDynamicSubmenus();
     void nativeMenuSeparator();
+    void nativeIcons();
     void AA_DontUseNativeMenuWindows();
     void dontUseNativeMenuWindowsChanges();
     void nativeMixedItems();
@@ -3040,6 +3042,50 @@ void tst_QQuickMenu::nativeMenuSeparator()
         QVERIFY(subMenuSeparatorNativeItem);
         QVERIFY(subMenuSeparatorNativeItem->separator());
     }
+}
+
+void tst_QQuickMenu::nativeIcons()
+{
+    // Undo the setting of AA_DontUseNativeMenuWindows to true from init()
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuWindows, false);
+
+    if (!nativeMenuSupported)
+        QSKIP("Native menus are not supported on this platform");
+
+    QQuickControlsApplicationHelper helper(this, QLatin1String("nativeIcons.qml"));
+    QVERIFY2(helper.ready, helper.failureMessage());
+    QQuickApplicationWindow *window = helper.appWindow;
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+
+    // The native menu items are created from C++, so check that icons
+    // set via icon.source are still loaded (which requires a QML engine).
+    auto verifyIconLoaded = [](QQuickNativeMenuItem *nativeItem) {
+        QVERIFY(nativeItem);
+        QVERIFY(!nativeItem->effectiveIcon().source().isEmpty());
+        QQuickPixmap *iconLoader = nativeItem->iconLoader();
+        QTRY_VERIFY(iconLoader->isReady());
+        QVERIFY(!iconLoader->image().isNull());
+    };
+
+    QQuickMenu *contextMenu = window->property("contextMenu").value<QQuickMenu*>();
+    QVERIFY(contextMenu);
+    auto *contextMenuPrivate = QQuickMenuPrivate::get(contextMenu);
+    QCOMPARE(contextMenuPrivate->nativeItems.size(), 2);
+
+    // Action
+    verifyIconLoaded(contextMenuPrivate->nativeItems.at(0));
+
+    // Sub-menu
+    auto *subMenuNativeItem = contextMenuPrivate->nativeItems.at(1);
+    QVERIFY(subMenuNativeItem);
+    QVERIFY(subMenuNativeItem->subMenu());
+    verifyIconLoaded(subMenuNativeItem);
+
+    // Action in sub-menu
+    auto *subMenuPrivate = QQuickMenuPrivate::get(subMenuNativeItem->subMenu());
+    QCOMPARE(subMenuPrivate->nativeItems.size(), 1);
+    verifyIconLoaded(subMenuPrivate->nativeItems.at(0));
 }
 
 void tst_QQuickMenu::AA_DontUseNativeMenuWindows()
