@@ -3,6 +3,7 @@
 
 #include <QtTest/qtest.h>
 #include <QtTest/qsignalspy.h>
+#include <QtCore/qtimer.h>
 #include <QtGui/qcursor.h>
 #if QT_CONFIG(shortcut)
 #include <QtGui/qkeysequence.h>
@@ -116,6 +117,7 @@ private slots:
     void customMenuUseRepeaterAsTheContentItem();
     void invalidUrlInImgTag();
     void nativeStatic();
+    void nativeShowHideSignals();
     void nativeDynamicActions();
     void nativeDynamicSubmenus();
     void nativeMenuSeparator();
@@ -2833,6 +2835,49 @@ void tst_QQuickMenu::nativeStatic()
         subMenuAction1MenuItem);
 }
 
+void tst_QQuickMenu::nativeShowHideSignals()
+{
+    if (!nativeMenuSupported)
+        QSKIP("Native menus are not supported on this platform");
+
+    // Showing a native menu may block until the menu is closed, so we
+    // rely on QPlatformMenu::dismiss() to close it from a timer.
+    const QString platformName = QGuiApplication::platformName();
+    if (platformName != QLatin1String("cocoa") && platformName != QLatin1String("ios"))
+        QSKIP("Closing native menus programmatically is not supported on this platform");
+
+    // Undo the setting of AA_DontUseNativeMenuWindows to true from init()
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuWindows, false);
+
+    QQuickControlsApplicationHelper helper(this, QLatin1String("nativeStatic.qml"));
+    QVERIFY2(helper.ready, helper.failureMessage());
+    QQuickApplicationWindow *window = helper.appWindow;
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+
+    QQuickMenu *contextMenu = window->property("contextMenu").value<QQuickMenu*>();
+    QVERIFY(contextMenu);
+    QVERIFY(QQuickMenuPrivate::get(contextMenu)->handle);
+
+    QSignalSpy aboutToShowSpy(contextMenu, &QQuickMenu::aboutToShow);
+    QVERIFY(aboutToShowSpy.isValid());
+    QSignalSpy aboutToHideSpy(contextMenu, &QQuickMenu::aboutToHide);
+    QVERIFY(aboutToHideSpy.isValid());
+
+    int aboutToShowCountWhenOpen = -1;
+    QTimer::singleShot(100, contextMenu, [&] {
+        aboutToShowCountWhenOpen = aboutToShowSpy.size();
+        contextMenu->close();
+    });
+
+    contextMenu->open();
+    QTRY_VERIFY(!contextMenu->isVisible());
+
+    QCOMPARE(aboutToShowCountWhenOpen, 1);
+    QCOMPARE(aboutToShowSpy.size(), 1);
+    QCOMPARE(aboutToHideSpy.size(), 1);
+}
+
 void tst_QQuickMenu::nativeDynamicActions()
 {
     QQuickControlsApplicationHelper helper(this, QLatin1String("nativeEmptyMenu.qml"));
@@ -3145,10 +3190,9 @@ void tst_QQuickMenu::dontUseNativeMenuWindowsChanges()
         window->setHeight(contextMenu->height() + 1);
     QTRY_COMPARE(window->contentItem()->size(), window->size());
 
-    // We can't test that aboutToShow/aboutToHide is emitted for native menus
-    // because when they are shown, the event loop is blocked until they are closed.
-    // So we just check that a native menu is actually in use before going on to test
-    // non-native menus.
+    // Showing and hiding native menus is tested in nativeShowHideSignals,
+    // so we just check that a native menu is actually in use before going
+    // on to test non-native menus.
     auto *contextMenuPrivate = QQuickMenuPrivate::get(contextMenu);
     if (nativeMenuSupported)
         QVERIFY(contextMenuPrivate->handle);

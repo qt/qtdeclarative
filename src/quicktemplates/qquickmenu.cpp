@@ -539,12 +539,7 @@ void QQuickMenuPrivate::syncWithUseNativeMenu()
 
 void QQuickMenuPrivate::setNativeMenuVisible(bool visible)
 {
-    Q_Q(QQuickMenu);
     qCDebug(lcNativeMenus) << "setNativeMenuVisible called with visible" << visible;
-    if (visible)
-        emit q->aboutToShow();
-    else
-        emit q->aboutToHide();
 
     this->visible = visible;
     syncWithNativeMenu();
