@@ -451,12 +451,11 @@ bool QQStyleKitStyle::loaded() const
 
 void QQStyleKitStyle::executeFallbackStyle(bool complete)
 {
-    if (m_fallbackStyle.wasExecuted())
+    if (m_fallbackStyle || m_fallbackStyle.wasExecuted())
         return;
 
     const QString name = "fallbackStyle"_L1;
-    if (!m_fallbackStyle || complete)
-        quickBeginDeferred(this, name, m_fallbackStyle);
+    quickBeginDeferred(this, name, m_fallbackStyle);
     if (complete)
         quickCompleteDeferred(this, name, m_fallbackStyle);
 }
