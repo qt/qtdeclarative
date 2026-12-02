@@ -90,6 +90,7 @@ private slots:
     void snapOneItemResize_data();
     void snapOneItemResize();
     void resetModelDuringDelegateCreation();
+    void onAddReleasedItem();
 
 private:
     void flickWithTouch(QQuickWindow *window, const QPoint &from, const QPoint &to);
@@ -1761,6 +1762,27 @@ void tst_QQuickListView2::resetModelDuringDelegateCreation()
         QVERIFY(index >= 0);
         QVERIFY(index < 15);
     }
+}
+
+void tst_QQuickListView2::onAddReleasedItem()
+{
+    // positionViewAtEnd() releases the delegates created so far while the
+    // insertion is still being applied. Released delegates must not get
+    // ListView.onAdd, and no delegate may get it twice.
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("onAddReleasedItem.qml")));
+    QQuickListView *listView = qobject_cast<QQuickListView *>(window.rootObject());
+    QVERIFY(listView);
+
+    QVERIFY(QMetaObject::invokeMethod(listView, "populate"));
+    listView->forceLayout();
+    QCOMPARE(listView->count(), 50);
+
+    QList<int> added;
+    const QVariantList addedDelegates = listView->property("addedDelegates").toList();
+    for (const QVariant &value : addedDelegates)
+        added << value.toInt();
+    QCOMPARE(QSet<int>(added.cbegin(), added.cend()).size(), added.size());
 }
 
 QTEST_MAIN(tst_QQuickListView2)

@@ -2239,6 +2239,7 @@ bool QQuickItemViewPrivate::applyModelChanges(ChangeResult *totalInsertionResult
 
     QList<FxViewItem *> newItems;
     QList<MovedItem> movingIntoView;
+    pendingAddItems = &newItems;
 
     for (int i=0; i<insertions.size(); i++) {
         bool wasEmpty = visibleItems.isEmpty();
@@ -2258,10 +2259,12 @@ bool QQuickItemViewPrivate::applyModelChanges(ChangeResult *totalInsertionResult
         }
         itemCount += insertions[i].count;
     }
-    for (FxViewItem *item : std::as_const(newItems)) {
+    while (!newItems.isEmpty()) {
+        FxViewItem *item = newItems.takeFirst();
         if (item->attached)
             item->attached->emitAdd();
     }
+    pendingAddItems = nullptr;
 
 #if QT_CONFIG(quick_viewtransitions)
     // for each item that was moved directly into the view as a result of a move(),
@@ -2653,6 +2656,8 @@ bool QQuickItemViewPrivate::releaseItem(FxViewItem *item, QQmlInstanceModel::Reu
         return true;
     if (trackedItem == item)
         trackedItem = nullptr;
+    if (pendingAddItems)
+        pendingAddItems->removeOne(item);
     item->trackGeometry(false);
 
     QQmlInstanceModel::ReleaseFlags flags = {};

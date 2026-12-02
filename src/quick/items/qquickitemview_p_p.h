@@ -262,6 +262,8 @@ public:
     int currentIndex;
     FxViewItem *currentItem;
     FxViewItem *trackedItem;
+    // Items awaiting add() while applyModelChanges() runs
+    QList<FxViewItem *> *pendingAddItems = nullptr;
     QHash<QQuickItem*,int> unrequestedItems;
     int requestedIndex;
     QQuickItemViewChangeSet currentChanges;
