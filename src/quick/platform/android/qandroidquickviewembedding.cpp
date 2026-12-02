@@ -214,19 +214,19 @@ namespace QtAndroidQuickViewEmbedding
         switch (type) {
         case QMetaType::Bool:
             return QVariant::fromValue(
-                    QtJniTypes::Boolean::construct(obj).callMethod<bool>("booleanValue"));
+                    QtJniTypes::Boolean(obj).callMethod<bool>("booleanValue"));
             break;
         case QMetaType::Int:
             return QVariant::fromValue(
-                    QtJniTypes::Integer::construct(obj).callMethod<int>("intValue"));
+                    QtJniTypes::Integer(obj).callMethod<int>("intValue"));
             break;
         case QMetaType::Double:
             return QVariant::fromValue(
-                    QtJniTypes::Double::construct(obj).callMethod<double>("doubleValue"));
+                    QtJniTypes::Double(obj).callMethod<double>("doubleValue"));
             break;
         case QMetaType::Float:
             return QVariant::fromValue(
-                    QtJniTypes::Float::construct(obj).callMethod<float>("floatValue"));
+                    QtJniTypes::Float(obj).callMethod<float>("floatValue"));
             break;
         case QMetaType::QString:
             return QVariant::fromValue(QJniObject(obj).toString());
