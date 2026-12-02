@@ -95,7 +95,7 @@ private:
     void parseThemes();
     void reapplyStyle();
     void reapplyStylesDependingOnThis();
-    void executeFallbackStyle(bool complete = false);
+    void executeFallbackStyle();
     void syncFromQPalette(const QPalette &palette);
     QPalette effectivePalette() const;
 
