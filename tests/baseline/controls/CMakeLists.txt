@@ -5,6 +5,9 @@ if (NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
     cmake_minimum_required(VERSION 3.16)
     project(tst_baseline_controls LANGUAGES C CXX)
     find_package(Qt6BuildInternals REQUIRED COMPONENTS STANDALONE_TEST)
+    # Standalone build: also build the grabber. It outputs to its parent binary dir,
+    # i.e. next to the test executable.
+    add_subdirectory(../scenegraph/scenegrabber scenegrabber)
 endif()
 
 file(GLOB_RECURSE test_data_glob
