@@ -49,6 +49,8 @@ private slots:
     void changeFallbackStyleAtRunTime();
     void setCustomFallbackStyle_data();
     void setCustomFallbackStyle();
+    void nullFallbackStyle();
+    void readFallbackStyleDuringCreation();
     void changeFallbackStyleInFallbackHierarchy();
     void changeFallbackStyleInFallbackHierarchyUpdatesFont();
     void fallbackStyleLoop();
@@ -168,6 +170,98 @@ void tst_StyleKit::setCustomFallbackStyle()
     }
 
     QCOMPARE(style->fallbackStyle(), &customFallbackStyle);
+}
+
+void tst_StyleKit::nullFallbackStyle()
+{
+    /* A Style declared in QML gets a default fallback style from Style.qml. Setting
+     * fallbackStyle to null overrides it, and should leave the style without a fallback
+     * style, also when the property is read while the style is being created. The style
+     * should still be fully usable: properties assigned in the style or its theme should
+     * be read as usual, while unassigned properties should resolve to their default
+     * values, rather than to the values from the default fallback style. */
+    LOAD_STYLE(nullFallbackStyle.qml)
+    QVERIFY(style->loaded());
+    QCOMPARE(style->fallbackStyle(), nullptr);
+    QCOMPARE(style->property("fallbackChainLength").toInt(), 1);
+    QVERIFY(style->dependsOn(style.data()));
+
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+    reader.setExplicitStyle(style.data());
+
+    QCOMPARE(reader.spacing(), 3);       // from the style
+    QCOMPARE(reader.topPadding(), 4);    // from the theme
+    QCOMPARE(reader.bottomPadding(), 0); // unassigned, the default fallback style would give 5
+
+    /* Fonts and palettes are resolved through the fallback chain as well. Since
+     * none are assigned, they should end up the same as for a style created from
+     * c++, which never had a fallback style to begin with. */
+    QQStyleKitStyle styleWithoutFallback;
+    styleWithoutFallback.componentComplete();
+    QVERIFY(styleWithoutFallback.loaded());
+    QCOMPARE(styleWithoutFallback.fallbackStyle(), nullptr);
+
+    QQStyleKitReader readerWithoutFallback;
+    readerWithoutFallback.setControlType(QQStyleKitReader::ControlType::Button);
+    readerWithoutFallback.setCompleted(true);
+    readerWithoutFallback.setExplicitStyle(&styleWithoutFallback);
+    QCOMPARE(reader.font(), readerWithoutFallback.font());
+    QCOMPARE(reader.effectivePalette(), readerWithoutFallback.effectivePalette());
+
+    // Recreating the theme should work without a fallback style. There is no dark
+    // theme, so the value assigned in the light theme should go away.
+    style->setThemeName("Dark"_L1);
+    QCOMPARE(reader.spacing(), 3);
+    QCOMPARE(reader.topPadding(), 0);
+    style->setThemeName("Light"_L1);
+    QCOMPARE(reader.topPadding(), 4);
+
+    // Assigning a fallback style at run-time should make its values visible
+    QQStyleKitStyle fallbackStyle;
+    fallbackStyle.componentComplete();
+    QVERIFY(fallbackStyle.loaded());
+    fallbackStyle.button()->setSpacing(7);
+    fallbackStyle.button()->setBottomPadding(8);
+
+    style->setFallbackStyle(&fallbackStyle);
+    QCOMPARE(style->fallbackStyle(), &fallbackStyle);
+    QCOMPARE(style->property("fallbackChainLength").toInt(), 2);
+    QVERIFY(style->dependsOn(&fallbackStyle));
+    QCOMPARE(reader.spacing(), 3);
+    QCOMPARE(reader.bottomPadding(), 8);
+
+    // And setting it back to null should remove them again
+    style->setFallbackStyle(nullptr);
+    QCOMPARE(style->fallbackStyle(), nullptr);
+    QCOMPARE(style->property("fallbackChainLength").toInt(), 1);
+    QVERIFY(!style->dependsOn(&fallbackStyle));
+    QCOMPARE(reader.spacing(), 3);
+    QCOMPARE(reader.bottomPadding(), 0);
+}
+
+void tst_StyleKit::readFallbackStyleDuringCreation()
+{
+    /* Reading fallbackStyle while the style is being created should not instantiate
+     * the deferred default fallback style prematurely. Instead it should be created,
+     * and completed, as a part of completing the style, so that it ends up fully
+     * loaded, and the style can read values from it. */
+    LOAD_STYLE(readFallbackStyleDuringCreation.qml)
+    QVERIFY(style->loaded());
+
+    QQStyleKitStyle *fallbackStyle = style->fallbackStyle();
+    QVERIFY(fallbackStyle);
+    QVERIFY(fallbackStyle->loaded());
+    QCOMPARE(style->property("fallbackChainLength").toInt(), 2);
+
+    QQStyleKitReader reader;
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+    reader.setExplicitStyle(style.data());
+
+    // The default fallback style assigns a padding of 5 to all controls
+    QCOMPARE(reader.bottomPadding(), 5);
 }
 
 void tst_StyleKit::changeFallbackStyleInFallbackHierarchy()

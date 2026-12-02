@@ -229,10 +229,6 @@ QQmlComponent *QQStyleKitStyle::light() const
 
 QQStyleKitStyle *QQStyleKitStyle::fallbackStyle() const
 {
-    if (!m_fallbackStyle) {
-        auto *self = const_cast<QQStyleKitStyle *>(this);
-        self->executeFallbackStyle();
-    }
     return m_fallbackStyle;
 }
 
@@ -495,26 +491,24 @@ bool QQStyleKitStyle::loaded() const
 bool QQStyleKitStyle::dependsOn(const QQStyleKitStyle *style) const
 {
     /* Returns \c true if \a style is this style or one of its (nested)
-     * fallback styles; otherwise returns \c false.
-     * Note: read m_fallbackStyle directly rather than going through fallbackStyle(),
-     * since the latter will instantiate a deferred fallback style as a side effect.
-     * The chain cannot contain a loop, since setFallbackStyle() refuses to create one. */
-    for (const QQStyleKitStyle *fallback = this; fallback; fallback = fallback->m_fallbackStyle.data()) {
+     * fallback styles; otherwise returns \c false. */
+    for (const QQStyleKitStyle *fallback = this; fallback; fallback = fallback->fallbackStyle()) {
         if (style == fallback)
             return true;
     }
     return false;
 }
 
-void QQStyleKitStyle::executeFallbackStyle(bool complete)
+void QQStyleKitStyle::executeFallbackStyle()
 {
-    if (m_fallbackStyle || m_fallbackStyle.wasExecuted())
+    if (m_fallbackStyle) {
+        // A fallback style was already explicitly set by the application
         return;
+    }
 
     const QString name = "fallbackStyle"_L1;
     quickBeginDeferred(this, name, m_fallbackStyle);
-    if (complete)
-        quickCompleteDeferred(this, name, m_fallbackStyle);
+    quickCompleteDeferred(this, name, m_fallbackStyle);
 }
 
 void QQStyleKitStyle::syncFromQPalette(const QPalette &palette)
@@ -539,7 +533,7 @@ void QQStyleKitStyle::componentComplete()
     Q_ASSERT(!m_completed);
     QQStyleKitControls::componentComplete();
 
-    executeFallbackStyle(true);
+    executeFallbackStyle();
     parseThemes();
     recreateTheme();
 
