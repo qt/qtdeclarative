@@ -979,6 +979,17 @@ struct CppQListBarSet
     QML_SEQUENTIAL_CONTAINER(QBarSet *)
 };
 
+class AnonymousStructured
+{
+    Q_GADGET
+    QML_ANONYMOUS
+    QML_STRUCTURED_VALUE
+    Q_PROPERTY(int i MEMBER m_i FINAL)
+
+private:
+    int m_i;
+};
+
 class tst_qmltyperegistrar : public QObject
 {
     Q_OBJECT
@@ -1035,6 +1046,7 @@ private slots:
     void valueTypeList();
     void constructibleValueType();
     void structuredValueType();
+    void anonymousStructuredValueType();
     void anonymousAndUncreatable();
     void omitInvisible();
     void typedEnum();

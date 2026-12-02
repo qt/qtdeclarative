@@ -136,7 +136,7 @@ struct Q_QML_EXPORT QQmlPointValueType : private QPoint
     QML_ANONYMOUS
     QML_FOREIGN(QPoint)
     QML_EXTENDED(QQmlPointValueType)
-    QML_STRUCTURED_VALUE
+    QML_CONSTRUCTIBLE_VALUE
 
 public:
     QQmlPointValueType() = default;
@@ -178,7 +178,7 @@ struct Q_QML_EXPORT QQmlSizeValueType : private QSize
     QML_ANONYMOUS
     QML_FOREIGN(QSize)
     QML_EXTENDED(QQmlSizeValueType)
-    QML_STRUCTURED_VALUE
+    QML_CONSTRUCTIBLE_VALUE
 
 public:
     QQmlSizeValueType() = default;
@@ -242,7 +242,7 @@ struct Q_QML_EXPORT QQmlRectValueType : private QRect
     QML_ANONYMOUS
     QML_FOREIGN(QRect)
     QML_EXTENDED(QQmlRectValueType)
-    QML_STRUCTURED_VALUE
+    QML_CONSTRUCTIBLE_VALUE
 
 public:
     QQmlRectValueType() = default;
@@ -302,7 +302,7 @@ struct Q_QML_EXPORT QQmlMarginsValueType : private QMargins
     QML_ANONYMOUS
     QML_FOREIGN(QMargins)
     QML_EXTENDED(QQmlMarginsValueType)
-    QML_STRUCTURED_VALUE
+    QML_CONSTRUCTIBLE_VALUE
 
 public:
     QQmlMarginsValueType() = default;

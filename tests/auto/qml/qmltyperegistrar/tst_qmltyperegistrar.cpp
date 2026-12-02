@@ -866,10 +866,23 @@ void tst_qmltyperegistrar::structuredValueType()
         lineNumber: 570
         name: "Structured"
         accessSemantics: "value"
-        exports: ["QmlTypeRegistrarTest/structured 1.0"]
         isStructured: true
+        exports: ["QmlTypeRegistrarTest/structured 1.0"]
         exportMetaObjectRevisions: [256]
         Property { name: "i"; type: "int"; index: 0; lineNumber: 575; isFinal: true }
+    })"));
+}
+
+void tst_qmltyperegistrar::anonymousStructuredValueType()
+{
+    QVERIFY(qmltypesData.contains(
+    R"(Component {
+        file: "tst_qmltyperegistrar.h"
+        lineNumber: 982
+        name: "AnonymousStructured"
+        accessSemantics: "value"
+        isStructured: true
+        Property { name: "i"; type: "int"; index: 0; lineNumber: 987; isFinal: true }
     })"));
 }
 
