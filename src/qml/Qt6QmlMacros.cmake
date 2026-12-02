@@ -1399,7 +1399,22 @@ function(_qt_internal_list_to_ini list_var)
 endfunction()
 
 function(_qt_internal_collect_qrc_files_with_dependencies out_var target)
-    __qt_internal_collect_all_target_dependencies(${target} dependency_targets)
+    # TODO: Address as part of QTBUG-152973
+    # Use a dedicated dictionary: __qt_internal_walk_libs memoizes its results, and sharing the
+    # memo of __qt_internal_collect_all_target_dependencies with the static plugin import
+    # finalizers would make them see dependency lists that predate their plugin links.
+    set(dependency_targets "")
+    get_target_property(link_libraries ${target} LINK_LIBRARIES)
+    foreach(link_library IN LISTS link_libraries)
+        if(NOT TARGET "${link_library}")
+            continue()
+        endif()
+        list(APPEND dependency_targets "${link_library}")
+        __qt_internal_walk_libs("${link_library}" walked_targets _discarded_rcc_objects
+            "qt_qmlls_build_ini_targets_dict" "collect_targets")
+        list(APPEND dependency_targets ${walked_targets})
+    endforeach()
+    list(REMOVE_DUPLICATES dependency_targets)
 
     set(qrc_files "")
     foreach(current_target IN ITEMS ${target} LISTS dependency_targets)
