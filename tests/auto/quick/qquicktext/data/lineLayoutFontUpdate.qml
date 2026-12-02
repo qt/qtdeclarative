@@ -15,6 +15,7 @@ Item {
         text: "Example multiline text"
         wrapMode: Text.WordWrap
         width: 100
+        font.pixelSize: 14
         onLineLaidOut: (line) => {
             if (line.number < 1) {
                 line.x += 40;
