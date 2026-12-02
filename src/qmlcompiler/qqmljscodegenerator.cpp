@@ -18,6 +18,7 @@
 
 #include <QtCore/qdir.h>
 #include <QtCore/qfileinfo.h>
+#include <QtCore/qmath.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -1553,21 +1554,21 @@ void QQmlJSCodeGenerator::generate_GetLookupHelper(int index)
 
         double value{};
         if (name == u"E") {
-            value = std::exp(1.0);
+            value = M_E;
         } else if (name == u"LN10") {
-            value = log(10.0);
+            value = M_LN10;
         } else if (name == u"LN2") {
-            value = log(2.0);
+            value = M_LN2;
         } else if (name == u"LOG10E") {
-            value = log10(std::exp(1.0));
+            value = M_LOG10E;
         } else if (name == u"LOG2E") {
-            value = log2(std::exp(1.0));
+            value = M_LOG2E;
         } else if (name == u"PI") {
-            value = 3.14159265358979323846;
+            value = M_PI;
         } else if (name == u"SQRT1_2") {
-            value = std::sqrt(0.5);
+            value = M_SQRT1_2;
         } else if (name == u"SQRT2") {
-            value = std::sqrt(2.0);
+            value = M_SQRT2;
         } else {
             Q_UNREACHABLE();
         }

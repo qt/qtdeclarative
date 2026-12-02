@@ -45,6 +45,7 @@
 #include <QtCore/qprocess.h>
 #endif
 
+#include <QtCore/qmath.h>
 #include <QtCore/qscopeguard.h>
 #include <QtCore/qtemporarydir.h>
 
@@ -4512,14 +4513,14 @@ void tst_QmlCppCodegen::mathStaticProperties()
 
     // Approximate values based on
     // https://262.ecma-international.org/14.0/#sec-value-properties-of-the-math-object
-    QCOMPARE(object->property("e").toDouble(), 2.7182818284590452354);
-    QCOMPARE(object->property("ln10").toDouble(), 2.302585092994046);
-    QCOMPARE(object->property("ln2").toDouble(), 0.6931471805599453);
-    QCOMPARE(object->property("log10e").toDouble(), 0.4342944819032518);
-    QCOMPARE(object->property("log2e").toDouble(), 1.4426950408889634);
-    QCOMPARE(object->property("pi").toDouble(), 3.1415926535897932);
-    QCOMPARE(object->property("sqrt1_2").toDouble(), 0.7071067811865476);
-    QCOMPARE(object->property("sqrt2").toDouble(), 1.4142135623730951);
+    QCOMPARE(object->property("e").toDouble(), M_E);
+    QCOMPARE(object->property("ln10").toDouble(), M_LN10);
+    QCOMPARE(object->property("ln2").toDouble(), M_LN2);
+    QCOMPARE(object->property("log10e").toDouble(), M_LOG10E);
+    QCOMPARE(object->property("log2e").toDouble(), M_LOG2E);
+    QCOMPARE(object->property("pi").toDouble(), M_PI);
+    QCOMPARE(object->property("sqrt1_2").toDouble(), M_SQRT1_2);
+    QCOMPARE(object->property("sqrt2").toDouble(), M_SQRT2);
 }
 
 void tst_QmlCppCodegen::mergeSideEffects()
