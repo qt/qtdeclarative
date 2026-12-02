@@ -38,12 +38,11 @@
     place them in a manually set-up \l QQuickWidget.
 
     QQuickWidget also manages resizing the view and the root item. By default,
-    the \l {QQuickWidget::} {resizeMode} is set to
-    \l {QQuickWidget::} {SizeViewToRootObject}, which will
-    load the component and resize it to fit the view. Alternatively,
-    you can set \l {QQuickWidget::} {resizeMode} to
-    \l {QQuickWidget::SizeViewToRootObject} {SizeViewToRootObject}, which will
-    resize the view to the root item.
+    the \l{QQuickWidget::}{resizeMode} is set to
+    \l{QQuickWidget::}{SizeViewToRootObject}, which resizes the view to the size
+    of the root item. Alternatively, you can set \l{QQuickWidget::}{resizeMode}
+    to \l{QQuickWidget::}{SizeRootObjectToView}, which resizes the root item to
+    the size of the view.
 
     \section1 Using the Module
 

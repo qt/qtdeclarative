@@ -585,10 +585,11 @@ QImage QQuickWidgetPrivate::grabFramebuffer()
     you can connect to the statusChanged() signal and monitor for QQuickWidget::Error.
     The errors are available via QQuickWidget::errors().
 
-    QQuickWidget also manages sizing of the view and root object. By default, the \l resizeMode
-    is SizeViewToRootObject, which will load the component and resize it to the
-    size of the view. Alternatively the resizeMode may be set to SizeRootObjectToView which
-    will resize the view to the size of the root object.
+    QQuickWidget also manages sizing of the view and root object. By default,
+    the \l resizeMode is \l SizeViewToRootObject, which resizes
+    the view to the size of the root object. Alternatively, you can set the
+    \l resizeMode to \l SizeRootObjectToView, which resizes the
+    root object to the size of the view.
 
     \section1 Performance Considerations
 
