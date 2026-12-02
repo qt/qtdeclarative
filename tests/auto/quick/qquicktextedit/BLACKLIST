@@ -1,14 +1,8 @@
-# QTBUG-82052
-[linkHover]
-macos
-
 [hAlignVisual]
 sles
 
 # QTBUG-103098
 [hAlignVisual]
-android
-[linkHover]
 android
 [cursorVisible]
 android
