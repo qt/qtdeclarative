@@ -102,6 +102,7 @@ private slots:
     void keepObjectMovedUnderMarkedRoot_data();
     void keepObjectMovedUnderMarkedRoot();
     void takeOverAfterDestroyDecision();
+    void copyPersistentValueDuringMarking();
     void variantAssociationObjectMarksMember();
     void jittedSetLookupDoesNotLeaveGarbageOnJSStack();
 
@@ -1312,6 +1313,57 @@ void tst_qv4mm::takeOverAfterDestroyDecision()
     QVERIFY(child);
     QCOMPARE(child->parent(), &holder);
     QCOMPARE(QQmlProperty::read(child, "value").toInt(), 0);
+}
+
+// MarkPersistentValues marks the persistent values incrementally. Assigning a source persistent
+// value to a target whose slot the iterator has already passed has to mark the value. Otherwise,
+// if the source is gone before the iterator reaches it, nothing marks the value.
+void tst_qv4mm::copyPersistentValueDuringMarking()
+{
+    QJSEngine engine;
+    QV4::ExecutionEngine *v4 = engine.handle();
+    QV4::Scope scope(v4);
+
+    // Objects referenced only by persistent values, not by any stack slot.
+    const auto newObject = [&](int x) {
+        QV4::Scope inner(v4);
+        QV4::ScopedObject object(inner, v4->newObject());
+        QV4::ScopedString key(inner, v4->newString(u"x"_s));
+        object->put(key, QV4::Value::fromInt32(x));
+        return object->d();
+    };
+
+    // Enough slots to cover multiple slices of marking so we can stop between source and target
+    QV4::Heap::Object *object = newObject(42);
+    auto source = std::make_unique<QV4::PersistentValue>(v4, QV4::Value::fromHeapObject(object));
+    std::vector<QV4::PersistentValue> fillers;
+    fillers.reserve(2048);
+    for (int i = 0; i < 2048; ++i)
+        fillers.emplace_back(v4, QV4::Value::fromInt32(i));
+    QV4::Heap::Object *marker = newObject(0);
+    QV4::PersistentValue target(v4, QV4::Value::fromHeapObject(marker));
+
+    // Mark persistent values until the iterator has passed the target, but not the source.
+    startGcAndRunUntil(v4, QV4::GCState::MarkPersistentValues);
+    QV4::GCStateMachine *sm = v4->memoryManager->gcStateMachine.get();
+    while (sm->state == QV4::GCState::MarkPersistentValues && !marker->isMarked()) {
+        QV4::GCStateInfo &stateInfo = sm->stateInfoMap[int(sm->state)];
+        sm->state = stateInfo.execute(sm, sm->stateData);
+    }
+    QCOMPARE(sm->state, QV4::GCState::MarkPersistentValues);
+    QVERIFY(marker->isMarked());
+    QVERIFY(!object->isMarked());
+
+    target = *source;
+    source.reset();
+
+    QVERIFY(v4->memoryManager->tryForceGCCompletion());
+
+    QVERIFY(object->inUse());
+    QV4::ScopedObject targetObject(scope, target.value());
+    QVERIFY(targetObject);
+    QV4::ScopedString key(scope, v4->newString(u"x"_s));
+    QCOMPARE(targetObject->get(key), QV4::Encode(42));
 }
 
 void tst_qv4mm::variantAssociationObjectMarksMember()

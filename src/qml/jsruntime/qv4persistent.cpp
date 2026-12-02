@@ -284,7 +284,7 @@ PersistentValue &PersistentValue::operator=(const PersistentValue &other)
 
     Q_ASSERT(engine() == other.engine());
 
-    *val = *other.val;
+    set(other.engine(), *other.val);
     return *this;
 }
 
