@@ -31,8 +31,6 @@ T.DialogButtonBox {
 
     alignment: count === 1 ? Qt.AlignRight : undefined
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader

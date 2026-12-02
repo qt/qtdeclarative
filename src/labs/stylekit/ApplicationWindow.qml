@@ -22,8 +22,6 @@ T.ApplicationWindow {
 
     color: styleReader.background.color
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader

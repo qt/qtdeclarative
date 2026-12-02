@@ -31,8 +31,6 @@ T.TabButton {
     icon.width: 24
     icon.height: 24
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -43,6 +41,7 @@ T.TabButton {
         hovered: control.hovered || control.pressed
         pressed: control.pressed
         palette: control.palette
+        font: control.font
     }
 
     contentItem: IconLabel {
@@ -53,7 +52,7 @@ T.TabButton {
         icon: control.icon
         text: control.text
         textFormat: control.textFormat
-        font: control.font
+        font: styleReader.text.font
         defaultIconColor: styleReader.text.color
         color: defaultIconColor
         alignment: styleReader.text.alignment

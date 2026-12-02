@@ -30,7 +30,6 @@ T.HeaderViewDelegate {
     bottomInset: styleReader.background.bottomMargin
 
     spacing: styleReader.spacing
-    font: styleReader.font
 
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
@@ -43,6 +42,7 @@ T.HeaderViewDelegate {
         pressed: control.pressed
         highlighted: control.highlighted
         palette: control.palette
+        font: control.font
         vertical: true
     }
 
@@ -50,7 +50,7 @@ T.HeaderViewDelegate {
         color: styleReader.text.color
         text: control.text
         textFormat: control.textFormat
-        font: styleReader.font
+        font: styleReader.text.font
 
         horizontalAlignment: styleReader.text.alignment & Qt.AlignHorizontal_Mask
         verticalAlignment: styleReader.text.alignment & Qt.AlignVertical_Mask

@@ -27,7 +27,7 @@ T.TextField {
     rightInset: styleReader.background.rightMargin
     bottomInset: styleReader.background.bottomMargin
 
-    font: styleReader.font
+    font: styleReader.text.font
 
     color: styleReader.text.color
     verticalAlignment: styleReader.text.alignment & Qt.AlignVertical_Mask

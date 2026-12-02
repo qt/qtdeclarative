@@ -1154,7 +1154,7 @@ void QStyleKitStylePrivate::refreshStyleFont(QWidget *widget)
     const QQSK::State currentState = resolvedStateFor(controlType, opt.state, targetWidget);
 
     shared->setControlTypeAndState(controlType, currentState, false);
-    setStyleFont(widget, shared->font());
+    setStyleFont(widget, shared->text()->font());
 }
 
 void QStyleKitStylePrivate::unsetStylePalette(QWidget *widget)
@@ -1625,7 +1625,7 @@ const QQStyleKitIndicatorWithSubTypes *QStyleKitStylePrivate::QQStyleKitResolved
 
 QFont QStyleKitStylePrivate::QQStyleKitResolved::font() const
 {
-    return reader ? reader->font() : QFont();
+    return reader ? reader->text()->font() : QFont();
 }
 
 void QStyleKitStylePrivate::QQStyleKitResolved::drawBackground(const QRectF &rect,
@@ -1765,11 +1765,10 @@ QStyleKitStylePrivate::resolveLayout(QQStyleKitReader::ControlType type, QStyle:
     const QQSK::State resolvedState = resolvedStateFor(type, state);
     out.metrics = &metricsFor(type, resolvedState);
     // metricsFor() sets the sharedReader to (type, resolvedState) on cache miss.
-    // On hit it didn't, so make sure staticProps / staticFont reflect the state
+    // On hit it didn't, so make sure staticProps reflect the state
     // and type of the caller
     reader->setControlTypeAndState(type, resolvedState, false);
     out.staticProps = reader->global();
-    out.staticFont = reader->font();
     return out;
 }
 

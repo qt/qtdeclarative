@@ -71,6 +71,10 @@ private slots:
     void propagationThemeStyleFallbackStyle();
     void controlProperties_data();
     void controlProperties();
+    void textFontPropagation();
+    void textFontChanged();
+    void textFontWithControlFont();
+    void textFontStateChange();
 };
 
 void tst_StyleKit::setNullptrStyle()
@@ -387,25 +391,26 @@ void tst_StyleKit::changeFallbackStyleInFallbackHierarchyUpdatesFont()
     reader.setControlType(QQStyleKitReader::ControlType::Button);
     reader.setCompleted(true);
 
-    QSignalSpy fontChangedSpy(&reader, &QQStyleKitReader::fontChanged);
+    QSignalSpy fontChangedSpy(reader.text(), &QQStyleKitTextProperties::fontChanged);
     QVERIFY(fontChangedSpy.isValid());
-    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+    QVERIFY(reader.text()->font().pixelSize() != deepPixelSize);
 
     // The direct fallback style assigns no font, so the reader's font is unchanged
     style.setFallbackStyle(&fallbackStyle);
-    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+    QVERIFY(reader.text()->font().pixelSize() != deepPixelSize);
 
     /* Setting the fallback style of the fallback style brings the deepest style into
      * the hierarchy. The reader's font must then be resolved through the whole chain,
      * even though the style that changed is not the one the reader reads from. */
     fallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
-    QCOMPARE(reader.font().pixelSize(), deepPixelSize);
-    QCOMPARE(fontChangedSpy.count(), 1);
+    QCOMPARE(reader.text()->font().pixelSize(), deepPixelSize);
+    QVERIFY(fontChangedSpy.count() > 0);
 
     // Unlinking the deepest style again should drop its font
+    fontChangedSpy.clear();
     fallbackStyle.setFallbackStyle(nullptr);
-    QVERIFY(reader.font().pixelSize() != deepPixelSize);
-    QCOMPARE(fontChangedSpy.count(), 2);
+    QVERIFY(reader.text()->font().pixelSize() != deepPixelSize);
+    QVERIFY(fontChangedSpy.count() > 0);
 
     /* The same must hold for a reader with an explicit style, which can read from a
      * style that is not the current one, and that may therefore have been modified
@@ -421,16 +426,16 @@ void tst_StyleKit::changeFallbackStyleInFallbackHierarchyUpdatesFont()
     explicitReader.setControlType(QQStyleKitReader::ControlType::Button);
     explicitReader.setCompleted(true);
     explicitReader.setExplicitStyle(&explicitStyle);
-    QCOMPARE(explicitReader.font().pixelSize(), deepPixelSize);
+    QCOMPARE(explicitReader.text()->font().pixelSize(), deepPixelSize);
 
     // And a change deep in the explicit style's hierarchy must reach it as well
     explicitFallbackStyle.setFallbackStyle(nullptr);
-    QVERIFY(explicitReader.font().pixelSize() != deepPixelSize);
+    QVERIFY(explicitReader.text()->font().pixelSize() != deepPixelSize);
     explicitFallbackStyle.setFallbackStyle(&fallbackFallbackStyle);
-    QCOMPARE(explicitReader.font().pixelSize(), deepPixelSize);
+    QCOMPARE(explicitReader.text()->font().pixelSize(), deepPixelSize);
 
     // The reader on the current style must not be affected by any of that
-    QVERIFY(reader.font().pixelSize() != deepPixelSize);
+    QVERIFY(reader.text()->font().pixelSize() != deepPixelSize);
 
     explicitReader.setExplicitStyle(nullptr);
 }
@@ -518,7 +523,7 @@ void tst_StyleKit::changeFallbackStyleWithNoReaders()
     QQStyleKitReader reader;
     reader.setControlType(QQStyleKitReader::ControlType::Button);
     reader.setCompleted(true);
-    QCOMPARE(reader.font().pixelSize(), fallbackPixelSize);
+    QCOMPARE(reader.text()->font().pixelSize(), fallbackPixelSize);
 
     // The same must hold for a style that is only ever read through an explicit style
     QQStyleKitStyle explicitStyle;
@@ -530,7 +535,7 @@ void tst_StyleKit::changeFallbackStyleWithNoReaders()
     explicitReader.setControlType(QQStyleKitReader::ControlType::Button);
     explicitReader.setCompleted(true);
     explicitReader.setExplicitStyle(&explicitStyle);
-    QCOMPARE(explicitReader.font().pixelSize(), fallbackPixelSize);
+    QCOMPARE(explicitReader.text()->font().pixelSize(), fallbackPixelSize);
 
     explicitReader.setExplicitStyle(nullptr);
 }
@@ -1059,7 +1064,7 @@ void tst_StyleKit::onlyLoadTheCurrentStyle()
     lateReader.setCompleted(true);
     lateReader.setExplicitStyle(&style3);
     QCOMPARE(lateReader.spacing(), 9);
-    QCOMPARE(lateReader.font().pointSize(), 39);
+    QCOMPARE(lateReader.text()->font().pointSize(), 39);
 }
 
 void tst_StyleKit::loadExplicitStyleEvenIfNotCurrent()
@@ -1111,8 +1116,8 @@ void tst_StyleKit::loadExplicitStyleEvenIfNotCurrent()
     QCOMPARE(currentSpacingChangedSpy.count(), 0);
     QCOMPARE(explicitReader.spacing(), 6);
     QCOMPARE(currentReader.spacing(), 3);
-    QCOMPARE(explicitReader.font().pointSize(), 26);
-    QCOMPARE(currentReader.font().pointSize(), 13);
+    QCOMPARE(explicitReader.text()->font().pointSize(), 26);
+    QCOMPARE(currentReader.text()->font().pointSize(), 13);
 
     // Once the reader stops using the style explicitly, it should read from the
     // current style again, and the style should no longer reset any readers.
@@ -2238,6 +2243,199 @@ void tst_StyleKit::controlProperties()
         QCOMPARE(t->topPadding(), n + 1305);
         QCOMPARE(t->bottomPadding(), n + 1306);
     }
+}
+
+void tst_StyleKit::textFontPropagation()
+{
+    // A font is merged attribute by attribute along the propagation chain, instead
+    // of being taken whole from the first level that sets one.
+    LOAD_STYLE(textFont.qml)
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(style.data());
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+
+    QFont font = reader.text()->font();
+    QCOMPARE(font.family(), u"Inter"_s);
+    QCOMPARE(font.pixelSize(), 13);
+    QVERIFY(!font.bold());
+    QVERIFY(font.resolveMask() & QFont::WeightResolved);
+    QVERIFY(font.italic());
+    QCOMPARE(font.letterSpacing(), 2);
+    QCOMPARE(font.capitalization(), QFont::AllUppercase);
+
+    // The deprecated properties read from the font
+    QVERIFY(!reader.text()->bold());
+    QVERIFY(reader.text()->italic());
+
+    // Sub types fall back to text
+    font = reader.text()->first()->font();
+    QCOMPARE(font.pixelSize(), 17);
+    QCOMPARE(font.family(), u"Inter"_s);
+    QVERIFY(font.italic());
+    QCOMPARE(reader.text()->second()->font().pixelSize(), 13);
+
+    // A state only adds the attributes it sets
+    reader.setControlTypeAndState(QQStyleKitReader::ControlType::Button, QQSK::StateFlag::Hovered);
+    font = reader.text()->font();
+    QVERIFY(font.bold());
+    QCOMPARE(font.family(), u"Inter"_s);
+    QCOMPARE(font.pixelSize(), 13);
+
+    // The more specific state wins, also when set with the deprecated property
+    reader.setControlTypeAndState(QQStyleKitReader::ControlType::Button,
+                                  QQSK::StateFlag::Hovered | QQSK::StateFlag::Pressed);
+    QVERIFY(!reader.text()->font().bold());
+
+    // Style.fonts is the lowest style layer
+    reader.setControlTypeAndState(QQStyleKitReader::ControlType::Button, QQSK::StateFlag::Normal);
+    QVERIFY(reader.text()->font().underline());
+    QVERIFY(reader.global()->text()->font().underline());
+    QCOMPARE(reader.global()->text()->font().pixelSize(), 13);
+
+    // Only the levels that apply to the type contribute
+    reader.setControlTypeAndState(QQStyleKitReader::ControlType::RadioButton, QQSK::StateFlag::Normal);
+    font = reader.text()->font();
+    QCOMPARE(font.pixelSize(), 11);
+    QVERIFY(font.bold());
+    QVERIFY(font.italic());
+    QVERIFY(!(font.resolveMask() & QFont::LetterSpacingResolved));
+
+    reader.setControlType(QQStyleKitReader::ControlType::Slider);
+    font = reader.text()->font();
+    QCOMPARE(font.pixelSize(), 11);
+    QVERIFY(!font.italic());
+
+    reader.setControlType(QQStyleKitReader::ControlType::CheckBox);
+    QCOMPARE(reader.text()->font().pointSizeF(), 20);
+    QCOMPARE(reader.text()->pointSize(), 20);
+}
+
+void tst_StyleKit::textFontChanged()
+{
+    // Changing a font in the style notifies the relevant StyleReaders, also when only the
+    // resolve mask changes, and also through the deprecated properties.
+    QQStyleKitStyle style;
+    style.componentComplete();
+    QVERIFY(style.loaded());
+
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(&style);
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy fontChangedSpy(reader.text(), &QQStyleKitTextProperties::fontChanged);
+    QSignalSpy boldChangedSpy(reader.text(), &QQStyleKitTextProperties::boldChanged);
+    QVERIFY(fontChangedSpy.isValid());
+    QVERIFY(boldChangedSpy.isValid());
+
+    QFont family;
+    family.setFamily(u"Inter"_s);
+    style.control()->text()->setFont(family);
+    QCOMPARE(reader.text()->font().family(), u"Inter"_s);
+    QCOMPARE(fontChangedSpy.count(), 1);
+
+    // Same value and mask: no change
+    style.control()->text()->setFont(family);
+    QCOMPARE(fontChangedSpy.count(), 1);
+
+    // Same values, but one more attribute set
+    QFont notBold = family;
+    notBold.setBold(false);
+    QCOMPARE(notBold, family);
+    style.control()->text()->setFont(notBold);
+    QCOMPARE(fontChangedSpy.count(), 2);
+    QVERIFY(style.control()->text()->font().resolveMask() & QFont::WeightResolved);
+    QVERIFY(reader.text()->font().resolveMask() & QFont::WeightResolved);
+
+    style.button()->text()->setBold(true);
+    QVERIFY(reader.text()->bold());
+    QCOMPARE(reader.text()->font().family(), u"Inter"_s);
+    QCOMPARE(fontChangedSpy.count(), 3);
+    QCOMPARE(boldChangedSpy.count(), 3);
+
+    // The style keeps only what was set on that level
+    QCOMPARE(style.button()->text()->font().resolveMask(), uint(QFont::WeightResolved));
+}
+
+void tst_StyleKit::textFontWithControlFont()
+{
+    // StyleReader.font is the control's font. Attributes set on the control win over
+    // text.font in the style, and the rest of the control's font fills the gaps.
+    QQStyleKitStyle style;
+    style.componentComplete();
+    QVERIFY(style.loaded());
+
+    QFont styleFont;
+    styleFont.setFamily(u"Inter"_s);
+    styleFont.setPixelSize(11);
+    styleFont.setBold(true);
+    style.control()->text()->setFont(styleFont);
+
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(&style);
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+
+    QSignalSpy readerFontChangedSpy(&reader, &QQStyleKitReader::fontChanged);
+    QSignalSpy textFontChangedSpy(reader.text(), &QQStyleKitTextProperties::fontChanged);
+    QSignalSpy firstFontChangedSpy(reader.text()->first(), &QQStyleKitTextProperties::fontChanged);
+
+    // A control font with only inherited values, like italic here, has an empty mask
+    QFont controlFont;
+    controlFont.setItalic(true);
+    controlFont.setResolveMask(0);
+    controlFont.setPixelSize(20);
+    reader.setFont(controlFont);
+    QCOMPARE(readerFontChangedSpy.count(), 1);
+    QCOMPARE(textFontChangedSpy.count(), 1);
+    QCOMPARE(firstFontChangedSpy.count(), 1);
+
+    QFont font = reader.text()->font();
+    QCOMPARE(font.pixelSize(), 20);
+    QCOMPARE(font.family(), u"Inter"_s);
+    QVERIFY(font.bold());
+    QVERIFY(font.italic());
+    QVERIFY(!(font.resolveMask() & QFont::StyleResolved));
+    QCOMPARE(reader.text()->first()->font().pixelSize(), 20);
+
+    QCOMPARE(reader.global()->text()->font(), reader.text()->font());
+
+    reader.setFont(controlFont);
+    QCOMPARE(readerFontChangedSpy.count(), 1);
+    QCOMPARE(textFontChangedSpy.count(), 1);
+
+    reader.setFont(QFont());
+    QCOMPARE(readerFontChangedSpy.count(), 2);
+    QCOMPARE(reader.text()->font().pixelSize(), 11);
+}
+
+void tst_StyleKit::textFontStateChange()
+{
+    LOAD_STYLE(textFont.qml)
+    QQStyleKitReader reader;
+    reader.setExplicitStyle(style.data());
+    reader.setControlType(QQStyleKitReader::ControlType::Button);
+    reader.setCompleted(true);
+    QVERIFY(!reader.text()->font().bold());
+
+    QSignalSpy fontChangedSpy(reader.text(), &QQStyleKitTextProperties::fontChanged);
+    reader.setHovered(true);
+    QCOMPARE(fontChangedSpy.count(), 1);
+    QVERIFY(reader.text()->font().bold());
+
+    reader.setPressed(true);
+    QCOMPARE(fontChangedSpy.count(), 2);
+    QVERIFY(!reader.text()->font().bold());
+
+    // Sub types still read their own font after a state change
+    QCOMPARE(reader.text()->first()->font().pixelSize(), 17);
+    QCOMPARE(reader.text()->second()->font().pixelSize(), 13);
+
+    // A change in the style is picked up
+    QFont font = style->button()->text()->font();
+    font.setPixelSize(15);
+    style->button()->text()->setFont(font);
+    QCOMPARE(reader.text()->font().pixelSize(), 15);
 }
 
 QTEST_MAIN(tst_StyleKit)

@@ -28,8 +28,6 @@ T.Menu {
 
     spacing: styleReader.spacing
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader

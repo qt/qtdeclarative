@@ -28,8 +28,6 @@ T.SpinBox {
 
     spacing: styleReader.spacing
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -39,6 +37,7 @@ T.SpinBox {
         hovered: control.hovered || control.down.hovered || control.up.hovered
         pressed: control.down.pressed || control.up.pressed
         palette: control.palette
+        font: control.font
     }
 
     StyleReader {
@@ -110,7 +109,7 @@ T.SpinBox {
     contentItem: TextInput {
         z: 2
         text: control.displayText
-        font: control.font
+        font: styleReader.text.font
         selectionColor: control.palette.highlight
         selectedTextColor: control.palette.highlightedText
         color: styleReader.text.color

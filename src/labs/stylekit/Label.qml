@@ -20,7 +20,7 @@ T.Label {
     rightInset: styleReader.background.rightMargin
     bottomInset: styleReader.background.bottomMargin
 
-    font: styleReader.font
+    font: styleReader.text.font
 
     color: styleReader.text.color
     linkColor: control.palette.link

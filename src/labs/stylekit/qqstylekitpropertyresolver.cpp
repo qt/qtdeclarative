@@ -18,6 +18,7 @@ bool QQStyleKitPropertyResolver::s_styleWarningsIssued = false;
 bool QQStyleKitPropertyResolver::s_isReadingProperty = false;
 QQSK::State QQStyleKitPropertyResolver::s_cachedState = QQSK::StateFlag::Unspecified;
 QVarLengthArray<QQSK::StateFlag, 10> QQStyleKitPropertyResolver::s_cachedStateList;
+QFont *QQStyleKitPropertyResolver::s_fontBeingResolved = nullptr;
 
 const QList<QQStyleKitExtendableControlType> &QQStyleKitPropertyResolver::baseTypesForType(
     QQStyleKitExtendableControlType exactType)
@@ -321,6 +322,18 @@ QVariant QQStyleKitPropertyResolver::readPropertyInStorageForState(
     if (propertyValue.isValid()) {
         if (Q_UNLIKELY(QQStyleKitDebug::enabled()))
             QQStyleKitDebug::notifyPropertyRead(main, storageProvider, state, propertyValue);
+        if (main.property() == QQSK::Property::Font) {
+            Q_ASSERT(s_fontBeingResolved);
+            /* Individual font properties are resolved one by one by following
+             * the propagation chain, and properties set earlier in the chain will
+             * take precedence. We therefore return an empty variant to keep the search
+             * going until we reach the bottom of the chain. */
+            const QFont found = qvariant_cast<QFont>(propertyValue);
+            const uint mask = s_fontBeingResolved->resolveMask() | found.resolveMask();
+            *s_fontBeingResolved = s_fontBeingResolved->resolve(found);
+            s_fontBeingResolved->setResolveMask(mask);
+            return {};
+        }
         return propertyValue;
     }
 
@@ -563,11 +576,29 @@ QVariant QQStyleKitPropertyResolver::readPropertyInStyle(
     }
 
     if (Q_UNLIKELY(QQStyleKitDebug::enabled())) {
-        if (!value.isValid())
+        if (!value.isValid() && !s_fontBeingResolved)
             QQStyleKitDebug::notifyPropertyNotResolved(ids.property);
     }
 
     return value;
+}
+
+QVariant QQStyleKitPropertyResolver::readFontInStyle(
+    QQStyleKitStyle *style, const PropertyPathIds &ids, QQStyleKitReader *styleReader)
+{
+    /* Unlike other properties, a font is not taken from the first level that sets it.
+     * Each level can set a few attributes, so we merge them along the whole
+     * propagation chain. */
+    QFont collected;
+    QScopedValueRollback rollback(s_fontBeingResolved, &collected);
+    readPropertyInStyle(style, ids, styleReader);
+
+    const QFont typeFont = style->fontForControlType(styleReader->controlType());
+    QFont font = collected.resolve(typeFont);
+    font.setResolveMask(collected.resolveMask() | typeFont.resolveMask());
+    if (font.resolveMask() == 0)
+        return {};
+    return QVariant::fromValue(font);
 }
 
 QVariant QQStyleKitPropertyResolver::readStyleProperty(
@@ -631,12 +662,12 @@ QVariant QQStyleKitPropertyResolver::readStyleProperty(
         ids.subTypeAlternative = QQStyleKitPropertyPath();
     }
 
-    if (!pathFlags.testFlag(QQSK::PropertyPathFlag::Global)) {
+    if (!pathFlags.testFlag(QQSK::PropertyPathFlag::Global) && property != QQSK::Property::Font) {
         /* A style reader can have a storage that contains local property overrides (that is,
          * interpolated values from an ongoing transition). When searching for a property, we
-         * therefore need to check this storage first. The exception is if the property was read
-         * inside the 'global' group, which means that we should read the values directly
-         * from the style. */
+         * therefore need to check this storage first. The exceptions are properties read inside
+         * the 'global' group, which should be read directly from the style, and fonts, which
+         * are never written to local storage. */
         if (insideSubType) {
             const QVariant value = readPropertyInStorageForState(
                 ids.subTypeProperty, ids.subTypeAlternative, styleReader, QQSK::StateFlag::Normal);
@@ -649,7 +680,20 @@ QVariant QQStyleKitPropertyResolver::readStyleProperty(
             return value;
     }
 
+    if (property == QQSK::Property::Font)
+        return readFontInStyle(style, ids, styleReader);
+
     return readPropertyInStyle(style, ids, styleReader);
+}
+
+static bool isSameValue(const QVariant &current, const QVariant &value)
+{
+    if (current != value)
+        return false;
+    // QFont equality ignores which attributes are set, but for a style that matters
+    if (value.metaType() == QMetaType::fromType<QFont>())
+        return qvariant_cast<QFont>(current).resolveMask() == qvariant_cast<QFont>(value).resolveMask();
+    return true;
 }
 
 bool QQStyleKitPropertyResolver::writeStyleProperty(
@@ -675,9 +719,11 @@ bool QQStyleKitPropertyResolver::writeStyleProperty(
         QQStyleKitReader *reader = controlProperties->asQQStyleKitReader();
         const PropertyStorageId key = propertyPath.createStorageId(QQSK::StateFlag::Normal);
         const QVariant currentValue = reader->readStyleProperty(key);
-        const bool valueChanged = currentValue != value;
+        const bool valueChanged = !isSameValue(currentValue, value);
         if (valueChanged) {
             reader->writeStyleProperty(key, value);
+            if (property == QQSK::Property::Font)
+                reader->m_styleTextFontDirty = true;
             QQStyleKitDebug::notifyPropertyWrite(group, property, reader, QQSK::StateFlag::Normal, key, value);
         }
         return valueChanged;
@@ -690,7 +736,7 @@ bool QQStyleKitPropertyResolver::writeStyleProperty(
         const QQSK::State nestedState = controlState->nestedState();
         const PropertyStorageId key = propertyPath.createStorageId(nestedState);
         const QVariant currentValue = control->readStyleProperty(key);
-        const bool valueChanged = currentValue != value;
+        const bool valueChanged = !isSameValue(currentValue, value);
         if (valueChanged) {
             /* Optimization: Allow a control to track which states it stores property values for.
              * When later reading a property via propagation, we can skip that control entirely

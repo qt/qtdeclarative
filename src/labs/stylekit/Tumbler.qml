@@ -29,7 +29,6 @@ T.Tumbler {
     bottomInset: styleReader.background.bottomMargin
 
     spacing: styleReader.spacing
-    font: styleReader.font
 
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
@@ -39,12 +38,13 @@ T.Tumbler {
         focused: control.activeFocus
         hovered: control.hovered
         palette: control.palette
+        font: control.font
     }
 
     delegate: Text {
         text: modelData
         color: styleReader.text.color
-        font: control.font
+        font: styleReader.text.font
         opacity: (1.0 - Math.abs(Tumbler.displacement) / (control.visibleItemCount / 2)) * (control.enabled ? 1 : 0.6)
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

@@ -12,6 +12,8 @@
 #include <QtLabsStyleKit/private/qqstylekitstyle_p.h>
 #include <QtLabsStyleKit/private/qqstylekitreader_p.h>
 
+using namespace Qt::StringLiterals;
+
 #define LOAD_STYLEKIT_FILE(fileName) \
     QScopedPointer<QQuickView> view(new QQuickView(nullptr)); \
     view->setSource(testFileUrl(fileName)); \
@@ -36,6 +38,7 @@ private slots:
     void engineRecreated();
     void popupPadding_data();
     void popupPadding();
+    void controlFonts();
 };
 
 tst_StyleKit::tst_StyleKit()
@@ -119,6 +122,58 @@ void tst_StyleKit::popupPadding()
     QVERIFY(list);
     QVERIFY(list->property("contentHeight").toReal() > 0);
     QCOMPARE(list->height(), list->property("contentHeight").toReal());
+}
+
+void tst_StyleKit::controlFonts()
+{
+    /* A font set on a control wins over the style, attribute by attribute. The style
+     * wins over a font inherited from an ancestor, and is not inherited by children. */
+    LOAD_STYLEKIT_FILE("controlFonts.qml")
+
+    const auto control = [&view](const char *name) {
+        return view->rootObject()->property(name).value<QQuickItem *>();
+    };
+    const auto textFont = [](QQuickItem *control) {
+        auto *contentItem = control->property("contentItem").value<QQuickItem *>();
+        return contentItem ? contentItem->property("font").value<QFont>() : QFont();
+    };
+
+    QQuickItem *plainButton = control("plainButton");
+    QVERIFY(plainButton);
+    QTest::mouseMove(view.get(), QPoint(390, 490));
+    QTRY_VERIFY(!plainButton->property("hovered").toBool());
+    QFont font = textFont(plainButton);
+    QCOMPARE(font.family(), u"Inter"_s);
+    QCOMPARE(font.pixelSize(), 11);
+    QVERIFY(!font.bold());
+    // The style font is not written to the control's own font
+    QCOMPARE(plainButton->property("font").value<QFont>().resolveMask(), 0u);
+
+    QQuickItem *instanceButton = control("instanceButton");
+    QVERIFY(instanceButton);
+    font = textFont(instanceButton);
+    QCOMPARE(font.pixelSize(), 40);
+    QCOMPARE(font.family(), u"Inter"_s);
+
+    QQuickItem *paneButton = control("paneButton");
+    QVERIFY(paneButton);
+    font = textFont(paneButton);
+    QCOMPARE(font.pixelSize(), 11);
+    QVERIFY(font.italic());
+    QVERIFY(!font.bold());
+
+    QQuickItem *textField = control("textField");
+    QVERIFY(textField);
+    font = textField->property("font").value<QFont>();
+    QCOMPARE(font.pixelSize(), 15);
+    QCOMPARE(font.family(), u"Inter"_s);
+
+    const QPoint center = plainButton->mapToScene(
+            QPointF(plainButton->width() / 2, plainButton->height() / 2)).toPoint();
+    QTest::mouseMove(view.get(), center);
+    QTRY_VERIFY(plainButton->property("hovered").toBool());
+    QTRY_VERIFY(textFont(plainButton).bold());
+    QCOMPARE(textFont(plainButton).family(), u"Inter"_s);
 }
 
 QTEST_MAIN(tst_StyleKit)

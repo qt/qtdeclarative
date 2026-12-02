@@ -125,9 +125,7 @@ public:
         Height,
         Blur,
         Alignment,
-        Bold,
-        Italic,
-        PointSize,
+        Font,
         COUNT
     };
     Q_ENUM(Property)

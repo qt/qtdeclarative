@@ -32,8 +32,6 @@ T.MenuItem {
     icon.width: 24
     icon.height: 24
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -45,6 +43,7 @@ T.MenuItem {
         pressed: control.down
         highlighted: control.highlighted
         palette: control.palette
+        font: control.font
     }
 
     StyleKitLayout {
@@ -93,7 +92,7 @@ T.MenuItem {
         icon: control.icon
         text: control.text
         textFormat: control.textFormat
-        font: control.font
+        font: styleReader.text.font
         defaultIconColor: styleReader.text.color
         color: defaultIconColor
         menuItem: control

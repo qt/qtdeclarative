@@ -18,6 +18,7 @@
 
 #include <QtQml/QtQml>
 #include <QtGui/QColor>
+#include <QtGui/QFont>
 #include <QtQuick/private/qquickrectangle_p.h>
 #include <QtQuick/private/qquickimage_p.h>
 #include <QtQuick/private/qquicktransition_p.h>
@@ -514,6 +515,7 @@ class Q_LABSSTYLEKIT_EXPORT QQStyleKitTextProperties : public QQStyleKitProperty
     Q_OBJECT
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged FINAL)
     Q_PROPERTY(Qt::Alignment alignment READ alignment WRITE setAlignment NOTIFY alignmentChanged FINAL)
+    Q_PROPERTY(QFont font READ font WRITE setFont NOTIFY fontChanged FINAL)
     Q_PROPERTY(bool bold READ bold WRITE setBold NOTIFY boldChanged FINAL)
     Q_PROPERTY(bool italic READ italic WRITE setItalic NOTIFY italicChanged FINAL)
     Q_PROPERTY(qreal pointSize READ pointSize WRITE setPointSize NOTIFY pointSizeChanged FINAL)
@@ -538,6 +540,9 @@ public:
 
     Qt::Alignment alignment() const;
     void setAlignment(Qt::Alignment alignment);
+
+    QFont font() const;
+    void setFont(const QFont &font);
 
     bool bold() const;
     void setBold(bool bold);
@@ -566,9 +571,12 @@ public:
     QQStyleKitTextProperties *first() const;
     QQStyleKitTextProperties *second() const;
 
+    void emitFontChanged();
+
 signals:
     void colorChanged();
     void alignmentChanged();
+    void fontChanged();
     void boldChanged();
     void italicChanged();
     void pointSizeChanged();

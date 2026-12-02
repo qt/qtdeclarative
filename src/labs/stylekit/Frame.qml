@@ -25,8 +25,6 @@ T.Frame {
     rightInset: styleReader.background.rightMargin
     bottomInset: styleReader.background.bottomMargin
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader

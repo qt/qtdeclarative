@@ -29,8 +29,6 @@ T.ComboBox {
 
     spacing: styleReader.spacing
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -41,6 +39,7 @@ T.ComboBox {
         pressed: control.down
         highlighted: control.highlighted
         palette: control.palette
+        font: control.font
     }
 
     StyleKitLayout {
@@ -97,7 +96,7 @@ T.ComboBox {
 
     contentItem: TextInput {
         text: control.editable ? control.editText : control.displayText
-        font: control.font
+        font: styleReader.text.font
         enabled: control.editable
         autoScroll: control.editable
         readOnly: control.down

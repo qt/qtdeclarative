@@ -31,8 +31,6 @@ T.Switch {
     icon.width: 24
     icon.height: 24
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -43,6 +41,7 @@ T.Switch {
         pressed: control.pressed
         checked: control.checked
         palette: control.palette
+        font: control.font
     }
 
     StyleKitLayout {
@@ -101,7 +100,7 @@ T.Switch {
         icon: control.icon
         text: control.text
         textFormat: control.textFormat
-        font: control.font
+        font: styleReader.text.font
         defaultIconColor: styleReader.text.color
         color: defaultIconColor
         alignment: styleReader.text.alignment

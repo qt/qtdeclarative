@@ -35,7 +35,7 @@ ApplicationWindow {
         TapHandler { id: tapHandler }
 
         Text {
-            font: styleReader.font
+            font: styleReader.text.font
             anchors.centerIn: parent
             text: "ok"
         }

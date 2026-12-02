@@ -158,6 +158,9 @@ QT_BEGIN_NAMESPACE
     (e.g. \c {menuBarItem.background.color: Color.transparent(palette.accent, 0)}).
     \c "transparent" is \c {Color.rgba(0, 0, 0, 0)}, which can pull interpolated
     colors toward black during the transition.
+
+    \note \l {TextStyle::font}{Fonts} cannot be animated. A font change
+    is applied immediately when the state changes, regardless of the transition.
 */
 
 // ************* DelegateStyle ****************
@@ -900,6 +903,26 @@ QT_BEGIN_NAMESPACE
     \qmlproperty color TextStyle::color
 
     The color of the text.
+*/
+
+/*!
+    \qmlproperty font TextStyle::font
+
+    The font of the text.
+
+    Only the font attributes that you set are applied, and each attribute
+    propagates on its own. For example, the font family can be set on
+    \c control, while \c button.hovered only makes the text bold:
+
+    \qml
+    control.text.font.family: "Inter"
+    button.hovered.text.font.bold: true
+    \endqml
+
+    Attributes that no style, theme, or variation sets are taken from the
+    control's own font.
+
+    \sa bold, italic, pointSize
 */
 
 /*!
@@ -1925,37 +1948,62 @@ void QQStyleKitTextProperties::setAlignment(Qt::Alignment alignment)
         handleStylePropertyChanged(&QQStyleKitTextProperties::alignmentChanged);
 }
 
+QFont QQStyleKitTextProperties::font() const
+{
+    const QQStyleKitControlProperties *control = controlProperties();
+    if (control->subclass() != QQSK::Subclass::QQStyleKitReader)
+        return styleProperty<QFont>(QQSK::Property::Font);
+    const QQStyleKitReader *reader = control->asQQStyleKitReader();
+    // merge the style font with the control's
+    if (pathFlags() & (QQSK::PropertyPathFlag::DelegateSubtype1 | QQSK::PropertyPathFlag::DelegateSubtype2))
+        return reader->effectiveTextFont(styleProperty<QFont>(QQSK::Property::Font));
+    return reader->effectiveTextFont(reader->styleTextFont());
+}
+
+void QQStyleKitTextProperties::setFont(const QFont &font)
+{
+    if (setStyleProperty(QQSK::Property::Font, font))
+        handleStylePropertiesChanged<QQStyleKitTextProperties>(
+            &QQStyleKitTextProperties::fontChanged,
+            &QQStyleKitTextProperties::boldChanged,
+            &QQStyleKitTextProperties::italicChanged,
+            &QQStyleKitTextProperties::pointSizeChanged);
+}
+
 bool QQStyleKitTextProperties::bold() const
 {
-    return styleProperty<bool>(QQSK::Property::Bold, false);
+    return font().bold();
 }
 
 void QQStyleKitTextProperties::setBold(bool bold)
 {
-    if (setStyleProperty(QQSK::Property::Bold, bold))
-        handleStylePropertyChanged(&QQStyleKitTextProperties::boldChanged);
+    QFont f = font();
+    f.setBold(bold);
+    setFont(f);
 }
 
 bool QQStyleKitTextProperties::italic() const
 {
-    return styleProperty<bool>(QQSK::Property::Italic, false);
+    return font().italic();
 }
 
 void QQStyleKitTextProperties::setItalic(bool italic)
 {
-    if (setStyleProperty(QQSK::Property::Italic, italic))
-        handleStylePropertyChanged(&QQStyleKitTextProperties::italicChanged);
+    QFont f = font();
+    f.setItalic(italic);
+    setFont(f);
 }
 
 qreal QQStyleKitTextProperties::pointSize() const
 {
-    return styleProperty<qreal>(QQSK::Property::PointSize, QFont().pointSize());
+    return font().pointSizeF();
 }
 
 void QQStyleKitTextProperties::setPointSize(qreal pointSize)
 {
-    if (setStyleProperty(QQSK::Property::PointSize, pointSize))
-        handleStylePropertyChanged(&QQStyleKitTextProperties::pointSizeChanged);
+    QFont f = font();
+    f.setPointSizeF(pointSize);
+    setFont(f);
 }
 
 qreal QQStyleKitTextProperties::padding() const
@@ -2026,6 +2074,18 @@ QQStyleKitTextProperties *QQStyleKitTextProperties::first() const
 QQStyleKitTextProperties *QQStyleKitTextProperties::second() const
 {
     return lazyCreateGroup(m_second, QQSK::PropertyGroup::DelegateSubtype2);
+}
+
+void QQStyleKitTextProperties::emitFontChanged()
+{
+    emit fontChanged();
+    emit boldChanged();
+    emit italicChanged();
+    emit pointSizeChanged();
+    if (m_first)
+        m_first->emitFontChanged();
+    if (m_second)
+        m_second->emitFontChanged();
 }
 
 // ************* QQStyleKitControlProperties ****************
