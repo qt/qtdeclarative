@@ -140,7 +140,7 @@ void tst_qv4mm::gcStats()
     QLoggingCategory::setFilterRules("qt.qml.gc.*=true");
     QQmlEngine engine;
     gc(engine);
-    QLoggingCategory::setFilterRules("qt.qml.gc.*=false");
+    QLoggingCategory::setFilterRules(QString());
 }
 
 void tst_qv4mm::arrayDataWriteBarrierInteraction()
