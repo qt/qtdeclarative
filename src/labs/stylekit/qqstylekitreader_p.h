@@ -43,7 +43,7 @@ class Q_LABSSTYLEKIT_EXPORT QQStyleKitReader : public QQStyleKitControlPropertie
     Q_PROPERTY(bool pressed READ pressed WRITE setPressed NOTIFY pressedChanged FINAL)
     Q_PROPERTY(bool vertical READ vertical WRITE setVertical NOTIFY verticalChanged FINAL)
     Q_PROPERTY(bool highlighted READ highlighted WRITE setHighlighted NOTIFY highlightedChanged FINAL)
-    Q_PROPERTY(QFont font READ font NOTIFY fontChanged FINAL)
+    Q_PROPERTY(QFont font READ font WRITE setFont NOTIFY fontChanged FINAL)
     Q_PROPERTY(QQuickPalette *palette READ palette WRITE setPalette NOTIFY paletteChanged FINAL)
     Q_PROPERTY(QQStyleKitControlProperties *global READ global CONSTANT FINAL)
 
@@ -158,6 +158,9 @@ public:
     void setExplicitStyle(QQStyleKitStyle *style);
 
     QFont font() const;
+    void setFont(const QFont &font);
+    QFont effectiveTextFont(const QFont &styleTextFont) const;
+    QFont styleTextFont() const;
 
     QQStyleKitControlProperties *global() const;
 
@@ -217,7 +220,6 @@ private:
     void maybeTrackDelegates();
 
     bool rebuildEffectivePalette();
-    bool rebuildEffectiveFont();
 
 private:
     Q_DISABLE_COPY(QQStyleKitReader)
@@ -233,12 +235,12 @@ private:
     bool m_effectiveVariationsDirty: 1;
     bool m_transitionsEnabled: 1;
     bool m_completed: 1;
+    mutable bool m_styleTextFontDirty: 1;
 
     QPointer<QQuickPalette> m_palette;
     QPalette m_effectivePalette;
     QFont m_font;
-    bool m_fontDirty = true;
-    quint64 m_lastTextFontOverridesSignature = 0;
+    mutable QFont m_styleTextFont;
     mutable QQStyleKitPropertyStorage m_storage;
     AlternateState m_alternateState = AlternateState::Alternate1;
     QQSK::State m_state = QQSK::StateFlag::Unspecified;

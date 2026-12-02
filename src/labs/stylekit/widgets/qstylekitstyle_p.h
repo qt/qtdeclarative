@@ -155,14 +155,12 @@ class QStyleKitStylePrivate : public QCommonStylePrivate
     {
         const ControlMetrics *metrics = nullptr;
         const QQStyleKitControlProperties *staticProps = nullptr;
-        QFont staticFont;
 
         bool isValid() const { return metrics; }
         const QQStyleKitTextProperties *text() const;
         const QQStyleKitDelegateProperties *background() const;
         const QQStyleKitHandleProperties *handle() const;
         const QQStyleKitIndicatorWithSubTypes *indicator() const;
-        QFont font() const { return staticFont; }
     };
 
     // Copied from qstylesheetstyle_p.h

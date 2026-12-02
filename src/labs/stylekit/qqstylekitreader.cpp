@@ -216,17 +216,29 @@ QT_BEGIN_NAMESPACE
 
 /*!
     \qmlproperty font StyleReader::font
-    \readonly
 
-    The effective font for this control type, as defined by the
-    \l {AbstractStyle::fonts}{style}. This also takes into account any font
-    overrides set in the \l {ControlStyle::}{text} properties of the style.
+    The font of the control. Font attributes set on the control itself take
+    precedence over \l {TextStyle::font}{text.font} in the style, which in
+    turn takes precedence over the font the control inherits.
 
-    Bind the control's \l {Control::font}{font} property to this property.
+    Bind this to the control's \l {Control::font}{font} property, and bind
+    the font of the control's text items to \c {text.font}:
 
-    \note Unlike properties such as \l hovered, \l pressed and \l palette — which
-    is forwarded from the control to the StyleReader — \l font is an output. Bind the
-    control's \l {Control::font}{font} property to this value, not the other way around.
+    \qml
+    StyleReader {
+        id: styleReader
+        font: control.font
+    }
+    contentItem: Text {
+        font: styleReader.text.font
+    }
+    \endqml
+
+    Don't bind the control's font to \c {text.font}, unless the control
+    renders the text itself, like \l TextField. Otherwise, the style font
+    would also be inherited by the control's children.
+
+    \sa {TextStyle::font}{text.font}
 */
 
 /*!
@@ -254,38 +266,6 @@ using namespace Qt::StringLiterals;
 static constexpr QLatin1StringView kAlternate1 = "A1"_L1;
 static constexpr QLatin1StringView kAlternate2 = "A2"_L1;
 
-static quint64 textFontOverridesSignature(const QQStyleKitTextProperties *t)
-{
-    if (!t)
-        return 0;
-
-    quint64 sig = 0;
-
-    // bit 0: bold defined, bit 1: bold value
-    if (t->isDefined(QQSK::Property::Bold)) {
-        sig |= (quint64(1) << 0);
-        if (t->styleProperty<bool>(QQSK::Property::Bold))
-            sig |= (quint64(1) << 1);
-    }
-    // bit 2: italic defined, bit 3: italic value
-    if (t->isDefined(QQSK::Property::Italic)) {
-        sig |= (quint64(1) << 2);
-        if (t->styleProperty<bool>(QQSK::Property::Italic))
-            sig |= (quint64(1) << 3);
-    }
-    // bit 4: pointSize defined, bits 5..: quantized pointSize
-    if (t->isDefined(QQSK::Property::PointSize)) {
-        sig |= (quint64(1) << 4);
-        const qreal ps = t->styleProperty<qreal>(QQSK::Property::PointSize);
-        // 64-bit signature: 5 bits used, 59 bits available for pointSize
-        constexpr int payloadBits = 64 - 5;
-        const qint64 maxQ = (quint64(1) << payloadBits) - 1;
-        const quint64 q = quint64(qBound<qint64>(0, qRound64(ps * 64.0), maxQ));
-        sig |= (q << 5);
-    }
-    return sig;
-}
-
 QList<QQStyleKitReader *> QQStyleKitReader::s_allReaders;
 QQStyleKitReader::PropertyChangesComponents QQStyleKitReader::s_propertyChangesComponents;
 
@@ -295,6 +275,7 @@ QQStyleKitReader::QQStyleKitReader(QObject *parent)
     , m_effectiveVariationsDirty(true)
     , m_transitionsEnabled(true)
     , m_completed(false)
+    , m_styleTextFontDirty(true)
     , m_global(QQStyleKitControlProperties(QQSK::PropertyGroup::GlobalFlag, this))
 {
 }
@@ -353,9 +334,6 @@ QQmlComponent *QQStyleKitReader::createControlChangesComponent() const
         bottomPadding: global.bottomPadding
         text.color: global.text.color
         text.alignment: global.text.alignment
-        text.bold: global.text.bold
-        text.italic: global.text.italic
-        text.pointSize: global.text.pointSize
         text.padding: global.text.padding
         text.leftPadding: global.text.leftPadding
         text.rightPadding: global.text.rightPadding
@@ -488,6 +466,7 @@ void QQStyleKitReader::maybeTrackDelegates()
 
 void QQStyleKitReader::updateControl(bool applyStateChange)
 {
+    m_styleTextFontDirty = true;
     const QQStyleKitStyle *currentStyle = style();
     if (!m_completed || !currentStyle || !currentStyle->loaded())
         return;
@@ -532,6 +511,15 @@ void QQStyleKitReader::updateControl(bool applyStateChange)
         default:
             Q_UNREACHABLE();
         }
+
+        // font does not go through PropertyChanges so we need
+        // to emit the changed signal here if needed
+        if (m_text && !m_dontEmitChangedSignals) {
+            const QFont old = m_styleTextFont;
+            const QFont current = styleTextFont();
+            if (current != old || current.resolveMask() != old.resolveMask())
+                m_text->emitFontChanged();
+        }
     } else {
         // Since no state change occurs, the property values in
         // the local storage no longer reflect this StyleReader's
@@ -539,12 +527,6 @@ void QQStyleKitReader::updateControl(bool applyStateChange)
         // from subsequent property reads.
         clearLocalStorage();
     }
-
-    auto textOverrideSig = textFontOverridesSignature(global()->text());
-    if (m_lastTextFontOverridesSignature != textOverrideSig)
-        m_fontDirty = true;
-    m_lastTextFontOverridesSignature = textOverrideSig;
-    rebuildEffectiveFont();
 }
 
 void QQStyleKitReader::resetReadersForStyle(const QQStyleKitStyle *style)
@@ -559,10 +541,8 @@ void QQStyleKitReader::resetReadersForStyle(const QQStyleKitStyle *style)
     for (QQStyleKitReader *reader : s_allReaders) {
         if (reader->style() == style) {
             reader->m_effectiveVariationsDirty = true;
-            reader->m_fontDirty = true;
             reader->clearLocalStorage();
             reader->rebuildEffectivePalette();
-            reader->rebuildEffectiveFont();
             reader->emitChangedForAllStyleProperties(EmitFlag::AllProperties);
         }
     }
@@ -611,6 +591,7 @@ void QQStyleKitReader::clearLocalStorage()
      * change. By clearing them, the controls will end up reading the property values
      * directly from the Style instead. */
     m_storage.clear();
+    m_styleTextFontDirty = true;
 }
 
 QQSK::State QQStyleKitReader::controlState() const
@@ -825,7 +806,6 @@ void QQStyleKitReader::setCompleted(bool completed)
     const QQStyleKitStyle *currentStyle = style();
     if (currentStyle && currentStyle->loaded()) {
         clearLocalStorage();
-        rebuildEffectiveFont();
         rebuildEffectivePalette();
 
         /* Some style properties were read (e.g. by a Qt Quick Control) before this
@@ -879,10 +859,8 @@ void QQStyleKitReader::setExplicitStyle(QQStyleKitStyle *style)
     }
 
     m_effectiveVariationsDirty = true;
-    m_fontDirty = true;
     clearLocalStorage();
     rebuildEffectivePalette();
-    rebuildEffectiveFont();
     emitChangedForAllStyleProperties(EmitFlag::AllProperties);
 }
 
@@ -952,32 +930,34 @@ QFont QQStyleKitReader::font() const
     return m_font;
 }
 
-bool QQStyleKitReader::rebuildEffectiveFont()
+void QQStyleKitReader::setFont(const QFont &font)
 {
-    const QQStyleKitStyle *currentStyle = style();
-    if (!currentStyle || !currentStyle->loaded())
-        return false;
-
-    if (!m_fontDirty)
-        return false;
-
-    QFont font = currentStyle->fontForControlType(controlType());
-    const QQStyleKitTextProperties *textProps = global()->text();
-    if (textProps) {
-        if (textProps->isDefined(QQSK::Property::Bold))
-            font.setBold(textProps->bold());
-        if (textProps->isDefined(QQSK::Property::Italic))
-            font.setItalic(textProps->italic());
-        if (textProps->isDefined(QQSK::Property::PointSize))
-            font.setPointSizeF(textProps->pointSize());
-    }
-
-    if (m_font == font)
-        return false;
+    if (m_font.resolveMask() == font.resolveMask() && m_font == font)
+        return;
 
     m_font = font;
     emit fontChanged();
-    return true;
+
+    if (m_text)
+        m_text->emitFontChanged();
+}
+
+QFont QQStyleKitReader::effectiveTextFont(const QFont &styleTextFont) const
+{
+    // set on the control > style > rest of the control's font
+    QFont font = styleTextFont.resolve(m_font);
+    font = m_font.resolve(font);
+    font.setResolveMask(m_font.resolveMask() | styleTextFont.resolveMask());
+    return font;
+}
+
+QFont QQStyleKitReader::styleTextFont() const
+{
+    if (m_styleTextFontDirty) {
+        m_styleTextFont = text()->styleProperty<QFont>(QQSK::Property::Font);
+        m_styleTextFontDirty = false;
+    }
+    return m_styleTextFont;
 }
 
 QQStyleKitControlProperties *QQStyleKitReader::global() const

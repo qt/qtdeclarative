@@ -27,7 +27,6 @@ T.AbstractMonthGrid {
     bottomInset: styleReader.background.bottomMargin
 
     spacing: styleReader.spacing
-    font: styleReader.font
 
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
@@ -37,12 +36,13 @@ T.AbstractMonthGrid {
         focused: control.activeFocus
         hovered: control.hovered
         palette: control.palette
+        font: control.font
     }
 
     delegate: Text {
         opacity: model.month === control.month ? 1 : 0
         text: model.day
-        font: control.font
+        font: styleReader.text.font
         color: styleReader.text.color
 
         padding: styleReader.text.padding

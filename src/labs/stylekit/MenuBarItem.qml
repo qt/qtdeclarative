@@ -32,8 +32,6 @@ T.MenuBarItem {
     icon.width: 16
     icon.height: 16
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -45,6 +43,7 @@ T.MenuBarItem {
         pressed: control.pressed
         highlighted: control.highlighted
         palette: control.palette
+        font: control.font
     }
 
     contentItem: IconLabel {
@@ -54,7 +53,7 @@ T.MenuBarItem {
         icon: control.icon
         text: control.text
         textFormat: control.textFormat
-        font: control.font
+        font: styleReader.text.font
         defaultIconColor: styleReader.text.color
         color: defaultIconColor
         alignment: styleReader.text.alignment

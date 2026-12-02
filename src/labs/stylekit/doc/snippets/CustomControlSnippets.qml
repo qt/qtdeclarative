@@ -51,7 +51,7 @@ ApplicationWindow {
         radius: styleReader.background.radius
 
         Text {
-            font: styleReader.font
+            font: styleReader.text.font
             anchors.centerIn: parent
             text: "ok"
         }

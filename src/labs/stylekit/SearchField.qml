@@ -30,8 +30,6 @@ T.SearchField {
 
     spacing: styleReader.spacing
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -41,6 +39,7 @@ T.SearchField {
         hovered: control.hovered || control.searchIndicator.hovered || control.clearIndicator.hovered
         pressed: control.searchIndicator.pressed || control.clearIndicator.pressed
         palette: control.palette
+        font: control.font
     }
 
     StyleReader {
@@ -151,7 +150,7 @@ T.SearchField {
         bottomPadding: styleReader.text.bottomPadding
 
         text: control.text
-        font: styleReader.font
+        font: styleReader.text.font
         placeholderText: control.placeholderText
 
         PlaceholderText {

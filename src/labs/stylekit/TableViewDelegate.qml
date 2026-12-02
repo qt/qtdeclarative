@@ -34,7 +34,6 @@ T.TableViewDelegate {
     bottomInset: styleReader.background.bottomMargin
 
     spacing: styleReader.spacing
-    font: styleReader.font
 
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
@@ -50,6 +49,7 @@ T.TableViewDelegate {
         pressed: control.pressed
         highlighted: control.highlighted
         palette: control.palette
+        font: control.font
     }
 
     contentItem: Label {
@@ -58,7 +58,7 @@ T.TableViewDelegate {
         textFormat: control.textFormat
         elide: Text.ElideRight
         color: styleReader.text.color
-        font: styleReader.font
+        font: styleReader.text.font
         visible: !control.editing
 
         horizontalAlignment: styleReader.text.alignment & Qt.AlignHorizontal_Mask

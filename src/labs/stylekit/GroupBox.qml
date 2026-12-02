@@ -34,8 +34,6 @@ T.GroupBox {
     rightInset: styleReader.background.rightMargin
     bottomInset: styleReader.background.bottomMargin
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -44,6 +42,7 @@ T.GroupBox {
         focused: control.activeFocus
         hovered: control.hovered
         palette: control.palette
+        font: control.font
     }
 
     label: Text {
@@ -55,7 +54,7 @@ T.GroupBox {
         verticalAlignment: styleReader.text.alignment
         horizontalAlignment: styleReader.text.alignment
         color: styleReader.text.color
-        font: control.font
+        font: styleReader.text.font
         width: control.width
         text: control.title
         textFormat: control.titleFormat

@@ -30,8 +30,6 @@ T.Drawer {
 
     spacing: styleReader.spacing
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader

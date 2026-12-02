@@ -37,8 +37,6 @@ T.Popup {
     rightInset: __styleReader.background.rightMargin
     bottomInset: __styleReader.background.bottomMargin
 
-    font: __styleReader.font
-
     background: BackgroundDelegate {
         quickControl: control
         backgroundStyle: control.__styleReader.background

@@ -17,6 +17,7 @@
 //
 
 #include <QtQml/QtQml>
+#include <QtGui/QFont>
 
 #include "qqstylekitpropertypath_p.h"
 
@@ -74,8 +75,14 @@ private:
     static bool s_isReadingProperty;
     static QQSK::State s_cachedState;
     static QVarLengthArray<QQSK::StateFlag, 10> s_cachedStateList;
+    static QFont *s_fontBeingResolved;
 
 private:
+    static QVariant readFontInStyle(
+        QQStyleKitStyle *style,
+        const PropertyPathIds &ids,
+        QQStyleKitReader *styleReader);
+
     template <class T>
     static QVariant readPropertyInStorageForState(
         const QQStyleKitPropertyPath main, const QQStyleKitPropertyPath alternative,

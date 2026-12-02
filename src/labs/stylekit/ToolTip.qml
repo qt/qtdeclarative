@@ -31,8 +31,6 @@ T.ToolTip {
 
     spacing: styleReader.spacing
 
-    font: styleReader.font
-
     StyleVariation.controlType: styleReader.controlType
     StyleReader {
         id: styleReader
@@ -40,6 +38,7 @@ T.ToolTip {
         enabled: control.enabled
         focused: control.activeFocus
         palette: control.palette
+        font: control.font
     }
 
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent | T.Popup.CloseOnReleaseOutsideParent
@@ -47,7 +46,7 @@ T.ToolTip {
     contentItem: Text {
         text: control.text
         textFormat: Text.AutoText
-        font: control.font
+        font: styleReader.text.font
         wrapMode: Text.Wrap
         color: styleReader.text.color
 
