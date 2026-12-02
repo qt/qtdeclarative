@@ -30,3 +30,7 @@ qt_internal_add_test(tst_stylekit
         Qt::QuickTemplates2Private
     TESTDATA ${test_data}
 )
+
+if(TARGET Qt::Widgets)
+    add_subdirectory(widgets)
+endif()

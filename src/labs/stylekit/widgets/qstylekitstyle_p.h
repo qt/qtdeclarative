@@ -127,14 +127,14 @@ class QStyleKitStylePrivate : public QCommonStylePrivate
     {
         const QQStyleKitReader *reader = nullptr;
         const ControlMetrics *metrics = nullptr;
-        const QWidget *widget = nullptr;
+        QFont ownFont;
 
         bool isValid() const { return reader && metrics; }
         const QQStyleKitTextProperties *text() const;
         const QQStyleKitDelegateProperties *background() const;
         const QQStyleKitHandleProperties *handle() const;
         const QQStyleKitIndicatorWithSubTypes *indicator() const;
-        QFont font() const;
+        QFont font(const QFont &base) const;
 
         void drawBackground(const QRectF &rect, QPainter *p) const;
         void drawIndicator(const QRectF &rect, QPainter *p) const;
@@ -256,7 +256,7 @@ private:
     // Cache of resolved metrics per control type and state
     mutable QHash<MetricsCacheKey, ControlMetrics> metricsCache;
 
-    QHash<const QWidget *, Tampered<QFont>> customFontWidgets;
+    QSet<const QWidget *> customFontWidgets;
     mutable QHash<const QWidget *, Tampered<QPalette>> customPaletteWidgets;
     QHash<const QWidget *, QSize> customMinimumSizeWidgets;
     QSet<const QWidget *> autoFillDisabledWidgets;
