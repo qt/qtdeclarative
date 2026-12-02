@@ -132,6 +132,7 @@ also need to explicitly link to corresponding QML plugins.
 \note
 When using static linking, it might be necessary to use
 \l {Q_IMPORT_QML_PLUGIN} to ensure that the QML plugin is correctly linked.
+See \l{Linking QML modules statically} for details.
 
 \section3 Plugin target with no backing target
 
@@ -868,6 +869,8 @@ target, in particular \l{NO_GENERATE_PLUGIN_SOURCE}, \l{NO_PLUGIN_OPTIONAL},
 not provide a plugin for your module, it will only be fully usable if its
 backing library has been linked into the executable. It is generally hard to
 guarantee that a linker preserves the linkage to a library it considers unused.
+See \l{Linking QML modules statically} for what the executable has to
+reference in that case.
 
 \target NO_PLUGIN_OPTIONAL
 If the \c NO_PLUGIN_OPTIONAL keyword is given, then the plugin is recorded in
@@ -978,6 +981,84 @@ imported.
 
 If a namespace is given with the \c NAMESPACE keyword, the plugin and registration
 code will be generated into a C++ namespace of this name.
+
+\section2 Linking QML modules statically
+
+\target static-linking
+A QML module whose backing target is a static library needs two things at
+run time: the type registration function \c{qml_register_types_<uri>} (the URI
+with all non-alphanumeric characters replaced by underscores), and, if
+\l{qmlcachegen-auto}{cached compilation} is enabled, the \c{qmlcache_<target>}
+resource that holds the compiled QML documents. Nothing in the application
+refers to either of them directly, so the linker is free to drop them.
+Without the registration function the module is reported as not found at run
+time. Without the \c qmlcache resource the module still works, but every
+document is compiled from source at start-up.
+
+\section3 With a plugin
+
+By default \c{qt_add_qml_module()} generates a static plugin next to the
+backing target. The generated plugin class references the registration
+function and the resources of the backing target, so it is enough to keep the
+plugin. For that, the executable has to link to the plugin target, and the
+plugin has to be imported:
+
+\list
+\li If the executable is created with \l qt_add_executable(), the plugins of
+    all QML modules it imports are linked and imported automatically, as long
+    as Qt is built statically. See \l qt_import_qml_plugins().
+\li Otherwise, link the plugin target (for example \c{mymoduleplugin})
+    explicitly and use \l Q_IMPORT_QML_PLUGIN in a C++ file of the executable:
+
+\code
+#include <QtQml/QQmlExtensionPlugin>
+Q_IMPORT_QML_PLUGIN(MyModulePlugin)
+\endcode
+
+    The plugin class name is the module URI with non-alphanumeric characters
+    replaced by underscores and \c Plugin appended, or the value of
+    \l CLASS_NAME if you have given one.
+\endlist
+
+\section3 With NO_PLUGIN
+
+With \l NO_PLUGIN there is no generated plugin that could keep the symbols
+alive. The executable has to reference them itself. The registration function
+is declared and referenced in the global scope, or in the namespace you passed
+as \c NAMESPACE:
+
+\code
+void qml_register_types_my_module();
+
+void keepQmlModules()
+{
+    volatile auto registration = &qml_register_types_my_module;
+    Q_UNUSED(registration);
+}
+\endcode
+
+The \c qmlcache resource is separate from the type registration and has to be
+kept as well. Do this by initializing it in a function of the executable:
+
+\code
+Q_INIT_RESOURCE(qmlcache_mymodule);
+\endcode
+
+The resource name is \c qmlcache_ followed by the name of the backing target,
+with non-alphanumeric characters replaced by underscores. \c{Q_INIT_RESOURCE}
+has to be called in the global namespace. Call both from a function that is
+actually part of your executable, for example at the start of \c main(). Also
+link the executable to the backing target.
+
+\section3 Checking the result
+
+To check that the registration was kept, import the module from QML and make
+sure the engine does not report it as "not found". To check that the
+\c qmlcache resource was kept, run the application with
+\c{QT_LOGGING_RULES=qt.qml.diskcache.debug=true} and check that the
+compiled units are loaded rather than compiled from source.
+You can also check the linked executable for the
+\c{qml_register_types_<uri>} symbol with a tool such as \c nm.
 
 \section2 qmlimportscanner and NO_IMPORT_SCAN
 
