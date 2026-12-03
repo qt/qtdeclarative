@@ -6,6 +6,7 @@
 #include <QtCore/QDirIterator>
 #include <QtCore/QDebug>
 #include <QtCore/QProcess>
+#include <QtCore/QStandardPaths>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
 #include <QtGui/QPalette>
@@ -94,8 +95,16 @@ void tst_Baseline_Controls::initTestCase()
 #else
     grabberPath = QFINDTESTDATA("qmlscenegrabber");
 #endif
-    if (grabberPath.isEmpty())
-        grabberPath = QCoreApplication::applicationDirPath() + "/../scenegraph/qmlscenegrabber";
+    if (grabberPath.isEmpty()) {
+        const QString appDir = QCoreApplication::applicationDirPath();
+        // Standalone test build: grabber is next to the test executable.
+        // In-tree build: grabber is in the scenegraph test's build dir.
+        const QStringList searchPaths = { appDir, appDir + "/../scenegraph" };
+        grabberPath = QStandardPaths::findExecutable(QStringLiteral("qmlscenegrabber"),
+                                                     searchPaths);
+        if (grabberPath.isEmpty())
+            QFAIL(qPrintable("qmlscenegrabber not found in: " + searchPaths.join(u", ")));
+    }
 
     QBaselineTest::setProject("QuickControls");
     // Set key platform properties that are relevant for the appearance of controls

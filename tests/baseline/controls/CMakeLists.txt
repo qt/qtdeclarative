@@ -29,6 +29,11 @@ target_sources(tst_baseline_controls
         ${test_data}
 )
 
+# Standalone test build: also build the grabber. It outputs to its parent binary dir,
+# i.e. next to the test executable.
+if(NOT TARGET qmlscenegrabber)
+    add_subdirectory(../scenegraph/scenegrabber scenegrabber)
+endif()
 add_dependencies(tst_baseline_controls qmlscenegrabber)
 
 set_source_files_properties(${test_data}
