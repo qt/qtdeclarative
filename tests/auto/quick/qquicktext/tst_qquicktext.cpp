@@ -221,7 +221,7 @@ private:
     QQuickView *createView(const QString &filename);
     int numberOfNonWhitePixels(int fromX, int toX, const QImage &image);
 
-    QQuickText *createStyledText(const QString &text);
+    QQuickText *createStyledText(const QString &text, const QString &extraProperties = {});
 
     static constexpr QStringView testImgTag = u"<img src='images/face-sad.png' width='18' height='18'>";
 };
@@ -294,9 +294,10 @@ QQuickView *tst_qquicktext::createView(const QString &filename)
     return window;
 }
 
-QQuickText *tst_qquicktext::createStyledText(const QString &text)
+QQuickText *tst_qquicktext::createStyledText(const QString &text, const QString &extraProperties)
 {
-    QString qml = u"import QtQuick\nText { textFormat: Text.StyledText; text: \"%1\" }"_s.arg(text);
+    QString qml = u"import QtQuick\nText { textFormat: Text.StyledText; %1\ntext: \"%2\" }"_s
+            .arg(extraProperties, text);
     QQmlComponent comp(&engine);
     comp.setData(qml.toLatin1(), testFileUrl("."));
     return qobject_cast<QQuickText *>(comp.create());
@@ -3750,8 +3751,12 @@ void tst_qquicktext::imgTagsSpacing()
 {
     QScopedPointer<QQuickText> withSpaces(createStyledText(u"A %1 B"_s.arg(testImgTag)));
     QScopedPointer<QQuickText> noSpaces(createStyledText(u"A%1B"_s.arg(testImgTag)));
-    QScopedPointer<QQuickText> spaceBefore(createStyledText(u"A %1B"_s.arg(testImgTag)));
-    QScopedPointer<QQuickText> spaceAfter(createStyledText(u"A%1 B"_s.arg(testImgTag)));
+    // Kerning would make "A " narrower than "A<img>" and break the equality check below
+    const QString noKerningProps = u"font.kerning: false"_s;
+    QScopedPointer<QQuickText> spaceBefore(
+            createStyledText(u"A %1B"_s.arg(testImgTag), noKerningProps));
+    QScopedPointer<QQuickText> spaceAfter(
+            createStyledText(u"A%1 B"_s.arg(testImgTag), noKerningProps));
     QVERIFY(withSpaces && noSpaces && spaceBefore && spaceAfter);
 
     // "A <img> B" should be wider than "A<img>B" because of the spaces
