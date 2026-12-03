@@ -2656,16 +2656,6 @@ QSGNode *QQuickText::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *data
 
     node->setDevicePixelRatio(d->effectiveDevicePixelRatio());
 
-    if (!d->format && d->effectiveTextFormat == StyledText && !d->textFormatWarningDisplayed) {
-        qCWarning(lcText)
-            << "QQuickText: Rich text support has implicitly been enabled on a component with "
-               "the default text format of AutoText. Unexpected rich text support may have "
-               "security implications. Therefore, the default text format will change to PlainText "
-               "in a future version of Qt. Please explicitly choose the appropriate text format in "
-               "your components to avoid errors in a future upgrade. Affected component:" << this;
-        d->textFormatWarningDisplayed = true;
-    }
-
     if (d->hasRichTextFormat()) {
         node->setViewport(clipRect());
         const qreal dx = QQuickTextUtil::alignedX(d->layedOutTextRect.width(), d->availableWidth(), effectiveHAlign()) + leftPadding();
@@ -2729,6 +2719,17 @@ void QQuickText::updatePolish()
         d->updateSize();
         d->polishSize = false;
     }
+
+    if (!d->format && d->effectiveTextFormat == StyledText && !d->textFormatWarningDisplayed) {
+        qCWarning(lcText)
+            << "QQuickText: Rich text support has implicitly been enabled on a component with "
+               "the default text format of AutoText. Unexpected rich text support may have "
+               "security implications. Therefore, the default text format will change to PlainText "
+               "in a future version of Qt. Please explicitly choose the appropriate text format in "
+               "your components to avoid errors in a future upgrade. Affected component:" << this;
+        d->textFormatWarningDisplayed = true;
+    }
+
     invalidateFontCaches();
 }
 
