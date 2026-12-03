@@ -3781,8 +3781,9 @@ void tst_qquicktext::imgTagsWrapElide_data()
     for (int i = 0; i < 11; ++i)
         imagesOnly += testImgTag;
 
-    // 11 images × 20px each, width=80: line 1 = 4 imgs, line 2 = 3 imgs + "…" = 7 visible.
-    QTest::newRow("images only") << imagesOnly << qreal(80) << 7;
+    // 11 images × 20px each: line 1 = 4 imgs, line 2 = 3 imgs + "…" = 7 visible.
+    const qreal ellipsisWidth = QFontMetricsF(QFont()).horizontalAdvance(QChar(0x2026));
+    QTest::newRow("images only") << imagesOnly << qMax(qreal(80), 61 + ellipsisWidth) << 7;
     QTest::newRow("text + image")
             << u"Some text before %1 and more text after that wraps and eventually gets elided"_s.arg(testImgTag)
             << qreal(150) << 1;
