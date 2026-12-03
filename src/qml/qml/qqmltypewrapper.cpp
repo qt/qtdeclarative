@@ -554,27 +554,27 @@ static ReturnedValue instanceOfQObject(
         auto baseUrl = type.sourceUrl();
         baseUrl.setFragment(QString());
 
-        const CompiledData::CompilationUnit *cu
+        const QQmlRefPointer<CompiledData::CompilationUnit> cu
                 = engine->typeLoader()->getType(baseUrl)->compilationUnit();
 
         if (!cu)
             return Encode(false);
 
-        myQmlType = QQmlMetaObject(cu->propertyCaches.at(
-                cu->inlineComponentId(type.elementName())));
+        const int objectIndex = cu->inlineComponentId(type.elementName());
+        myQmlType = QQmlMetaType::metaObjectForCompositeType(cu, objectIndex);
         Q_ASSERT(!myQmlType.isNull());
     } else if (type.isComposite()) {
         if (!instanceHasCompilationUnit(wrapperObject))
             return Encode(false);
 
-        const CompiledData::CompilationUnit *cu
+        const QQmlRefPointer<CompiledData::CompilationUnit> cu
                 = engine->typeLoader()->getType(type.sourceUrl())->compilationUnit();
 
         // If the CU isn't there, the type probably has errors, so we could not compile it.
         if (!cu)
             return Encode(false);
 
-        myQmlType = QQmlMetaObject(cu->rootPropertyCache());
+        myQmlType = QQmlMetaType::metaObjectForCompositeType(cu, /*root object*/ 0);
         Q_ASSERT(!myQmlType.isNull());
     } else {
         myQmlType = QQmlMetaType::metaObjectForType(type.typeId());

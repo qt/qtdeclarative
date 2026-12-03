@@ -60,7 +60,8 @@ void tst_qqmltranslation::translation()
         QQmlRefPointer<QQmlTypeData> typeData
                 = QQmlTypeLoader::get(context->engine())->getType(context->baseUrl());
         QVERIFY(!typeData->backupSourceCode().isValid());
-        QV4::CompiledData::CompilationUnit *compilationUnit = typeData->compilationUnit();
+        const QQmlRefPointer<QV4::CompiledData::CompilationUnit> compilationUnit
+                = typeData->compilationUnit();
         QVERIFY(compilationUnit);
 
         QSet<QString> compiledTranslations;
@@ -125,7 +126,8 @@ void tst_qqmltranslation::idTranslation()
         QQmlRefPointer<QQmlTypeData> typeData
                 = QQmlTypeLoader::get(context->engine())->getType(context->baseUrl());
         QVERIFY(!typeData->backupSourceCode().isValid());
-        QV4::CompiledData::CompilationUnit *compilationUnit = typeData->compilationUnit();
+        const QQmlRefPointer<QV4::CompiledData::CompilationUnit> compilationUnit
+                = typeData->compilationUnit();
         QVERIFY(compilationUnit);
 
         const QV4::CompiledData::Object *rootObject

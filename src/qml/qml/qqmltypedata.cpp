@@ -62,11 +62,6 @@ QQmlTypeData::~QQmlTypeData()
     m_resolvedTypes.clear();
 }
 
-QV4::CompiledData::CompilationUnit *QQmlTypeData::compilationUnit() const
-{
-    return m_compiledData.data();
-}
-
 QQmlType QQmlTypeData::qmlType(const QString &inlineComponentName) const
 {
     if (inlineComponentName.isEmpty())

@@ -35,6 +35,7 @@ private slots:
     void prettyTypeName();
     void registrationType();
     void compositeType();
+    void compositeMetaObjectToType();
     void externalEnums();
 
     void interceptorAPI();
@@ -328,6 +329,91 @@ void tst_qqmlmetatype::compositeType()
     QCOMPARE(type.elementName(), QLatin1String("ImplicitType"));
     QCOMPARE(type.qmlTypeName(), QLatin1String("ImplicitType"));
     QCOMPARE(type.sourceUrl(), testFileUrl("ImplicitType.qml"));
+}
+
+void tst_qqmlmetatype::compositeMetaObjectToType()
+{
+    const QUrl url = testFileUrl("CompositeMetaObjects.qml");
+    const QUrl baseUrl = testFileUrl("InlineComponentBase.qml");
+
+    const QMetaObject *derivedMetaObject = nullptr;
+    const QMetaObject *baseMetaObject = nullptr;
+    const QMetaObject *ic1MetaObject = nullptr;
+    const QMetaObject *ic2MetaObject = nullptr;
+
+    {
+        QQmlEngine engine;
+        QQmlComponent c(&engine, url);
+        QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+        std::unique_ptr<QObject> obj(c.create());
+        QVERIFY(obj);
+
+        const QQmlType derived = QQmlMetaType::qmlType(url);
+        const QQmlType base = QQmlMetaType::qmlType(baseUrl);
+        const QQmlType ic1 = QQmlMetaType::qmlType(QUrl(baseUrl.toString() + u"#IC1"_s));
+        const QQmlType ic2 = QQmlMetaType::qmlType(QUrl(baseUrl.toString() + u"#IC2"_s));
+        QVERIFY(derived.isValid());
+        QVERIFY(base.isValid());
+        QVERIFY(ic1.isValid());
+        QVERIFY(ic2.isValid());
+
+        // Creating the meta object of an instance registers it, along with the ones of its
+        // composite base types.
+        derivedMetaObject = obj->metaObject();
+        baseMetaObject = derivedMetaObject->superClass();
+        QCOMPARE(QQmlMetaType::qmlType(derivedMetaObject), derived);
+        QCOMPARE(QQmlMetaType::qmlType(baseMetaObject), base);
+
+        QObject *ic = obj->property("ic").value<QObject *>();
+        QVERIFY(ic);
+        ic1MetaObject = ic->metaObject();
+        QCOMPARE(QQmlMetaType::qmlType(ic1MetaObject), ic1);
+
+        // Objects that aren't types of their own have meta objects that don't map to types.
+        QObject *derivedIc = obj->property("derivedIc").value<QObject *>();
+        QVERIFY(derivedIc);
+        QVERIFY(!QQmlMetaType::qmlType(derivedIc->metaObject()).isValid());
+        QCOMPARE(derivedIc->metaObject()->superClass(), ic1MetaObject);
+
+        QObject *nested = obj->property("nested").value<QObject *>();
+        QVERIFY(nested);
+        QVERIFY(!QQmlMetaType::qmlType(nested->metaObject()).isValid());
+        QCOMPARE(nested->metaObject()->superClass(), &QObject::staticMetaObject);
+
+        // The types hand out the same meta objects.
+        QCOMPARE(QQmlMetaType::metaObjectForType(derived.typeId()).metaObject(), derivedMetaObject);
+        QCOMPARE(QQmlMetaType::metaObjectForType(base.typeId()).metaObject(), baseMetaObject);
+        QCOMPARE(QQmlMetaType::metaObjectForType(ic1.typeId()).metaObject(), ic1MetaObject);
+
+        // Creating a meta object through its type registers it, too.
+        ic2MetaObject = QQmlMetaType::metaObjectForType(ic2.typeId()).metaObject();
+        QVERIFY(ic2MetaObject);
+        QVERIFY(ic2MetaObject != ic1MetaObject);
+        QVERIFY(ic2MetaObject != baseMetaObject);
+        QCOMPARE(QQmlMetaType::qmlType(ic2MetaObject), ic2);
+
+        // A non-composite type refers to its registered meta object.
+        const QQmlType plain = QQmlMetaType::qmlType(QMetaType::fromType<TestType *>());
+        QVERIFY(plain.isValid());
+        QCOMPARE(QQmlMetaType::metaObjectForType(plain.typeId()).metaObject(), plain.metaObject());
+        QCOMPARE(QQmlMetaType::qmlType(plain.metaObject()), plain);
+
+        // Unregistering a compilation unit forgets its meta objects, but not the ones of other
+        // compilation units.
+        const auto unit = QQmlMetaType::obtainCompilationUnit(derived.typeId());
+        QVERIFY(unit);
+        QQmlMetaType::unregisterInternalCompositeType(unit);
+        QVERIFY(!QQmlMetaType::qmlType(derivedMetaObject).isValid());
+        QCOMPARE(QQmlMetaType::qmlType(baseMetaObject), base);
+        QQmlMetaType::registerInternalCompositeType(unit);
+    }
+
+    // Freeing the compilation units forgets their meta objects. We don't dereference the
+    // dangling pointers. We only look them up.
+    QQmlMetaType::freeUnusedTypesAndCaches();
+    QVERIFY(!QQmlMetaType::qmlType(baseMetaObject).isValid());
+    QVERIFY(!QQmlMetaType::qmlType(ic1MetaObject).isValid());
+    QVERIFY(!QQmlMetaType::qmlType(ic2MetaObject).isValid());
 }
 
 void tst_qqmlmetatype::externalEnums()

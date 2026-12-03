@@ -714,7 +714,7 @@ static QQmlType qmlTypeForObject(QObject *object)
 {
     QQmlType type;
     const QMetaObject *mo = object->metaObject();
-    while (mo && !type.isValid()) {
+    while (mo && (!type.isValid() || type.isComposite())) {
         type = QQmlMetaType::qmlType(mo);
         mo = mo->superClass();
     }

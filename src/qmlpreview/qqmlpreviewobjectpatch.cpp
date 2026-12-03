@@ -791,7 +791,9 @@ static void remapObjectsToNewUnit(const std::vector<QObject *> &objects,
                 }
             } else {
                 // Obsolete: null it so stale alias lookups (triggered by refreshBindings) safely
-                // return nullptr from findCompiledObject() instead of asserting.
+                // return nullptr from findCompiledObject() instead of asserting. Without the
+                // compilation unit, the meta object can't be resolved anymore. Resolve it now.
+                vmeMeta->ensureMetaObject();
                 vmeMeta->setCompilationUnit(nullptr);
             }
         }

@@ -226,7 +226,6 @@ public:
             int propertyCount, int methodCount, int signalCount, int enumCount) const;
 
     const QMetaObject *metaObject() const;
-    const QMetaObject *createMetaObject() const;
     const QMetaObject *firstCppMetaObject() const;
 
     template<typename K>
@@ -304,8 +303,10 @@ private:
     template <typename T> friend class QQmlPropertyCacheCreator;
     template <typename T> friend class QQmlPropertyCacheAliasCreator;
     template <typename T> friend class QQmlComponentAndAliasResolver;
-    friend class QQmlMetaObject;
     friend class ::tst_qqmlpropertycache;
+
+    friend struct QQmlMetaTypeData;
+    const QMetaObject *createMetaObject() const;
 
     QQmlPropertyCache(
             const QQmlMetaObjectPointer &metaObject,

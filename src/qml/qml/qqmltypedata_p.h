@@ -59,7 +59,10 @@ public:
     QQmlTypeData(const QUrl &, QQmlTypeLoader *);
     ~QQmlTypeData() override;
 
-    QV4::CompiledData::CompilationUnit *compilationUnit() const;
+    QQmlRefPointer<QV4::CompiledData::CompilationUnit> compilationUnit() const
+    {
+        return m_compiledData;
+    }
 
     QQmlType qmlType(const QString &inlineComponentName = QString()) const;
     QByteArray typeClassName() const { return m_typeClassName; }

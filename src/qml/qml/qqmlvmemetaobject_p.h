@@ -229,6 +229,14 @@ public:
             int qmlObjectId);
     ~QQmlVMEMetaObject() override;
 
+#if QT_VERSION >= QT_VERSION_CHECK(7, 0, 0)
+    const QMetaObject *toDynamicMetaObject(QObject *o) const override;
+#else
+    QMetaObject *toDynamicMetaObject(QObject *o) override;
+#endif
+
+    const QMetaObject *ensureMetaObject();
+
     bool aliasTarget(int index, QObject **target, int *coreIndex, int *valueTypeIndex) const;
     QV4::ReturnedValue vmeMethod(int index) const;
     void setVmeMethod(int index, const QV4::Value &function);

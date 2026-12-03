@@ -1142,7 +1142,7 @@ bool qmlobject_can_qml_cast(QObject *object, const QQmlType &type)
 
     // If nothing else works, we have to create the metaobjects (if we can).
     if (!typeMetaObject && !allPropertyCacheCandidates.isEmpty())
-        typeMetaObject = allPropertyCacheCandidates.first()->createMetaObject();
+        typeMetaObject = QQmlMetaType::metaObjectForType(type.typeId()).metaObject();
 
     return object->metaObject()->inherits(typeMetaObject);
 }

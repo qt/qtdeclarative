@@ -139,7 +139,7 @@ void tst_QQMLTypeLoader::trimCache()
     QQmlEngine engine;
     QQmlTypeLoader *loader = QQmlTypeLoader::get(&engine);
     QList<QQmlTypeData *> releaseLater;
-    QList<QV4::CompiledData::CompilationUnit *> releaseCompilationUnitLater;
+    QList<QQmlRefPointer<QV4::CompiledData::CompilationUnit>> releaseCompilationUnitLater;
     for (int i = 0; i < 256; ++i) {
         QUrl url = testFileUrl("trim_cache.qml");
         url.setQuery(QString::number(i));
@@ -158,7 +158,6 @@ void tst_QQMLTypeLoader::trimCache()
             // keep ref on data, don't add ref on data->compiledData()
             releaseLater.append(data);
         } else if (i % 5 == 0) {
-            data->compilationUnit()->addref();
             releaseCompilationUnitLater.append(data->compilationUnit());
             data->release();
         } else {
@@ -176,8 +175,7 @@ void tst_QQMLTypeLoader::trimCache()
         // The cache is free to keep the others.
     }
 
-    for (auto *data : std::as_const(releaseCompilationUnitLater))
-        data->release();
+    releaseCompilationUnitLater.clear();
 
     for (auto *data : std::as_const(releaseLater))
         data->release();

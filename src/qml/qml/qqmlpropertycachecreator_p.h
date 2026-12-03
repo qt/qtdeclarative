@@ -796,7 +796,7 @@ inline QQmlError QQmlPropertyCacheCreator<ObjectContainer>::createMetaObject(
         if (isComponentRoot && !typeClassName.isEmpty()) {
             return typeClassName;
         }
-        return QByteArray(QQmlMetaObject(baseTypeCache).className())
+        return QByteArray(baseTypeCache->className())
                 .append("_QML_")
                 .append(QByteArray::number(classIndexCounter.fetchAndAddRelaxed(1)));
     };

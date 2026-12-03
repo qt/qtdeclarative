@@ -24,12 +24,7 @@
 
 QT_BEGIN_NAMESPACE
 
-// QQmlMetaObject serves as a wrapper around either QMetaObject or QQmlPropertyCache.
-// This is necessary as we delay creation of QMetaObject for synthesized QObjects, but
-// we don't want to needlessly generate QQmlPropertyCaches every time we encounter a
-// QObject type used in assignment or when we don't have a QQmlEngine etc.
-//
-// This class does NOT reference the propertycache.
+// QQmlMetaObject serves as a wrapper around QMetaObject, providing some QML-specific helpers.
 class QQmlEnginePrivate;
 class QQmlPropertyData;
 class Q_QML_EXPORT QQmlMetaObject
@@ -41,7 +36,6 @@ public:
     inline QQmlMetaObject() = default;
     inline QQmlMetaObject(const QObject *);
     inline QQmlMetaObject(const QMetaObject *);
-    inline QQmlMetaObject(const QQmlPropertyCache::ConstPtr &);
     inline QQmlMetaObject(const QQmlMetaObject &);
 
     inline QQmlMetaObject &operator=(const QQmlMetaObject &);
@@ -215,12 +209,6 @@ QQmlMetaObject::QQmlMetaObject(const QObject *o)
 QQmlMetaObject::QQmlMetaObject(const QMetaObject *m)
     : _m(m)
 {
-}
-
-QQmlMetaObject::QQmlMetaObject(const QQmlPropertyCache::ConstPtr &m)
-{
-    if (m)
-        _m = m->createMetaObject();
 }
 
 QQmlMetaObject::QQmlMetaObject(const QQmlMetaObject &o)

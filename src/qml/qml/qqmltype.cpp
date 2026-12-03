@@ -148,7 +148,8 @@ QQmlType QQmlTypePrivate::resolveCompositeBaseType(QQmlTypeLoader *typeLoader) c
     QQmlRefPointer<QQmlTypeData> td(typeLoader->getType(sourceUrl()));
     if (td.isNull() || !td->isComplete())
         return QQmlType();
-    QV4::CompiledData::CompilationUnit *compilationUnit = td->compilationUnit();
+    const QQmlRefPointer<QV4::CompiledData::CompilationUnit> compilationUnit =
+            td->compilationUnit();
     if (const auto cache = compilationUnit->rootPropertyCache())
         return QQmlMetaType::qmlType(cache->firstCppMetaObject());
     return QQmlType();
@@ -164,8 +165,7 @@ QQmlPropertyCache::ConstPtr QQmlTypePrivate::compositePropertyCache(
     QQmlRefPointer<QQmlTypeData> td(typeLoader->getType(sourceUrl()));
     if (td.isNull() || !td->isComplete())
         return nullptr;
-    QV4::CompiledData::CompilationUnit *compilationUnit = td->compilationUnit();
-    return compilationUnit->rootPropertyCache();
+    return td->compilationUnit()->rootPropertyCache();
 }
 
 static bool isPropertyRevisioned(const QMetaObject *mo, int index)

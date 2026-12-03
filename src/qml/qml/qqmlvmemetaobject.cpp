@@ -502,8 +502,11 @@ const QMetaObject *QQmlInterceptorMetaObject::toDynamicMetaObject(QObject *o) co
 QMetaObject *QQmlInterceptorMetaObject::toDynamicMetaObject(QObject *o)
 #endif
 {
-    if (!metaObject)
-        metaObject = cache->createMetaObject();
+    // QQmlVMEMetaObject resolves the meta objects of composite types before calling this.
+    if (!metaObject) {
+        metaObject = cache->metaObject();
+        Q_ASSERT(metaObject);
+    }
 
     const QMetaObject *mo = nullptr;
     if (Q_UNLIKELY(metaObject.tag() == MetaObjectInvalid))
@@ -516,6 +519,32 @@ QMetaObject *QQmlInterceptorMetaObject::toDynamicMetaObject(QObject *o)
 #else
     return const_cast<QMetaObject *>(mo);
 #endif
+}
+
+const QMetaObject *QQmlVMEMetaObject::ensureMetaObject()
+{
+    if (metaObject)
+        return metaObject.data();
+
+    if (const QMetaObject *mo = cache->metaObject()) {
+        metaObject = mo;
+    } else {
+        Q_ASSERT(m_compilationUnit);
+        Q_ASSERT(m_compilationUnit->propertyCachesPtr()->at(m_qmlObjectId) == cache);
+        metaObject = QQmlMetaType::metaObjectForCompositeType(
+                m_compilationUnit->baseCompilationUnit(), m_qmlObjectId);
+    }
+    return metaObject.data();
+}
+
+#if QT_VERSION >= QT_VERSION_CHECK(7, 0, 0)
+const QMetaObject *QQmlVMEMetaObject::toDynamicMetaObject(QObject *o) const
+#else
+QMetaObject *QQmlVMEMetaObject::toDynamicMetaObject(QObject *o)
+#endif
+{
+    ensureMetaObject();
+    return QQmlInterceptorMetaObject::toDynamicMetaObject(o);
 }
 
 QQmlVMEMetaObject::QQmlVMEMetaObject(

@@ -752,6 +752,17 @@ void QQmlBinding::doUpdate(const DeleteWatcher &watcher, QQmlPropertyData::Write
     ep->dereferenceScarceResources();
 }
 
+static const QMetaObject *propertyCacheMetaObject(QObject *object)
+{
+    const QQmlData *ddata = QQmlData::get(object, false);
+    if (!ddata || !ddata->propertyCache)
+        return nullptr;
+
+    // The meta object of a composite type may not have been created yet. Only the object's
+    // QQmlVMEMetaObject can create it. Callers get there by asking the object itself.
+    return ddata->propertyCache->metaObject();
+}
+
 class QObjectPointerBinding: public QQmlBinding
 {
     QBiPointer<const QtPrivate::QMetaTypeInterface, const QMetaObject> targetMeta;
@@ -797,8 +808,7 @@ protected:
             resultObject = *static_cast<QObject **>(result);
             if (!resultObject)
                 return pd->writeProperty(targetObject(), &resultObject, flags);
-            if (QQmlData *ddata = QQmlData::get(resultObject, false))
-                resultMo = ddata->propertyCache;
+            resultMo = propertyCacheMetaObject(resultObject);
             if (resultMo.isNull())
                 resultMo = resultObject->metaObject();
         } else if (type == QMetaType::fromType<QVariant>()) {
@@ -835,8 +845,7 @@ protected:
             resultObject = wrapper->object();
             if (!resultObject)
                 return pd->writeProperty(targetObject(), &resultObject, flags);
-            if (QQmlData *ddata = QQmlData::get(resultObject, false))
-                resultMo = ddata->propertyCache;
+            resultMo = propertyCacheMetaObject(resultObject);
             if (resultMo.isNull()) {
                 resultMo = resultObject->metaObject();
             }

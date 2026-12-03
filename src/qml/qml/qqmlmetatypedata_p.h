@@ -135,6 +135,13 @@ struct QQmlMetaTypeData
     static QQmlPropertyCache::ConstPtr propertyCacheForPotentialInlineComponentType(
             QMetaType t, const QQmlMetaTypeData::CompositeTypes::const_iterator &iter);
 
+    const QMetaObject *metaObjectForCompositeType(QMetaType t);
+    const QMetaObject *metaObjectForCompositeType(
+            QMetaType t, const QQmlMetaTypeData::CompositeTypes::const_iterator &iter);
+    const QMetaObject *metaObjectForCompositeType(
+            const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &compilationUnit,
+            int objectIndex);
+
     void setTypeRegistrationFailures(QStringList *failures)
     {
         m_typeRegistrationFailures = failures;
@@ -148,11 +155,7 @@ struct QQmlMetaTypeData
             qWarning("%s", message.toUtf8().constData());
     }
 
-    static void clearCompositeType(const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &cu)
-    {
-        if (cu->isESModule())
-            cu->dependentScripts.clear();
-    }
+    void clearCompositeType(const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &cu);
 
     void clearCompositeTypes();
     void clearCompositeMetaTypes();

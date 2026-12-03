@@ -627,7 +627,9 @@ void tst_QQmlPreviewObjectPatch::granularConstantUpdate()
     QCOMPARE(updateObjects(objects, oldExecUnit, newExecUnit),
              QQmlPreview::PatchResult::PatchedInPlace);
     QCOMPARE(object.get(), objectBefore); // same QObject: patched in place, not rebuilt
-    QCOMPARE(object->metaObject(), newExecUnit->rootPropertyCache()->createMetaObject());
+    // Resolving the object's meta object creates the cache's one.
+    const QMetaObject *metaObject = object->metaObject();
+    QCOMPARE(metaObject, newExecUnit->rootPropertyCache()->metaObject());
 
     QCOMPARE(object->property("count").toInt(), 20); // updated by diff
     QCOMPARE(object->property("label").toString(), QString("hello")); // not invalidated

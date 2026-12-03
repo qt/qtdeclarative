@@ -169,6 +169,9 @@ public:
     // These methods may be called from the loader thread
     static QQmlMetaObject rawMetaObjectForType(QMetaType metaType);
     static QQmlMetaObject metaObjectForType(QMetaType metaType);
+    static const QMetaObject *metaObjectForCompositeType(
+            const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &compilationUnit,
+            int objectIndex);
     static QQmlPropertyCache::ConstPtr propertyCacheForType(QMetaType metaType);
     static QQmlPropertyCache::ConstPtr rawPropertyCacheForType(QMetaType metaType);
     static QQmlPropertyCache::ConstPtr rawPropertyCacheForType(

@@ -1495,9 +1495,9 @@ QQmlPropertyCache::ConstPtr QQmlMetaType::propertyCache(
  */
 QQmlMetaObject QQmlMetaType::rawMetaObjectForType(QMetaType metaType)
 {
-    const QQmlMetaTypeDataPtr data;
-    if (auto composite = data->findPropertyCacheInCompositeTypes(metaType))
-        return QQmlMetaObject(composite);
+    QQmlMetaTypeDataPtr data;
+    if (const QMetaObject *composite = data->metaObjectForCompositeType(metaType))
+        return composite;
 
     const QQmlTypePrivate *type = data->idToType.value(metaType.id());
     return (type && type->typeId == metaType) ? type->baseMetaObject : nullptr;
@@ -1510,14 +1510,26 @@ QQmlMetaObject QQmlMetaType::rawMetaObjectForType(QMetaType metaType)
  */
 QQmlMetaObject QQmlMetaType::metaObjectForType(QMetaType metaType)
 {
-    const QQmlMetaTypeDataPtr data;
-    if (auto composite = data->findPropertyCacheInCompositeTypes(metaType))
-        return QQmlMetaObject(composite);
+    QQmlMetaTypeDataPtr data;
+    if (const QMetaObject *composite = data->metaObjectForCompositeType(metaType))
+        return composite;
 
     const QQmlTypePrivate *type = data->idToType.value(metaType.id());
     return (type && type->typeId == metaType)
             ? QQmlType(type).metaObject()
             : nullptr;
+}
+
+const QMetaObject *QQmlMetaType::metaObjectForCompositeType(
+        const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &compilationUnit, int objectIndex)
+{
+    if (const QMetaObject *metaObject =
+            compilationUnit->propertyCaches.at(objectIndex)->metaObject()) {
+        return metaObject;
+    }
+
+    QQmlMetaTypeDataPtr data;
+    return data->metaObjectForCompositeType(compilationUnit, objectIndex);
 }
 
 /*!
@@ -1610,10 +1622,11 @@ QQmlPropertyCache::ConstPtr QQmlMetaType::rawPropertyCacheForType(
     return QQmlPropertyCache::ConstPtr();
 }
 
-template<typename From, typename CanConvertPropCache, typename CanConvertMetaObject>
-bool canConvertToPropCacheOrMetaObject(
-        const QQmlMetaTypeDataPtr &data, const From &from, QMetaType metaType,
-        CanConvertPropCache &&canConvertPropCache, CanConvertMetaObject &&canConvertMetaObject)
+template <typename From, typename CanConvertComposite, typename CanConvertMetaObject>
+bool canConvertToCompositeOrMetaObject(const QQmlMetaTypeData *data, const From &from,
+                                       QMetaType metaType,
+                                       CanConvertComposite &&canConvertComposite,
+                                       CanConvertMetaObject &&canConvertMetaObject)
 {
     // There can be multiple composite types mapped to the same metatype. Since a property metatype
     // alone cannot specify which property cache is actually meant, the only thing we can do here
@@ -1624,11 +1637,8 @@ bool canConvertToPropCacheOrMetaObject(
     auto [it, end] = data->compositeTypes.equal_range(metaType.iface());
     if (it != end) {
         do {
-            if (canConvertPropCache(
-                        from, QQmlMetaTypeData::propertyCacheForPotentialInlineComponentType(
-                                   metaType, it))) {
+            if (canConvertComposite(from, it))
                 return true;
-            }
         } while(++it != end);
 
         // If it is a composite type and nothing matches we have a certain "no".
@@ -1651,12 +1661,15 @@ bool QQmlMetaType::canConvert(QObject *o, QMetaType metaType)
 {
     QQmlMetaTypeDataPtr data;
 
-    return canConvertToPropCacheOrMetaObject(
-            data, o, metaType, [](QObject *o, const QQmlPropertyCache::ConstPtr &propCache) {
-        return QQmlMetaObject::canConvert(o, propCache);
-    }, [](QObject *o, const QMetaObject *metaObject) {
-        return QQmlMetaObject::canConvert(o, metaObject);
-    });
+    return canConvertToCompositeOrMetaObject(
+            data, o, metaType,
+            [&](QObject *o, const QQmlMetaTypeData::CompositeTypes::const_iterator &it) {
+                const QMetaObject *metaObject = data->metaObjectForCompositeType(metaType, it);
+                return metaObject && QQmlMetaObject::canConvert(o, metaObject);
+            },
+            [](QObject *o, const QMetaObject *metaObject) {
+                return QQmlMetaObject::canConvert(o, metaObject);
+            });
 }
 
 static bool inherits(
@@ -1674,15 +1687,19 @@ bool QQmlMetaType::canConvert(const QQmlPropertyCache::ConstPtr &from, QMetaType
 {
     QQmlMetaTypeDataPtr data;
 
-    return canConvertToPropCacheOrMetaObject(
-           data, from, metaType,
-           [](const QQmlPropertyCache::ConstPtr &from, const QQmlPropertyCache::ConstPtr &to) {
-        return inherits(from, to);
-    }, [&](const QQmlPropertyCache::ConstPtr &from, const QMetaObject *toMeta) {
-        if (const QMetaObject *fromMeta = from->metaObject())
-            return QQmlMetaObject::canConvert(fromMeta, toMeta);
-        return inherits(from, data->propertyCache(toMeta, QTypeRevision()));
-    });
+    return canConvertToCompositeOrMetaObject(
+            data, from, metaType,
+            [&](const QQmlPropertyCache::ConstPtr &from,
+                const QQmlMetaTypeData::CompositeTypes::const_iterator &it) {
+                return inherits(from,
+                                QQmlMetaTypeData::propertyCacheForPotentialInlineComponentType(
+                                        metaType, it));
+            },
+            [&](const QQmlPropertyCache::ConstPtr &from, const QMetaObject *toMeta) {
+                if (const QMetaObject *fromMeta = from->metaObject())
+                    return QQmlMetaObject::canConvert(fromMeta, toMeta);
+                return inherits(from, data->propertyCache(toMeta, QTypeRevision()));
+            });
 }
 
 // keep in sync with ExecutionEngine::isEquivalentToUndefinedData
@@ -1788,7 +1805,7 @@ void QQmlMetaType::freeUnusedTypesAndCaches()
         while (it != data->compositeTypes.cend()) {
             const auto &cu = *it;
             if (cu->count() <= doCountInternalCompositeTypeSelfReferences(data, cu)) {
-                QQmlMetaTypeData::clearCompositeType(cu);
+                data->clearCompositeType(cu);
                 it = data->compositeTypes.erase(it);
                 droppedAtLeastOneComposite = true;
             } else {
@@ -2235,7 +2252,7 @@ void QQmlMetaType::unregisterInternalCompositeType(
         const auto [begin, end] = std::as_const(data->compositeTypes).equal_range(iface);
         for (auto it = begin; it != end; ++it) {
             if (*it == compilationUnit) {
-                QQmlMetaTypeData::clearCompositeType(compilationUnit);
+                data->clearCompositeType(compilationUnit);
                 data->compositeTypes.erase(it);
                 break;
             }

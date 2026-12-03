@@ -7,6 +7,7 @@
 #include <private/qqmltype_p_p.h>
 #include <private/qqmltypemodule_p.h>
 #include <private/qqmlpropertycache_p.h>
+#include <private/qv4resolvedtypereference_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -262,6 +263,140 @@ QQmlMetaTypeData::findPropertyCachesInCompositeTypes(QMetaType t) const
             result.append(std::move(cache));
     }
     return result;
+}
+
+struct CacheLocation
+{
+    QQmlRefPointer<QV4::CompiledData::CompilationUnit> compilationUnit;
+    int objectIndex = -1;
+};
+
+static int
+objectIndexForCompositeType(const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &unit,
+                            QMetaType t)
+{
+    if (t != unit->metaType()) {
+        for (const auto &icDatum : std::as_const(unit->inlineComponentData)) {
+            if (icDatum.qmlType.typeId() == t)
+                return icDatum.objectIndex;
+        }
+    }
+    return 0;
+}
+
+static QQmlType typeForObject(const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &unit,
+                              int objectIndex)
+{
+    if (objectIndex == 0)
+        return unit->qmlType;
+    for (const auto &icDatum : std::as_const(unit->inlineComponentData)) {
+        if (icDatum.objectIndex == objectIndex)
+            return icDatum.qmlType;
+    }
+
+    return QQmlType();
+}
+
+static CacheLocation locateBaseTypeCache(const CacheLocation &location)
+{
+    const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &unit = location.compilationUnit;
+
+    const QV4::ResolvedTypeReference *typeRef =
+            unit->resolvedType(unit->objectAt(location.objectIndex)->inheritedTypeNameIndex);
+    if (!typeRef)
+        return CacheLocation();
+
+    const QQmlType baseType = typeRef->type();
+    const QQmlRefPointer<QV4::CompiledData::CompilationUnit> baseUnit =
+            typeRef->isSelfReference() ? unit : typeRef->compilationUnit();
+
+    if (!baseUnit)
+        return CacheLocation();
+
+    return { baseUnit,
+             baseType.isInlineComponent()
+                     ? baseUnit->inlineComponentData.value(baseType.elementName()).objectIndex
+                     : 0 };
+}
+
+const QMetaObject *QQmlMetaTypeData::metaObjectForCompositeType(QMetaType t)
+{
+    const auto iter = compositeTypes.constFind(t.iface());
+    return iter == compositeTypes.constEnd() ? nullptr : metaObjectForCompositeType(t, iter);
+}
+
+const QMetaObject *QQmlMetaTypeData::metaObjectForCompositeType(
+        QMetaType t, const CompositeTypes::const_iterator &iter)
+{
+    const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &unit = *iter;
+
+    // A compilation unit that failed to produce property caches has no meta objects.
+    if (unit->propertyCaches.isEmpty())
+        return nullptr;
+
+    const int objectIndex = objectIndexForCompositeType(unit, t);
+    return metaObjectForCompositeType(unit, objectIndex);
+}
+
+const QMetaObject *QQmlMetaTypeData::metaObjectForCompositeType(
+        const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &compilationUnit, int objectIndex)
+{
+    Q_ASSERT(compilationUnit);
+
+    QQmlPropertyCache::ConstPtr cache = compilationUnit->propertyCaches.at(objectIndex);
+    Q_ASSERT(cache);
+
+    if (const QMetaObject *metaObject = cache->metaObject())
+        return metaObject;
+
+    CacheLocation location =  {compilationUnit, objectIndex};
+    while (location.compilationUnit
+           && !location.compilationUnit->propertyCaches.needsVMEMetaObject(location.objectIndex)) {
+        location = locateBaseTypeCache(location);
+    }
+
+    // If the property cache needs no VME metaobject at all, we should have seen the metaobject
+    // already above.
+    Q_ASSERT(location.compilationUnit);
+
+    const QQmlPropertyCache::ConstPtr &parent = cache->parent();
+    Q_ASSERT(parent);
+    if (!parent->metaObject()) {
+        const CacheLocation parentLocation = locateBaseTypeCache(location);
+        metaObjectForCompositeType(parentLocation.compilationUnit, parentLocation.objectIndex);
+    }
+
+    const QMetaObject *metaObject = cache->createMetaObject();
+
+    // Only the root object and inline component roots have a type. Other objects with dynamic
+    // properties get a meta object, but there is no type to map it back to.
+    if (const QQmlType type = typeForObject(location.compilationUnit, location.objectIndex);
+            type.isValid()) {
+        metaObjectToType.insert(metaObject, type.priv());
+    }
+
+    return metaObject;
+}
+
+void QQmlMetaTypeData::clearCompositeType(
+        const QQmlRefPointer<QV4::CompiledData::CompilationUnit> &cu)
+{
+    if (cu->isESModule())
+        cu->dependentScripts.clear();
+
+    if (cu->propertyCaches.isEmpty())
+        return;
+
+    const auto forget = [&](int objectIndex, const QQmlType &type) {
+        if (!type.isValid() || !cu->propertyCaches.needsVMEMetaObject(objectIndex))
+            return;
+        if (const QMetaObject *metaObject = cu->propertyCaches.at(objectIndex)->metaObject())
+            metaObjectToType.remove(metaObject, type.priv());
+    };
+
+    forget(0, cu->qmlType);
+    for (const auto &icDatum : std::as_const(cu->inlineComponentData))
+        forget(icDatum.objectIndex, icDatum.qmlType);
 }
 
 void QQmlMetaTypeData::clearCompositeTypes()

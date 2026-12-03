@@ -50,7 +50,7 @@ QJSValue QuickTestUtil::typeName(const QVariant &v) const
     if (v.canConvert<QObject*>()) {
         QQmlType type;
         const QMetaObject *mo = v.value<QObject*>()->metaObject();
-        while (!type.isValid() && mo) {
+        while ((!type.isValid() || type.isComposite()) && mo) {
             type = QQmlMetaType::qmlType(mo);
             mo = mo->superClass();
         }
