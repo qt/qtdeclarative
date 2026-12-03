@@ -718,6 +718,12 @@ BaseStyle {
         hovered.handle.color: __backgroundSubtle
     }
 
+    stackView {
+        padding: 0
+        spacing: 0
+        background.visible: false
+    }
+
     swipeDelegate {
         text.alignment: Qt.AlignVCenter | Qt.AlignLeft
         background {

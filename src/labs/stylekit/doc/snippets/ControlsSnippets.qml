@@ -833,6 +833,14 @@ ApplicationWindow {
         }
         //! [scrollView]
 
+        //! [stackView]
+        stackView {
+            padding: 0
+            spacing: 0
+            background.visible: false
+        }
+        //! [stackView]
+
         //! [swipeDelegate]
         swipeDelegate {
             text.alignment: Qt.AlignVCenter | Qt.AlignLeft

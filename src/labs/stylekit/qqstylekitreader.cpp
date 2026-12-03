@@ -99,6 +99,7 @@ QT_BEGIN_NAMESPACE
     \value StyleReader.Slider                           \l {Slider}
     \value StyleReader.SpinBox                          \l {SpinBox}
     \value StyleReader.SplitView                        \l {SplitView}
+    \value StyleReader.StackView                        \l {StackView}
     \value StyleReader.SwipeDelegate                    \l {SwipeDelegate}
     \value StyleReader.Switch                           \l {Switch}
     \value StyleReader.SwitchDelegate                   \l {SwitchDelegate}

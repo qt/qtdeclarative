@@ -75,6 +75,7 @@ qt_internal_add_qml_module(LabsStyleKit
         StyleAnimation.qml
         SpinBox.qml
         SplitView.qml
+        StackView.qml
         SwipeDelegate.qml
         Switch.qml
         SwitchDelegate.qml

@@ -56,6 +56,7 @@ class Q_LABSSTYLEKIT_EXPORT QQStyleKitControls : public QObject, public QQmlPars
     Q_PROPERTY(QQStyleKitControl *slider READ slider WRITE set_slider NOTIFY sliderChanged FINAL)
     Q_PROPERTY(QQStyleKitControl *spinBox READ spinBox WRITE set_spinBox NOTIFY spinBoxChanged FINAL)
     Q_PROPERTY(QQStyleKitControl *splitView READ splitView WRITE set_splitView NOTIFY splitViewChanged FINAL)
+    Q_PROPERTY(QQStyleKitControl *stackView READ stackView WRITE set_stackView NOTIFY stackViewChanged FINAL)
     Q_PROPERTY(QQStyleKitControl *tabBar READ tabBar WRITE set_tabBar NOTIFY tabBarChanged FINAL)
     Q_PROPERTY(QQStyleKitControl *tabButton READ tabButton WRITE set_tabButton NOTIFY tabButtonChanged FINAL)
     Q_PROPERTY(QQStyleKitControl *tableViewDelegate READ tableViewDelegate WRITE set_tableViewDelegate NOTIFY tableViewDelegateChanged FINAL)
@@ -127,6 +128,7 @@ public:
     IMPLEMENT_ACCESSORS(slider)
     IMPLEMENT_ACCESSORS(spinBox)
     IMPLEMENT_ACCESSORS(splitView)
+    IMPLEMENT_ACCESSORS(stackView)
     IMPLEMENT_ACCESSORS(tabBar)
     IMPLEMENT_ACCESSORS(tabButton)
     IMPLEMENT_ACCESSORS(tableViewDelegate)
@@ -195,6 +197,7 @@ signals:
     void sliderChanged();
     void spinBoxChanged();
     void splitViewChanged();
+    void stackViewChanged();
     void tabBarChanged();
     void tabButtonChanged();
     void tableViewDelegateChanged();
