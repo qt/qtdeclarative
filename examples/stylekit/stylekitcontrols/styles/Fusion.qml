@@ -25,7 +25,7 @@ Style {
             color: backgroundDelegate.backgroundColor
             gradient: Gradient {
                 GradientStop { position: 0.0; color: backgroundDelegate.backgroundColor }
-                GradientStop { position: 1.0; color: Qt.lighter(backgroundDelegate.backgroundColor, 1.05) }
+                GradientStop { position: 1.0; color: Color.lighter(backgroundDelegate.backgroundColor, 1.05) }
             }
             radius: backgroundDelegate.radius
             border.color: "#121111"
@@ -53,7 +53,7 @@ Style {
             color: handleDelegate.delegateStyle.color
             gradient: Gradient {
                 GradientStop { position: 0.0; color: handleDelegate.delegateStyle.color }
-                GradientStop { position: 1.0; color: Qt.lighter(handleDelegate.delegateStyle.color, 1.05) }
+                GradientStop { position: 1.0; color: Color.lighter(handleDelegate.delegateStyle.color, 1.05) }
             }
             border.width: 1
             border.color: "transparent"
@@ -81,20 +81,20 @@ Style {
 
     Gradient {
         id: indicatorGradient
-        GradientStop { position: 0.0; color: Qt.lighter("darkgray", 1.25) }
-        GradientStop { position: 1.0; color: Qt.lighter("darkgray", 1.4) }
+        GradientStop { position: 0.0; color: Color.lighter("darkgray", 1.25) }
+        GradientStop { position: 1.0; color: Color.lighter("darkgray", 1.4) }
     }
 
     Gradient {
         id: lightForegroundGradient
-        GradientStop { position: 0.0; color: Qt.alpha("white", 0.2) }
-        GradientStop { position: 1.0; color: Qt.alpha("white", 0.8) }
+        GradientStop { position: 0.0; color: Color.transparent("white", 0.2) }
+        GradientStop { position: 1.0; color: Color.transparent("white", 0.8) }
     }
 
     Gradient {
         id: darkForegroundGradient
-        GradientStop { position: 0.0; color: Qt.alpha("black", 0.2) }
-        GradientStop { position: 1.0; color: Qt.alpha("white", 0.1) }
+        GradientStop { position: 0.0; color: Color.transparent("black", 0.2) }
+        GradientStop { position: 1.0; color: Color.transparent("white", 0.1) }
     }
 
     control {
@@ -278,7 +278,7 @@ Style {
 
         control {
             background {
-                color: Qt.lighter("whitesmoke", 1.03)
+                color: Color.lighter("whitesmoke", 1.03)
                 border.color: "darkgray"
             }
 
@@ -292,20 +292,20 @@ Style {
 
             pressed {
                 indicator.color: "lightgray"
-                handle.color: Qt.lighter("lightgray", 1.15)
+                handle.color: Color.lighter("lightgray", 1.15)
             }
         }
 
         abstractButton {
             checked {
-                background.color: Qt.lighter("lightgray", 1.05)
-                hovered.background.color: Qt.lighter("lightgray", 1.1)
+                background.color: Color.lighter("lightgray", 1.05)
+                hovered.background.color: Color.lighter("lightgray", 1.1)
             }
-            pressed.background.color: Qt.lighter("lightgray", 1.1)
+            pressed.background.color: Color.lighter("lightgray", 1.1)
             disabled {
                 background {
                     color: "white"
-                    border.color: Qt.darker("lightgray", 1.2)
+                    border.color: Color.darker("lightgray", 1.2)
                     opacity: 0.5
                 }
                 text.color: "lightgray"
@@ -323,7 +323,7 @@ Style {
 
         comboBox {
             indicator.color: "transparent"
-            pressed.background.color: Qt.lighter("lightgray", 1.1)
+            pressed.background.color: Color.lighter("lightgray", 1.1)
         }
 
         menuBarItem {
@@ -336,20 +336,20 @@ Style {
 
         menuSeparator {
             background.color: "transparent"
-            indicator.color: Qt.lighter("darkgray", 1.1)
+            indicator.color: Color.lighter("darkgray", 1.1)
         }
 
         scrollBar {
             indicator {
-                foreground.color: Qt.darker("lightgray", 1.05)
-                border.color: Qt.darker("lightgray", 1.05)
+                foreground.color: Color.darker("lightgray", 1.05)
+                border.color: Color.darker("lightgray", 1.05)
             }
         }
 
         switchControl {
             indicator {
-                color: Qt.lighter("darkgray", 1.05)
-                border.color: Qt.lighter("darkgray", 1.05)
+                color: Color.lighter("darkgray", 1.05)
+                border.color: Color.lighter("darkgray", 1.05)
                 gradient: indicatorGradient
             }
             checked {
@@ -365,8 +365,8 @@ Style {
 
         slider {
             indicator {
-                color: Qt.lighter("darkgray", 1.05)
-                border.color: Qt.lighter("darkgray", 1.05)
+                color: Color.lighter("darkgray", 1.05)
+                border.color: Color.lighter("darkgray", 1.05)
                 gradient: indicatorGradient
 
                 foreground {
@@ -421,11 +421,11 @@ Style {
             }
 
             hovered.background.data: OverlayData {
-                overlayColor: Qt.lighter("#262525", 1.15)
+                overlayColor: Color.lighter("#262525", 1.15)
             }
 
             pressed.background.data: OverlayData {
-                overlayColor: Qt.lighter("#1e1e1e", 1.15)
+                overlayColor: Color.lighter("#1e1e1e", 1.15)
             }
 
             checked {
@@ -439,7 +439,7 @@ Style {
                 }
 
                 hovered.background.data: OverlayData {
-                    overlayColor: Qt.lighter("#1e1e1e", 1.1)
+                    overlayColor: Color.lighter("#1e1e1e", 1.1)
                 }
             }
 
@@ -448,8 +448,8 @@ Style {
                     color: "#363636"
                     opacity: 0.5
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.alpha("white", 0.03) }
-                        GradientStop { position: 1.0; color: Qt.alpha("black", 0.1) }
+                        GradientStop { position: 0.0; color: Color.transparent("white", 0.03) }
+                        GradientStop { position: 1.0; color: Color.transparent("black", 0.1) }
                     }
                 }
                 text.color: "#666666"
@@ -475,7 +475,7 @@ Style {
             }
 
             hovered.background.data: OverlayData {
-                overlayColor: Qt.lighter("#262525", 1.15)
+                overlayColor: Color.lighter("#262525", 1.15)
             }
 
             pressed.background.data: OverlayData {
@@ -494,7 +494,7 @@ Style {
 
         menuSeparator {
             background.color: "transparent"
-            indicator.color: Qt.lighter("#2E2B2B", 1.1)
+            indicator.color: Color.lighter("#2E2B2B", 1.1)
         }
 
         radioButton {
@@ -511,15 +511,15 @@ Style {
 
         scrollBar {
             indicator {
-                foreground.color: Qt.lighter("#121111", 1.5)
-                border.color: Qt.lighter("#121111", 1.5)
+                foreground.color: Color.lighter("#121111", 1.5)
+                border.color: Color.lighter("#121111", 1.5)
             }
         }
 
         scrollIndicator {
             indicator {
-                foreground.color: Qt.lighter("#121111", 1.5)
-                border.color: Qt.lighter("#121111", 1.5)
+                foreground.color: Color.lighter("#121111", 1.5)
+                border.color: Color.lighter("#121111", 1.5)
             }
         }
 
@@ -538,8 +538,8 @@ Style {
                 }
             }
 
-            hovered.handle.color: Qt.lighter("#2E2B2B", 1.1)
-            pressed.handle.color: Qt.lighter("#1e1e1e", 1.15)
+            hovered.handle.color: Color.lighter("#2E2B2B", 1.1)
+            pressed.handle.color: Color.lighter("#1e1e1e", 1.15)
         }
 
         slider {
@@ -556,8 +556,8 @@ Style {
                 }
             }
 
-            hovered.handle.color: Qt.lighter("#2E2B2B", 1.1)
-            pressed.handle.color: Qt.lighter("#1e1e1e", 1.15)
+            hovered.handle.color: Color.lighter("#2E2B2B", 1.1)
+            pressed.handle.color: Color.lighter("#1e1e1e", 1.15)
         }
 
         spinBox {
@@ -567,7 +567,7 @@ Style {
             }
 
             hovered.background.data: OverlayData {
-                overlayColor: Qt.lighter("#262525", 1.15)
+                overlayColor: Color.lighter("#262525", 1.15)
             }
 
             pressed.background.data: OverlayData {
@@ -577,7 +577,7 @@ Style {
         }
 
         textField {
-            background.color: Qt.lighter("#121111", 1.2)
+            background.color: Color.lighter("#121111", 1.2)
             focused {
                 background.border.color: palette.accent
             }

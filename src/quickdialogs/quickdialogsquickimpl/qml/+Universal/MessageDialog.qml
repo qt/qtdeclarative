@@ -120,9 +120,9 @@ MessageDialogImpl {
             background: Rectangle {
                 implicitWidth: 60 // TextControlThemeMinWidth - 4 (border)
                 implicitHeight: 28 // TextControlThemeMinHeight - 4 (border)
-                color: Qt.rgba(1,1,1,1)
+                color: Color.rgba(1,1,1,1)
                 radius: 3
-                border.color: Qt.darker(control.palette.light)
+                border.color: Color.darker(control.palette.light)
                 border.width: 1
             }
         }

@@ -1073,7 +1073,7 @@ void QQuickQmlGenerator::outputShapePath(const PathNodeInfo &info, const QPainte
         } else if (info.strokeStyle.opacity.isAnimated()) {
             stream() << "property color strokeBase: \"" << strokeColor.name(QColor::HexArgb) << "\"";
             stream() << "property real strokeOpacity: " << info.strokeStyle.opacity.defaultValue().toReal();
-            stream() << "strokeColor: Qt.rgba(strokeBase.r, strokeBase.g, strokeBase.b, strokeOpacity)";
+            stream() << "strokeColor: Color.rgba(strokeBase.r, strokeBase.g, strokeBase.b, strokeOpacity)";
         } else {
             stream() << "strokeColor: \"" << strokeColor.name(QColor::HexArgb) << "\"";
         }
@@ -1107,7 +1107,7 @@ void QQuickQmlGenerator::outputShapePath(const PathNodeInfo &info, const QPainte
         if (info.fillOpacity.isAnimated()) {
             stream() << "property color fillBase: \"" << fillColor.name(QColor::HexArgb) << "\"";
             stream() << "property real fillOpacity:" << info.fillOpacity.defaultValue().toReal();
-            stream() << "fillColor: Qt.rgba(fillBase.r, fillBase.g, fillBase.b, fillOpacity)";
+            stream() << "fillColor: Color.rgba(fillBase.r, fillBase.g, fillBase.b, fillOpacity)";
         } else {
             stream() << "fillColor: \"" << fillColor.name(QColor::HexArgb) << "\"";
         }

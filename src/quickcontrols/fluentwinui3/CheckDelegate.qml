@@ -72,8 +72,8 @@ T.CheckDelegate {
         color: defaultIconColor
 
         readonly property color pressedText: Application.styleHints.colorScheme === Qt.Light
-            ? Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.62)
-            : Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.7725)
+            ? Color.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.62)
+            : Color.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.7725)
     }
 
     background: Item {

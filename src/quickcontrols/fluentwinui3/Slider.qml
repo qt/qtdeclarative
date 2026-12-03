@@ -73,8 +73,8 @@ T.Slider {
             x: (control.__config.handle.width - width) / 2
             y: (control.__config.handle.height - height) / 2
 
-            color: control.enabled ? (control.hovered ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
-                                   : control.pressed ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
+            color: control.enabled ? (control.hovered ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
+                                   : control.pressed ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
                                    : control.palette.accent)
                                    : control.palette.accent
             Behavior on diameter {

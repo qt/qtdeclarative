@@ -11,10 +11,10 @@ Rectangle {
     height: 480
     property color col: "lightsteelblue"
     gradient: Gradient {
-        GradientStop { position: 0.0; color: Qt.tint(root.col, "#20FFFFFF") }
-        GradientStop { position: 0.1; color: Qt.tint(root.col, "#20AAAAAA") }
-        GradientStop { position: 0.9; color: Qt.tint(root.col, "#20666666") }
-        GradientStop { position: 1.0; color: Qt.tint(root.col, "#20000000") }
+        GradientStop { position: 0.0; color: Color.tint(root.col, "#20FFFFFF") }
+        GradientStop { position: 0.1; color: Color.tint(root.col, "#20AAAAAA") }
+        GradientStop { position: 0.9; color: Color.tint(root.col, "#20666666") }
+        GradientStop { position: 1.0; color: Color.tint(root.col, "#20000000") }
     }
 
     //! [source]
@@ -29,7 +29,7 @@ Rectangle {
     }
 
     function sliderToColor(x) {
-        return Qt.rgba(saturate(Math.max(2 - 6 * x, 6 * x - 4)),
+        return Color.rgba(saturate(Math.max(2 - 6 * x, 6 * x - 4)),
                         saturate(Math.min(6 * x, 4 - 6 * x)),
                         saturate(Math.min(6 * x - 2, 6 - 6 * x)))
     }

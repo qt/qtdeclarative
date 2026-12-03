@@ -464,7 +464,7 @@ access them from JavaScript code.
         property var aBool: false
         property var aString: "Hello world!"
         property var anotherString: String("#FF008800")
-        property var aColor: Qt.rgba(0.2, 0.3, 0.4, 0.5)
+        property var aColor: Color.rgba(0.2, 0.3, 0.4, 0.5)
         property var aRect: Qt.rect(10, 10, 10, 10)
         property var aPoint: Qt.point(10, 10)
         property var aSize: Qt.size(10, 10)

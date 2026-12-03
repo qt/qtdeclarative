@@ -9,7 +9,7 @@ Column {
     id: rootItem
 
     property alias text: textItem.text
-    readonly property color value: Qt.rgba(colorRed, colorGreen, colorBlue, 1.0)
+    readonly property color value: Color.rgba(colorRed, colorGreen, colorBlue, 1.0)
     readonly property real colorRed: sliderRed.value
     readonly property real colorGreen: sliderGreen.value
     readonly property real colorBlue: sliderBlue.value
@@ -52,8 +52,8 @@ Column {
                 border.color: "#202020"
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(0.0, colorGreen, colorBlue, 1.0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1.0, colorGreen, colorBlue, 1.0) }
+                    GradientStop { position: 0.0; color: Color.rgba(0.0, colorGreen, colorBlue, 1.0) }
+                    GradientStop { position: 1.0; color: Color.rgba(1.0, colorGreen, colorBlue, 1.0) }
                 }
                 Text {
                     id: textItemRed
@@ -81,8 +81,8 @@ Column {
                 border.color: "#202020"
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(colorRed, 0.0, colorBlue, 1.0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(colorRed, 1.0, colorBlue, 1.0) }
+                    GradientStop { position: 0.0; color: Color.rgba(colorRed, 0.0, colorBlue, 1.0) }
+                    GradientStop { position: 1.0; color: Color.rgba(colorRed, 1.0, colorBlue, 1.0) }
                 }
                 Text {
                     id: textItemGreen
@@ -110,8 +110,8 @@ Column {
                 border.color: "#202020"
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(colorRed, colorGreen, 0.0, 1.0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(colorRed, colorGreen, 1.0, 1.0) }
+                    GradientStop { position: 0.0; color: Color.rgba(colorRed, colorGreen, 0.0, 1.0) }
+                    GradientStop { position: 1.0; color: Color.rgba(colorRed, colorGreen, 1.0, 1.0) }
                 }
                 Text {
                     id: textItemBlue

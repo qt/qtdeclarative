@@ -18,7 +18,7 @@ T.SplitView {
         implicitWidth: control.orientation === Qt.Horizontal ? 6 : control.width
         implicitHeight: control.orientation === Qt.Horizontal ? control.height : 6
         color: T.SplitHandle.pressed ? control.Material.background
-            : Qt.lighter(control.Material.background, T.SplitHandle.hovered ? 1.2 : 1.1)
+            : Color.lighter(control.Material.background, T.SplitHandle.hovered ? 1.2 : 1.1)
 
         Rectangle {
             color: control.Material.secondaryTextColor

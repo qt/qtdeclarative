@@ -307,7 +307,7 @@ Window {
         radius: 8
         width: 44
         height: width
-        color: Qt.rgba(0, 0, 0, hoverHandler.hovered ? 0.21 : 0.07)
+        color: Color.rgba(0, 0, 0, hoverHandler.hovered ? 0.21 : 0.07)
 //! [msaa]
         layer.enabled: msaaCheckBox.checked
         layer.samples: 4

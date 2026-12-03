@@ -28,7 +28,7 @@ T.Switch {
         y: control.topPadding + (control.availableHeight - height) / 2
 
         radius: 8
-        color: control.down ? Qt.darker(control.MyStyle.buttonColor, 1.1) : control.MyStyle.buttonColor
+        color: control.down ? Color.darker(control.MyStyle.buttonColor, 1.1) : control.MyStyle.buttonColor
 
         Rectangle {
             x: Math.max(0, Math.min(parent.width - width, control.visualPosition * parent.width - (width / 2)))
@@ -36,7 +36,7 @@ T.Switch {
             width: 28
             height: 28
             radius: 8
-            color: Qt.lighter(control.MyStyle.buttonColor)
+            color: Color.lighter(control.MyStyle.buttonColor)
 
             Behavior on x {
                 enabled: !control.down

@@ -57,7 +57,7 @@ DialogsQuickImpl.SideBar {
         implicitHeight: 9
         Rectangle {
             id: separatorDelegate
-            color: Qt.lighter(Universal.darkShade, 1.06)
+            color: Color.lighter(Universal.darkShade, 1.06)
             anchors.centerIn: parent
             radius: 1
             height: 1

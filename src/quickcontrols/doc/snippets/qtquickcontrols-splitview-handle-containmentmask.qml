@@ -18,7 +18,7 @@ Item {
             implicitWidth: 4
             implicitHeight: 4
             color: SplitHandle.pressed ? "#81e889"
-                : (SplitHandle.hovered ? Qt.lighter("#c2f4c6", 1.1) : "#c2f4c6")
+                : (SplitHandle.hovered ? Color.lighter("#c2f4c6", 1.1) : "#c2f4c6")
 
             containmentMask: Item {
                 x: (handleDelegate.width - width) / 2

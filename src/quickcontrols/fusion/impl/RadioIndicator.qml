@@ -12,17 +12,17 @@ Rectangle {
 
     property Item control
     readonly property color pressedColor: Fusion.mergedColors(control.palette.base, control.palette.windowText, 85)
-    readonly property color checkMarkColor: Qt.darker(control.palette.text, 1.2)
+    readonly property color checkMarkColor: Color.darker(control.palette.text, 1.2)
 
     implicitWidth: 14
     implicitHeight: 14
 
     radius: width / 2
-    color: control.down ? indicator.pressedColor : Qt.lighter(control.palette.base, 1.75)
+    color: control.down ? indicator.pressedColor : Color.lighter(control.palette.base, 1.75)
     border.color: control.visualFocus ? Fusion.highlightedOutline(control.palette)
                                       : Fusion.highContrast
                                       ? Fusion.outline(control.palette)
-                                      : Qt.darker(control.palette.window, 1.5)
+                                      : Color.darker(control.palette.window, 1.5)
 
     Rectangle {
         y: 1

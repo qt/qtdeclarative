@@ -58,7 +58,7 @@ ListView {
             SwipeDelegate.onClicked: listView.model.remove(index)
 
             background: Rectangle {
-                color: deleteLabel.SwipeDelegate.pressed ? Qt.darker("tomato", 1.1) : "tomato"
+                color: deleteLabel.SwipeDelegate.pressed ? Color.darker("tomato", 1.1) : "tomato"
             }
         }
     }

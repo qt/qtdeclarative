@@ -22,13 +22,13 @@ T.ToolSeparator {
     contentItem: Rectangle {
         implicitWidth: control.vertical ? 2 : 8
         implicitHeight: control.vertical ? 8 : 2
-        color: Qt.darker(control.palette.window, 1.1)
+        color: Color.darker(control.palette.window, 1.1)
 
         Rectangle {
             x: 1
             width: 1
             height: parent.height
-            color: Qt.lighter(control.palette.window, 1.1)
+            color: Color.lighter(control.palette.window, 1.1)
         }
     }
 }

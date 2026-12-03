@@ -21,7 +21,7 @@ Item {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Tiger with SVG path")
-            color: Qt.lighter(palette.text)
+            color: Color.lighter(palette.text)
             font {
                 pointSize: 24
                 bold: true
@@ -58,7 +58,7 @@ Item {
                 ctx.rotate(canvas.rotate)
                 ctx.translate(-originX, -originY)
 
-                ctx.strokeStyle = Qt.rgba(.3, .3, .3,1)
+                ctx.strokeStyle = Color.rgba(.3, .3, .3,1)
                 ctx.lineWidth = 1
 
                 //! [0]

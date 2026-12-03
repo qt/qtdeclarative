@@ -1045,7 +1045,7 @@ Item {
         \code
         let image = grabImage(rect);
         compare(image.red(10, 10), 255);
-        compare(image.pixel(20, 20), Qt.rgba(255, 0, 0, 255));
+        compare(image.pixel(20, 20), Color.rgba(255, 0, 0, 255));
 
         rect.width += 10;
         let newImage = grabImage(rect);

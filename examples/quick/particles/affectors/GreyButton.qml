@@ -16,7 +16,7 @@ Item {
         id: mouseArea;
         anchors.fill: parent;
         onClicked: container.clicked();
-        onPressed: background.color = Qt.darker("lightgrey");
+        onPressed: background.color = Color.darker("lightgrey");
         onReleased: background.color="lightgrey";
     }
 
@@ -26,7 +26,7 @@ Item {
         color: "lightgrey"
         radius: 4
         border.width: 1
-        border.color: Qt.darker(color)
+        border.color: Color.darker(color)
     }
 
     Column {

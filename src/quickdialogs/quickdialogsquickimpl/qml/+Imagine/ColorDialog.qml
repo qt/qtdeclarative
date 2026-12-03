@@ -186,7 +186,7 @@ ColorDialogImpl {
                         }
                         GradientStop {
                             position: 1
-                            color: Qt.rgba(control.color.r,
+                            color: Color.rgba(control.color.r,
                                            control.color.g,
                                            control.color.b,
                                            1)

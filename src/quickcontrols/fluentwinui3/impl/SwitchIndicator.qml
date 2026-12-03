@@ -30,8 +30,8 @@ Item {
         readonly property color checkedColor: control.enabled ? (control.hovered
                                                               ? Application.styleHints.accessibility.contrastPreference === Qt.HighContrast
                                                               ? control.palette.window
-                                                              : Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
-                                                              : control.pressed ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
+                                                              : Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
+                                                              : control.pressed ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
                                                               : control.palette.accent)
                                                               : control.palette.accent
 

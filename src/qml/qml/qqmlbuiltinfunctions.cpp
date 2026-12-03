@@ -65,7 +65,7 @@ enums. Here is an example showing how to use this type:
 import QtQuick 2.0
 
 Text {
-    color: Qt.rgba(1, 0, 0, 1)
+    baseUrl: Qt.resolvedUrl("/some/path")
     text: Qt.md5("hello, world")
 }
 \endqml

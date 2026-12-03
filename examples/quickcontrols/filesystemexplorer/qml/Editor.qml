@@ -67,7 +67,7 @@ Rectangle {
                             verticalAlignment: Text.AlignVCenter
 
                             color: (root.currentLineNumber === parent.index)
-                                    ? Colors.iconIndicator : Qt.darker(Colors.text, 2)
+                                    ? Colors.iconIndicator : Color.darker(Colors.text, 2)
                             font: textArea.font
                         }
                         Rectangle {
@@ -76,7 +76,7 @@ Rectangle {
                             anchors.left: numbers.right
                             width: 1
                             height: parent.height
-                            color: Qt.darker(Colors.text, 3)
+                            color: Color.darker(Colors.text, 3)
                         }
                     }
                 }

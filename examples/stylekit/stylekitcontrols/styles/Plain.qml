@@ -88,7 +88,7 @@ Style {
         // the transition previously set for all controls in the 'control' section.
         transition: null
         background.radius: 0
-        background.color: Qt.alpha(palette.accent, 0)
+        background.color: Color.transparent(palette.accent, 0)
         hovered {
             background.color: palette.accent
             text.color: "white"
@@ -100,7 +100,7 @@ Style {
     }
 
     menuBarItem {
-        background.color: Qt.alpha(palette.accent, 0)
+        background.color: Color.transparent(palette.accent, 0)
         hovered.background.color: palette.accent
     }
 
@@ -109,7 +109,7 @@ Style {
     }
 
     menuItem {
-        background.color: Qt.alpha(palette.accent, 0)
+        background.color: Color.transparent(palette.accent, 0)
         hovered.background.color: palette.accent
     }
 
@@ -129,7 +129,7 @@ Style {
     dial {
         background {
             radius: 255
-            color: Qt.darker("white", 1.1)
+            color: Color.darker("white", 1.1)
             scale: 1.0
         }
         handle.radius: 255

@@ -69,11 +69,11 @@ T.DelayButton {
             height: parent.height
 
             radius: 2
-            border.color: Qt.darker(Fusion.highlight(control.palette), 1.4)
+            border.color: Color.darker(Fusion.highlight(control.palette), 1.4)
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: Qt.lighter(Fusion.highlight(control.palette), 1.2)
+                    color: Color.lighter(Fusion.highlight(control.palette), 1.2)
                 }
                 GradientStop {
                     position: 1

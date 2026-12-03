@@ -117,7 +117,7 @@ QtObject {
                 text: "Second Window"
             }
             TapHandler {
-                onTapped: root.testWindow.color = Qt.rgba(0.25 + Math.random() / 2,
+                onTapped: root.testWindow.color = Color.rgba(0.25 + Math.random() / 2,
                                                           0.65 + Math.random() / 4,
                                                           0.15 + Math.random() / 3)
             }

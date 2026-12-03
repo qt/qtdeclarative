@@ -40,6 +40,6 @@ T.GroupBox {
 
         radius: 2
         color: Color.transparent("black", 3 / 255)
-        border.color: Qt.lighter(Fusion.outline(control.palette), 1.08)
+        border.color: Color.lighter(Fusion.outline(control.palette), 1.08)
     }
 }

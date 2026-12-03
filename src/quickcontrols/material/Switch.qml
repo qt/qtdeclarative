@@ -24,7 +24,7 @@ T.Switch {
     icon.height: 16
     icon.color: checked
         ? (Material.theme === Material.Light
-           ? enabled ? Qt.darker(Material.switchCheckedTrackColor, 1.8) : Material.switchDisabledCheckedIconColor
+           ? enabled ? Color.darker(Material.switchCheckedTrackColor, 1.8) : Material.switchDisabledCheckedIconColor
            : enabled ? Material.primaryTextColor : Material.switchDisabledCheckedIconColor)
         : enabled ? Material.switchUncheckedTrackColor : Material.switchDisabledUncheckedIconColor
 

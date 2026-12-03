@@ -54,7 +54,7 @@ T.Dialog {
             source: Rectangle {
                 width: control.background.width + control.leftInset + control.rightInset
                 height: control.background.height + control.topInset + control.bottomInset
-                color: Application.styleHints.colorScheme === Qt.Light ? "white" : Qt.tint(control.palette.window, Color.transparent("white", 0.05))
+                color: Application.styleHints.colorScheme === Qt.Light ? "white" : Color.tint(control.palette.window, Color.transparent("white", 0.05))
                 border.color: "#66757575"
                 radius: 8
             }

@@ -39,7 +39,7 @@ QT_BEGIN_NAMESPACE
         radius: myRectangle.radius
         blur: 30
         spread: 10
-        color: Qt.darker(myRectangle.color, 1.6)
+        color: Color.darker(myRectangle.color, 1.6)
     }
     Rectangle {
         id: myRectangle
@@ -196,7 +196,7 @@ void QQuickRectangularShadow::setOffset(const QVector2D &offset)
 
     This property defines the RGBA color value that is used for the shadow.
 
-    The default value is \c {Qt.rgba(0.0, 0.0, 0.0, 1.0)} (black).
+    The default value is \c {Color.rgba(0.0, 0.0, 0.0, 1.0)} (black).
 */
 QColor QQuickRectangularShadow::color() const
 {

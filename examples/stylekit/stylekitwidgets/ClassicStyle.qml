@@ -20,8 +20,8 @@ Style {
             height: 25
             radius: 25
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-                GradientStop { position: 1.0; color: Qt.alpha("black", 0.2)}
+                GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+                GradientStop { position: 1.0; color: Color.transparent("black", 0.2)}
             }
         }
 
@@ -52,8 +52,8 @@ Style {
             radius: 8
 
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-                GradientStop { position: 1.0; color: Qt.alpha("black", 0.2)}
+                GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+                GradientStop { position: 1.0; color: Color.transparent("black", 0.2)}
             }
         }
     }
@@ -229,7 +229,7 @@ Style {
         }
 
         pane {
-            background.color: Qt.darker("gainsboro", 1.05)
+            background.color: Color.darker("gainsboro", 1.05)
         }
 
         groupBox {
@@ -269,11 +269,11 @@ Style {
 
             handle {
                 color: "#8e848a"
-                border.color: Qt.darker("#544e52", 1.5)
+                border.color: Color.darker("#544e52", 1.5)
             }
 
             indicator {
-                color: Qt.darker("#8e848a", 1.6)
+                color: Color.darker("#8e848a", 1.6)
             }
 
             hovered {
@@ -319,7 +319,7 @@ Style {
         }
 
         pane {
-            background.color: Qt.lighter("#544e52", 1.3)
+            background.color: Color.lighter("#544e52", 1.3)
             background.border.color: "#3d373b"
         }
 

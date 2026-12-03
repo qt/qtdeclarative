@@ -15,8 +15,8 @@ StackView {
         Rectangle {
             property real pos: StackView.index * stackView.offset
             property real hue: Math.random()
-            color: Qt.hsla(hue, 0.5, 0.8, 0.6)
-            border.color: Qt.hsla(hue, 0.5, 0.5, 0.9)
+            color: Color.hsla(hue, 0.5, 0.8, 0.6)
+            border.color: Color.hsla(hue, 0.5, 0.5, 0.9)
             StackView.visible: true
         }
     }

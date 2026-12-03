@@ -181,7 +181,7 @@ Rectangle {
     signal buttonClicked(real xPos, real yPos)
 
     function randomizeColor() {
-        root.color = Qt.rgba(Math.random(), Math.random(), Math.random(), 1)
+        root.color = Color.rgba(Math.random(), Math.random(), Math.random(), 1)
     }
 
     property int side: 100

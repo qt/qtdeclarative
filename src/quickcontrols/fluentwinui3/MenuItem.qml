@@ -83,7 +83,7 @@ T.MenuItem {
             ? Application.styleHints.colorScheme === Qt.Light ? 0.0241 : 0.0419
             : control.hovered ? Application.styleHints.colorScheme === Qt.Light ? 0.0373 : 0.0605 : 0
 
-        color: Application.styleHints.colorScheme === Qt.Light ? Qt.rgba(0, 0, 0, alpha) : Qt.rgba(1, 1, 1, alpha)
+        color: Application.styleHints.colorScheme === Qt.Light ? Color.rgba(0, 0, 0, alpha) : Color.rgba(1, 1, 1, alpha)
         visible: control.down || control.highlighted
     }
 }

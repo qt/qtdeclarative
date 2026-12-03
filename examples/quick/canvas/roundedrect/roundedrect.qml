@@ -20,7 +20,7 @@ Item {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Rounded rectangle")
-            color: Qt.lighter(palette.text)
+            color: Color.lighter(palette.text)
             font {
                 pointSize: 24
                 bold: true
@@ -34,7 +34,7 @@ Item {
             readonly property int recty: 60
             readonly property int rectWidth: width - 2 * rectx
             readonly property int rectHeight: height - 2 * recty
-            readonly property color strokeStyle:  Qt.darker(fillStyle, 1.4)
+            readonly property color strokeStyle:  Color.darker(fillStyle, 1.4)
             readonly property color fillStyle: "#ae32a0" // purple
             readonly property alias lineWidth: lineWidthCtrl.value
             readonly property alias fill: toggleFillCheckBox.checked

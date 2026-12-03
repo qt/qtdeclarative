@@ -22,13 +22,13 @@ BaseStyle {
 
     readonly property color __baseBlack: "black"
     readonly property color __baseWhite: "white"
-    readonly property color __backgroundDefault: Qt.darker(__baseWhite, 1.1)
-    readonly property color __backgroundMuted: Qt.darker(__baseWhite, 1.2)
-    readonly property color __backgroundSubtle: Qt.darker(__baseWhite, 1.3)
-    readonly property color __strokeStrong: Qt.darker(__baseWhite, 1.6)
-    readonly property color __strokeMuted: Qt.darker(__baseWhite, 1.4)
-    readonly property color __textDefault: Qt.darker(__baseWhite, 1.9)
-    readonly property color __textSubtle: Qt.darker(__baseWhite, 1.6)
+    readonly property color __backgroundDefault: Color.darker(__baseWhite, 1.1)
+    readonly property color __backgroundMuted: Color.darker(__baseWhite, 1.2)
+    readonly property color __backgroundSubtle: Color.darker(__baseWhite, 1.3)
+    readonly property color __strokeStrong: Color.darker(__baseWhite, 1.6)
+    readonly property color __strokeMuted: Color.darker(__baseWhite, 1.4)
+    readonly property color __textDefault: Color.darker(__baseWhite, 1.9)
+    readonly property color __textSubtle: Color.darker(__baseWhite, 1.6)
     readonly property color __transparent: "transparent"
 
     readonly property real indicatorSize: 24
@@ -258,7 +258,7 @@ BaseStyle {
         text.padding: 5
         background {
             border.width: 1
-            color: Qt.darker(__baseWhite, 1.05)
+            color: Color.darker(__baseWhite, 1.05)
         }
         indicator {
             width: 16
@@ -284,7 +284,7 @@ BaseStyle {
         vertical {
             background {
                 border.width: 1
-                color: Qt.darker(__baseWhite, 1.05)
+                color: Color.darker(__baseWhite, 1.05)
             }
         }
     }
@@ -321,7 +321,7 @@ BaseStyle {
     }
 
     frame {
-        background.color: Qt.darker(__baseWhite, 1.05)
+        background.color: Color.darker(__baseWhite, 1.05)
     }
 
     groupBox {

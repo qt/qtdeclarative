@@ -415,7 +415,7 @@ void QQuickMultiEffect::setColorization(qreal colorization)
     This property defines the RGBA color value which is used to
     colorize the source.
 
-    By default, the property is set to \c {Qt.rgba(1.0, 0.0, 0.0, 1.0)} (red).
+    By default, the property is set to \c {Color.rgba(1.0, 0.0, 0.0, 1.0)} (red).
 
     \sa colorization
 */
@@ -652,7 +652,7 @@ void QQuickMultiEffect::setShadowVerticalOffset(qreal offset)
     the shadow. It is useful for example when a shadow is used for
     simulating a glow effect.
 
-    By default, the property is set to \c {Qt.rgba(0.0, 0.0, 0.0, 1.0)}
+    By default, the property is set to \c {Color.rgba(0.0, 0.0, 0.0, 1.0)}
     (black).
 */
 QColor QQuickMultiEffect::shadowColor() const

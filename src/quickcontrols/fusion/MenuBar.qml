@@ -39,8 +39,8 @@ T.MenuBar {
             y: parent.height - height
             width: parent.width
             height: 1
-            color: Fusion.mergedColors(Qt.darker(control.palette.window, 1.2),
-                                       Qt.lighter(Fusion.outline(control.palette), 1.4), 60)
+            color: Fusion.mergedColors(Color.darker(control.palette.window, 1.2),
+                                       Color.lighter(Fusion.outline(control.palette), 1.4), 60)
         }
     }
 }

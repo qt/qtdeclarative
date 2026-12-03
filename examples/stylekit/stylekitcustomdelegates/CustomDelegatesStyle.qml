@@ -252,12 +252,12 @@ Style {
 
         handle {
             color: "#8e848a"
-            border.color: Qt.darker("#544e52", 1.5)
+            border.color: Color.darker("#544e52", 1.5)
             shadow.color: "#808080"
         }
 
         indicator {
-            color: Qt.darker("#8e848a", 1.6)
+            color: Color.darker("#8e848a", 1.6)
             foreground.margins: 2
         }
     }

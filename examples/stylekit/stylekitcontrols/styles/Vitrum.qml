@@ -48,29 +48,29 @@ Style {
     Gradient {
         id: faintHorizontalGradient
         orientation: Gradient.Horizontal
-        GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-        GradientStop { position: 1.0; color: Qt.alpha("black", 0.1)}
+        GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+        GradientStop { position: 1.0; color: Color.transparent("black", 0.1)}
     }
 
     Gradient {
         id: faintVerticalGradient
         orientation: Gradient.Vertical
-        GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-        GradientStop { position: 1.0; color: Qt.alpha("black", 0.1)}
+        GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+        GradientStop { position: 1.0; color: Color.transparent("black", 0.1)}
     }
 
     Gradient {
         id: strongHorizontalGradient
         orientation: Gradient.Horizontal
-        GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-        GradientStop { position: 1.0; color: Qt.alpha("black", 0.4)}
+        GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+        GradientStop { position: 1.0; color: Color.transparent("black", 0.4)}
     }
 
     Gradient {
         id: strongVerticalGradient
         orientation: Gradient.Vertical
-        GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-        GradientStop { position: 1.0; color: Qt.alpha("black", 0.4)}
+        GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+        GradientStop { position: 1.0; color: Color.transparent("black", 0.4)}
     }
 
     applicationWindow {
@@ -497,13 +497,13 @@ Style {
 
             accentBackground: ColorSet {
                 normal: "green"
-                muted: Qt.lighter("green")
-                subtle: Qt.lighter("green", 2)
+                muted: Color.lighter("green")
+                subtle: Color.lighter("green", 2)
             }
             accentStroke: ColorSet {
                 normal: "darkgreen"
-                muted: Qt.lighter("darkgreen")
-                subtle: Qt.lighter("darkgreen", 2)
+                muted: Color.lighter("darkgreen")
+                subtle: Color.lighter("darkgreen", 2)
             }
             accentForeground: ColorSet {
                 normal: "#FFFFFF"

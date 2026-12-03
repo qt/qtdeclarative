@@ -65,6 +65,6 @@ T.SwipeDelegate {
                 : control.hovered || control.highlighted
                 ? lightScheme ? Color.transparent("black", 0.04) : Color.transparent("white", 0.06)
                 : "transparent"
-        color: Qt.tint(control.palette.window, bakcgroundColorTint)
+        color: Color.tint(control.palette.window, bakcgroundColorTint)
     }
 }

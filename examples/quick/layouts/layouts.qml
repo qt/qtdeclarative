@@ -94,7 +94,7 @@ ApplicationWindow {
                     model: 5
                     Rectangle {
                         required property int index
-                        color: Qt.hsla((0.5 + index) / stackRepeater.count, 0.3, 0.7, 1)
+                        color: Color.hsla((0.5 + index) / stackRepeater.count, 0.3, 0.7, 1)
                         Button {
                             anchors.centerIn: parent
                             text: qsTr("Page ") + (parent.index + 1)

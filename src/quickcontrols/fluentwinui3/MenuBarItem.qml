@@ -51,8 +51,8 @@ T.MenuBarItem {
             ? control.hovered || control.highlighted ? control.palette.highlight : control.palette.buttonText
             : !control.down
             ? control.palette.buttonText : Application.styleHints.colorScheme === Qt.Light
-            ? Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.62)
-            : Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.7725)
+            ? Color.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.62)
+            : Color.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.7725)
         text: control.text
         textFormat: control.textFormat
         font: control.font

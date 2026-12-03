@@ -13,7 +13,7 @@ Rectangle {
 
     property T.AbstractButton control
     readonly property color pressedColor: Fusion.mergedColors(control.palette.base, control.palette.windowText, 85)
-    readonly property color checkMarkColor: Qt.darker(control.palette.text, 1.2)
+    readonly property color checkMarkColor: Color.darker(control.palette.text, 1.2)
 
     implicitWidth: 40
     implicitHeight: 16
@@ -24,11 +24,11 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: Qt.darker(Fusion.grooveColor(indicator.control.palette), 1.1)
+            color: Color.darker(Fusion.grooveColor(indicator.control.palette), 1.1)
         }
         GradientStop {
             position: 1
-            color: Qt.lighter(Fusion.grooveColor(indicator.control.palette), 1.1)
+            color: Color.lighter(Fusion.grooveColor(indicator.control.palette), 1.1)
         }
     }
 
@@ -44,19 +44,21 @@ Rectangle {
         }
 
         radius: 2
-        border.color: Qt.darker(Fusion.highlightedOutline(indicator.control.palette), 1.1)
+        border.color: Color.darker(Fusion.highlightedOutline(indicator.control.palette), 1.1)
         border.width: indicator.control.enabled ? 1 : 0
 
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.alpha(indicator.control.palette.active.highlight,
-                                indicator.Window ? indicator.Window.active ? 1 : 0.5 : 1)
+                color: Color.transparent(
+                           indicator.control.palette.active.highlight,
+                           indicator.Window ? indicator.Window.active ? 1 : 0.5 : 1)
             }
             GradientStop {
                 position: 1
-                color: Qt.alpha(Qt.lighter(indicator.control.palette.active.highlight, 1.2),
-                                indicator.Window ? indicator.Window.active ? 1 : 0.5 : 1)
+                color: Color.transparent(
+                           Color.lighter(indicator.control.palette.active.highlight, 1.2),
+                           indicator.Window ? indicator.Window.active ? 1 : 0.5 : 1)
             }
         }
     }

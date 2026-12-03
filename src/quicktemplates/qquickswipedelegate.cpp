@@ -1442,7 +1442,7 @@ QQuickSwipeDelegateAttached::QQuickSwipeDelegateAttached(QObject *object)
         color: "white"
         padding: 12
         background: Rectangle {
-            color: SwipeDelegate.pressed ? Qt.darker("tomato", 1.1) : "tomato"
+            color: SwipeDelegate.pressed ? Color.darker("tomato", 1.1) : "tomato"
         }
     }
     \endcode
@@ -1467,7 +1467,7 @@ QQuickSwipeDelegateAttached::QQuickSwipeDelegateAttached(QObject *object)
             SwipeDelegate.onClicked: console.log("Moving...")
 
             background: Rectangle {
-                color: moveLabel.SwipeDelegate.pressed ? Qt.darker("#ffbf47", 1.1) : "#ffbf47"
+                color: moveLabel.SwipeDelegate.pressed ? Color.darker("#ffbf47", 1.1) : "#ffbf47"
             }
         }
         Label {
@@ -1481,7 +1481,7 @@ QQuickSwipeDelegateAttached::QQuickSwipeDelegateAttached(QObject *object)
             SwipeDelegate.onClicked: console.log("Deleting...")
 
             background: Rectangle {
-                color: deleteLabel.SwipeDelegate.pressed ? Qt.darker("tomato", 1.1) : "tomato"
+                color: deleteLabel.SwipeDelegate.pressed ? Color.darker("tomato", 1.1) : "tomato"
             }
         }
     }
@@ -1493,7 +1493,7 @@ QQuickSwipeDelegateAttached::QQuickSwipeDelegateAttached(QObject *object)
     to accept events. Suppose we had left out the \c id in the previous example:
 
     \code
-    color: SwipeDelegate.pressed ? Qt.darker("tomato", 1.1) : "tomato"
+    color: SwipeDelegate.pressed ? Color.darker("tomato", 1.1) : "tomato"
     \endcode
 
     The \l Rectangle background item is a child of the label, so it naturally

@@ -90,8 +90,8 @@ T.ComboBox {
         selectByMouse: control.selectTextByMouse
 
         readonly property color __pressedText: Application.styleHints.colorScheme == Qt.Light
-                                                ? Qt.rgba(control.palette.text.r, control.palette.text.g, control.palette.text.b, 0.62)
-                                                : Qt.rgba(control.palette.text.r, control.palette.text.g, control.palette.text.b, 0.7725)
+                                                ? Color.rgba(control.palette.text.r, control.palette.text.g, control.palette.text.b, 0.62)
+                                                : Color.rgba(control.palette.text.r, control.palette.text.g, control.palette.text.b, 0.7725)
 
         color: !control.__isHighContrast && control.down ? __pressedText : control.palette.buttonText
         selectionColor: control.palette.highlight

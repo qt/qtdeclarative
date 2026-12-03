@@ -25,7 +25,7 @@ Item {
         color: delegate.index % 2 ? "lightgrey" : "grey"
         border {
             width: 2
-            color: Qt.lighter(color)
+            color: Color.lighter(color)
         }
         radius: 5
 

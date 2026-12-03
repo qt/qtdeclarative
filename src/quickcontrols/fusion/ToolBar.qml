@@ -30,7 +30,7 @@ T.ToolBar {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.lighter(control.palette.window, 1.04)
+                color: Color.lighter(control.palette.window, 1.04)
             }
             GradientStop {
                 position: 1

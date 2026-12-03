@@ -9,7 +9,7 @@ Rectangle {
     signal clicked()
 
     readonly property color constantColor: "#63ACBE"
-    color: mouseArea.pressed ? Qt.lighter(constantColor) : constantColor
+    color: mouseArea.pressed ? Color.lighter(constantColor) : constantColor
     width: textItem.implicitWidth + 5
     height: textItem.implicitHeight + 5
     radius: 10

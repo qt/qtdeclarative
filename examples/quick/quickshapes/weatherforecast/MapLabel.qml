@@ -10,7 +10,7 @@ Rectangle {
     property int degrees
 
     radius: 8 * mainWindow.designWindowWidthRatio
-    color: Qt.rgba(0, 0, 0, 0.05)
+    color: Color.rgba(0, 0, 0, 0.05)
     height: 42 * mainWindow.designWindowHeightRatio
     width: labelText.width + divider.width + labelDegrees.width + iconLoader.width + row.padding * 5
 

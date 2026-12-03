@@ -124,9 +124,9 @@ MessageDialogImpl {
             background: Rectangle {
                 implicitWidth: 120
                 implicitHeight: control.Material.textFieldHeight
-                color: Qt.rgba(1,1,1,1)
+                color: Color.rgba(1,1,1,1)
                 radius: 3
-                border.color: Qt.darker(control.palette.light)
+                border.color: Color.darker(control.palette.light)
                 border.width: 1
             }
         }

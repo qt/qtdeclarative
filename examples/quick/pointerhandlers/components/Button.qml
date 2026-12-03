@@ -20,10 +20,10 @@ Rectangle {
     width: implicitWidth
     radius: height / 6
 
-    border { color: Qt.darker(palette.button, 1.5); width: 1 }
+    border { color: Color.darker(palette.button, 1.5); width: 1 }
     gradient: Gradient {
-            GradientStop { position: 0.0; color: tap.pressed ? Qt.darker(palette.button, 1.3) : palette.button }
-            GradientStop { position: 1.0; color: Qt.darker(palette.button, 1.3) }
+            GradientStop { position: 0.0; color: tap.pressed ? Color.darker(palette.button, 1.3) : palette.button }
+            GradientStop { position: 1.0; color: Color.darker(palette.button, 1.3) }
     }
 
     TapHandler {

@@ -24,9 +24,9 @@ Rectangle {
         || (!lightScheme && !accented)))
     readonly property color defaultStrokeColor: highContrastScheme
         ? (control.enabled && (control.hovered || buttonBackground.accented)) ? control.palette.highlight : control.palette.buttonText
-        : accented ? Qt.tint(control.palette.accent, control.palette.light)
+        : accented ? Color.tint(control.palette.accent, control.palette.light)
         : control.palette.midlight
-    readonly property color secondaryStrokeColor: accented ? Qt.tint(control.palette.accent, control.palette.mid) : control.palette.dark
+    readonly property color secondaryStrokeColor: accented ? Color.tint(control.palette.accent, control.palette.mid) : control.palette.dark
 
     property var highContrastBackgroundColorFunc: function() {
         if (subtle)
@@ -48,13 +48,13 @@ Rectangle {
         if (accented) {
             if (control.enabled && control.down) {
                 if (lightScheme)
-                    return Qt.tint(control.palette.accent, Color.transparent("white", 0.2))
-                return Qt.tint(control.palette.accent, Color.transparent("black", 0.2))
+                    return Color.tint(control.palette.accent, Color.transparent("white", 0.2))
+                return Color.tint(control.palette.accent, Color.transparent("black", 0.2))
             }
             if (control.enabled && control.hovered) {
                 if (lightScheme)
-                    return Qt.tint(control.palette.accent, Color.transparent("white", 0.1))
-                return Qt.tint(control.palette.accent, Color.transparent("black", 0.1))
+                    return Color.tint(control.palette.accent, Color.transparent("white", 0.1))
+                return Color.tint(control.palette.accent, Color.transparent("black", 0.1))
             }
             return control.palette.accent
         }
@@ -68,11 +68,11 @@ Rectangle {
 
         if (control.down) {
             if (lightScheme)
-                return Qt.rgba(control.palette.button.r * 0.97, control.palette.button.g * 0.97, control.palette.button.b * 0.97, 0.3)
+                return Color.rgba(control.palette.button.r * 0.97, control.palette.button.g * 0.97, control.palette.button.b * 0.97, 0.3)
             return Color.transparent(control.palette.button, 0.03)
         } else if (control.enabled && control.hovered) {
             if (lightScheme)
-                return Qt.rgba(control.palette.button.r * 0.97, control.palette.button.g * 0.97, control.palette.button.b * 0.97, 0.5)
+                return Color.rgba(control.palette.button.r * 0.97, control.palette.button.g * 0.97, control.palette.button.b * 0.97, 0.5)
             return Color.transparent(control.palette.button, 0.08)
         } else {
             return control.palette.button

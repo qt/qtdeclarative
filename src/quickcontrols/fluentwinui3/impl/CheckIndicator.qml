@@ -29,9 +29,9 @@ ColorImage {
                 return control.hovered && !control.down ? control.palette.highlight : control.palette.highlightedText
             return "transparent"
         } else if (control.down) {
-            return Application.styleHints.colorScheme === Qt.Light ? Qt.rgba(1, 1, 1, 0.7) : Qt.rgba(0, 0, 0, 0.5)
+            return Application.styleHints.colorScheme === Qt.Light ? Color.rgba(1, 1, 1, 0.7) : Color.rgba(0, 0, 0, 0.5)
         } else if (Application.styleHints.colorScheme === Qt.Dark && !control.enabled)
-            return Qt.rgba(1, 1, 1, 0.5302)
+            return Color.rgba(1, 1, 1, 0.5302)
         else if (Application.styleHints.colorScheme === Qt.Dark)
             return "black"
         else

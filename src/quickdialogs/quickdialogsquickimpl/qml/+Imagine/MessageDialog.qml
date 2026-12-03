@@ -138,9 +138,9 @@ MessageDialogImpl {
             Layout.bottomMargin: 16
 
             background: Rectangle {
-                color: Qt.rgba(1,1,1,1)
+                color: Color.rgba(1,1,1,1)
                 radius: 3
-                border.color: Qt.darker(control.palette.light)
+                border.color: Color.darker(control.palette.light)
                 border.width: 1
             }
         }
