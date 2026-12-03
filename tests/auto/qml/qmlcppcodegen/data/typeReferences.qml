@@ -42,14 +42,14 @@ QtObject {
     function inlineComponentViaVar(): string { var t = IC; return "" + t }
 
     function returnRect(): var { var t = rect; return t }
-    function returnQtObject(): var { var t = QtObject; return t }
+    function returnConnections(): var { var t = Connections; return t }
     function returnPerson(): var { var t = Person; return t }
 
     property var stored
     function storeAndRead(): string { stored = rect; return "" + stored }
     function storeTwice(): string { stored = rect; stored = Person; return "" + stored }
-    function storeQtObjectThenPerson(): string {
-        stored = QtObject
+    function storeConnectionsThenPerson(): string {
+        stored = Connections
         stored = Person
         return "" + stored
     }
@@ -59,6 +59,10 @@ QtObject {
     // compare a var to a type or access members of a var, so it cannot check identity here.
     function writeRect(): void { stored = rect }
     function writeParty(): void { stored = BirthdayParty }
+    function writeComposite(): void { stored = Action }
+    function writeInlineComponent(): void { stored = IC }
+    function writeNamespace(): void { stored = WindowState }
+    function writeNamespaced(): void { stored = Q.Connections }
     function readOwn(): string { return "" + stored }
     function readOwnVar(): var { return stored }
     function equalSame(): string { return "" + (rect == rect) }

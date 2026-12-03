@@ -1964,6 +1964,11 @@ QV4::ReturnedValue ExecutionEngine::fromData(
             return QV4::QObjectWrapper::wrapConst(this, *reinterpret_cast<QObject* const *>(ptr));
         else
             return QV4::QObjectWrapper::wrap(this, *reinterpret_cast<QObject* const *>(ptr));
+    } else if (metaType == QMetaType::fromType<const QMetaObject *>()) {
+        const QMetaObject *mo = *static_cast<const QMetaObject *const *>(ptr);
+        if (const QQmlType type = QQmlMetaType::qmlType(mo); type.isValid())
+            return QV4::QQmlTypeWrapper::create(this, nullptr, type);
+        return QV4::QMetaObjectWrapper::create(this, mo);
     } else if (metaType == QMetaType::fromType<QJSPrimitiveValue>()) {
         const QJSPrimitiveValue *primitive = static_cast<const QJSPrimitiveValue *>(ptr);
         switch (primitive->type()) {

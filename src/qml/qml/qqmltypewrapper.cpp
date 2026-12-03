@@ -192,8 +192,9 @@ QVariant QQmlTypeWrapper::toVariant() const
         return QVariant::fromValue(QJSValuePrivate::fromReturnedValue(asReturnedValue()));
 
     if (!isSingleton()) {
-        return QVariant::fromValue(qmlAttachedPropertiesObject(
-                d()->object, type.attachedPropertiesFunction(engine()->typeLoader())));
+        if (const auto attachedFunc = type.attachedPropertiesFunction(engine()->typeLoader()))
+            return QVariant::fromValue(qmlAttachedPropertiesObject(d()->object, attachedFunc));
+        return QVariant::fromValue(QQmlMetaType::metaObjectForType(type.typeId()).metaObject());
     }
 
     QQmlEnginePrivate *e = QQmlEnginePrivate::get(engine()->qmlEngine());
