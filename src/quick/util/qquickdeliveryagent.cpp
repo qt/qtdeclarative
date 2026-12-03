@@ -3346,8 +3346,8 @@ void QQuickDeliveryAgentPrivate::deliverContextMenuEvent(QContextMenuEvent *even
         if (isSubsceneAgent)
             QQuickItemPrivate::get(item)->maybeHasSubsceneDeliveryAgent = true;
 
-        QContextMenuEvent itemEvent(event->reason(), item->mapFromScene(scenePos).toPoint(),
-                                    globalPos, event->modifiers());
+        QContextMenuEvent itemEvent(item->mapFromScene(scenePos).toPoint(), globalPos,
+                                    event->modifiers(), event->device());
         QCoreApplication::sendEvent(item, &itemEvent);
         accepted = itemEvent.isAccepted();
         if (accepted)

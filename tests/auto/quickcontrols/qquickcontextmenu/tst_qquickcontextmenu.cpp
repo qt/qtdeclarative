@@ -451,7 +451,8 @@ void tst_QQuickContextMenu::textControlsMenuKey()
 
     // give position in the middle of the window: expect the window menu
     {
-        QContextMenuEvent cme(QContextMenuEvent::Keyboard, windowCenter, window->mapToGlobal(windowCenter));
+        QContextMenuEvent cme(windowCenter, window->mapToGlobal(windowCenter), Qt::NoModifier,
+                              QInputDevice::primaryKeyboard());
         QGuiApplication::sendEvent(window, &cme);
         auto *openMenu = window->findChild<QQuickMenu *>();
         QVERIFY(openMenu);
@@ -463,7 +464,8 @@ void tst_QQuickContextMenu::textControlsMenuKey()
     // focus the TextArea and give position 0, 0: expect the TextArea's menu
     {
         textArea->forceActiveFocus();
-        QContextMenuEvent cme(QContextMenuEvent::Keyboard, {}, window->mapToGlobal(QPoint()));
+        QContextMenuEvent cme({}, window->mapToGlobal(QPoint()), Qt::NoModifier,
+                              QInputDevice::primaryKeyboard());
         QGuiApplication::sendEvent(window, &cme);
         auto *openMenu = textArea->findChild<QQuickMenu *>();
         QVERIFY(openMenu);
@@ -478,7 +480,8 @@ void tst_QQuickContextMenu::textControlsMenuKey()
         window->requestActivate();
         textField->forceActiveFocus();
         QTRY_VERIFY(window->activeFocusItem());
-        QContextMenuEvent cme(QContextMenuEvent::Keyboard, {}, window->mapToGlobal(QPoint()));
+        QContextMenuEvent cme({}, window->mapToGlobal(QPoint()), Qt::NoModifier,
+                              QInputDevice::primaryKeyboard());
         QGuiApplication::sendEvent(window, &cme);
         auto *openMenu = textField->findChild<QQuickMenu *>();
         QVERIFY(openMenu);

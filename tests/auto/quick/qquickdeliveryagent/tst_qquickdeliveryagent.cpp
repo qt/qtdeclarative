@@ -943,7 +943,8 @@ void tst_qquickdeliveryagent::contextMenuEventItemLocalPosition()
 
     const QPoint scenePos(70, 95);
     const QPoint globalPos = window.mapToGlobal(scenePos);
-    QContextMenuEvent event(QContextMenuEvent::Mouse, scenePos, globalPos);
+    QContextMenuEvent event(scenePos, globalPos, Qt::NoModifier,
+                            QPointingDevice::primaryPointingDevice());
     event.setAccepted(false);
     QGuiApplication::sendEvent(&window, &event);
 
@@ -1010,7 +1011,8 @@ void tst_qquickdeliveryagent::contextMenuEventFromKeyboard()
     QCOMPARE(window.activeFocusItem(), &child);
 
     const QPoint eventPos(5, 5);
-    QContextMenuEvent event(QContextMenuEvent::Keyboard, eventPos, window.mapToGlobal(eventPos));
+    QContextMenuEvent event(eventPos, window.mapToGlobal(eventPos), Qt::NoModifier,
+                            QInputDevice::primaryKeyboard());
     event.setAccepted(false);
     QGuiApplication::sendEvent(&window, &event);
 

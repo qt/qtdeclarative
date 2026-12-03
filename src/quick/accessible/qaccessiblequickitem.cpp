@@ -580,8 +580,7 @@ void QAccessibleQuickItem::doAction(const QString &actionName)
     // Context menu default behavior
     if (actionName == QAccessibleActionInterface::showMenuAction()
         && QQuickItemPrivate::get(item())->contextMenu()) {
-        QContextMenuEvent event(QContextMenuEvent::Other, QPoint(),
-                                item()->mapToGlobal(QPointF()).toPoint(),
+        QContextMenuEvent event(QPoint(), item()->mapToGlobal(QPointF()).toPoint(),
                                 QGuiApplication::keyboardModifiers());
         QCoreApplication::sendEvent(item(), &event);
         return;
