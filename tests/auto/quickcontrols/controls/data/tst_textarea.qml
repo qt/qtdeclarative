@@ -800,4 +800,19 @@ TestCase {
         compare(control.textArea.background.width, 1)
         compare(control.textArea.background.height, control.height)
     }
+
+    // QTBUG-149233
+    Component {
+        id: defaultTextArea
+        TextArea { }
+    }
+
+    function test_basicStyleBackground() {
+        let control = createTemporaryObject(defaultTextArea, testCase)
+        verify(control)
+        verify(control.background)
+        verify(control.background.visible)
+        if (StyleInfo.styleName === "Basic")
+            compare(control.background.color, control.palette.base)
+    }
 }

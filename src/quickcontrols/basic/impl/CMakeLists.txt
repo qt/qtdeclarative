@@ -22,6 +22,7 @@ qt_internal_add_qml_module(QuickControls2BasicStyleImpl
         qquickbasicprogressbar.cpp qquickbasicprogressbar_p.h
     QML_FILES
         TextEditingContextMenu.qml
+        TextFieldBackground.qml
     DEFINES
         QT_NO_CAST_FROM_ASCII
         QT_NO_CAST_TO_ASCII
