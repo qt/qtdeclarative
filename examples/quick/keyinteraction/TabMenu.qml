@@ -19,7 +19,7 @@ FocusScope {
             }
             GradientStop {
                 position: 1.0
-                color: Qt.darker("#193441")
+                color: Color.darker("#193441")
             }
         }
 

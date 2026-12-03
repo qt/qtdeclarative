@@ -17,8 +17,8 @@ Item {
         anchors.fill: parent
 
         property real tileSize: 16
-        property color color1: Qt.rgba(0.9, 0.9, 0.9, 1);
-        property color color2: Qt.rgba(0.85, 0.85, 0.85, 1);
+        property color color1: Color.rgba(0.9, 0.9, 0.9, 1);
+        property color color2: Color.rgba(0.85, 0.85, 0.85, 1);
 
         property size pixelSize: Qt.size(width / tileSize, height / tileSize);
 

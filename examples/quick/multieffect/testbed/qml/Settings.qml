@@ -30,7 +30,7 @@ QtObject {
     property bool saturationEnabled: true
     property real saturation: 0.0
     property bool colorizationEnabled: true
-    property color colorizationColor: Qt.rgba(1.0, 0.0, 0.0, 1.0)
+    property color colorizationColor: Color.rgba(1.0, 0.0, 0.0, 1.0)
     property real colorization: 0.0
 
     property bool blurEnabled: true
@@ -43,7 +43,7 @@ QtObject {
     property real shadowBlur: 1.0
     property real shadowHorizontalOffset: 10
     property real shadowVerticalOffset: 5
-    property color shadowColor: Qt.rgba(0.0, 0.0, 0.0, 1.0)
+    property color shadowColor: Color.rgba(0.0, 0.0, 0.0, 1.0)
     property real shadowScale: 1.0
 
     property bool maskEnabled: true

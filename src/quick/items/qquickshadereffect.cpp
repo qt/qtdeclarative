@@ -102,7 +102,7 @@ QT_BEGIN_NAMESPACE
     \li bool, int, qreal -> bool, int, float - If the type in the shader is not
        the same as in QML, the value is converted automatically.
     \li QColor -> vec4 - When colors are passed to the shader, they are first
-       premultiplied. Thus Qt.rgba(0.2, 0.6, 1.0, 0.5) becomes
+       premultiplied. Thus Color.rgba(0.2, 0.6, 1.0, 0.5) becomes
        vec4(0.1, 0.3, 0.5, 0.5) in the shader, for example.
     \li QRect, QRectF -> vec4 - Qt.rect(x, y, w, h) becomes vec4(x, y, w, h) in
        the shader.

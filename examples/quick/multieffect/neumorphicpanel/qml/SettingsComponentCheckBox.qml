@@ -35,16 +35,16 @@ Item {
             y: parent.height / 2 - height / 2
             opacity: enabled ? 1 : 0.3
             radius: height * 0.5
-            color: Qt.lighter(mainWindow.mainColor, 0.3)
+            color: Color.lighter(mainWindow.mainColor, 0.3)
             border.width: 1
-            border.color: Qt.lighter(mainWindow.mainColor, 0.1)
+            border.color: Color.lighter(mainWindow.mainColor, 0.1)
             RectangularShadow {
                 // Inner Glow
                 anchors.fill: parent
                 anchors.margins: blur
                 radius: height * 0.4
                 blur: height * 0.2
-                color: Qt.lighter(mainWindow.mainColor, 0.4 + animatedPressed * 0.2 + animatedChecked * 0.6)
+                color: Color.lighter(mainWindow.mainColor, 0.4 + animatedPressed * 0.2 + animatedChecked * 0.6)
             }
             RectangularShadow {
                 // Glow
@@ -53,7 +53,7 @@ Item {
                 radius: height * 0.4
                 blur: 20
                 opacity: 0.1 + animatedPressed * 0.4
-                color: Qt.lighter(mainWindow.mainColor, 1.2)
+                color: Color.lighter(mainWindow.mainColor, 1.2)
             }
         }
 

@@ -17,9 +17,9 @@ Rectangle {
     }
 
     color: palette.button
-    border.color: Qt.darker(palette.button, 1.5)
+    border.color: Color.darker(palette.button, 1.5)
     gradient: Gradient {
-        GradientStop { position: 0; color: Qt.darker(palette.button, 1.3) }
+        GradientStop { position: 0; color: Color.darker(palette.button, 1.3) }
         GradientStop { position: 1; color: palette.button }
     }
     antialiasing: true
@@ -43,7 +43,7 @@ Rectangle {
         border.width: 1
         gradient: Gradient {
             GradientStop { position: 0; color: palette.button }
-            GradientStop { position: 1; color: Qt.darker(palette.button, 1.3) }
+            GradientStop { position: 1; color: Color.darker(palette.button, 1.3) }
         }
         radius: 2
         antialiasing: true

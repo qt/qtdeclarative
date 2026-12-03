@@ -44,7 +44,7 @@ T.Slider {
         implicitWidth: 26
         implicitHeight: 26
         radius: 13
-        color: control.pressed ? Qt.lighter("#63ACBE") : "#63ACBE"
-        border.color: Qt.darker("#63ACBE")
+        color: control.pressed ? Color.lighter("#63ACBE") : "#63ACBE"
+        border.color: Color.darker("#63ACBE")
     }
 }

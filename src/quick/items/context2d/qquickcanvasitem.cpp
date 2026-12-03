@@ -202,7 +202,7 @@ QQuickCanvasItemPrivate::~QQuickCanvasItemPrivate()
         height: 200
         onPaint: {
             var ctx = getContext("2d");
-            ctx.fillStyle = Qt.rgba(1, 0, 0, 1);
+            ctx.fillStyle = Color.rgba(1, 0, 0, 1);
             ctx.fillRect(0, 0, width, height);
         }
     }

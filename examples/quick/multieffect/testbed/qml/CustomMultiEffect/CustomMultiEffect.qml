@@ -14,7 +14,7 @@ Item {
     property real brightness: 0
     property real saturation: 0
     property real colorization: 0
-    property color colorizationColor: Qt.rgba(1, 0, 0, 1)
+    property color colorizationColor: Color.rgba(1, 0, 0, 1)
     property int blurMax: 32
     property real blur: 0
     // This property defines how much blur (radius) is applied to the shadow.
@@ -22,7 +22,7 @@ Item {
     // The value ranges from 0.0 (no blur) to 1.0 (full blur). By default, the property is set to \c 0.0 (no change). The amount of full blur is affected by blurHelperBlurMultiplier.
     property real shadowBlur: 1
     property real shadowOpacity: 1
-    property color shadowColor: Qt.rgba(0, 0, 0, 1)
+    property color shadowColor: Color.rgba(0, 0, 0, 1)
     property real shadowScale: 1
     property real shadowHorizontalOffset: 0
     property real shadowVerticalOffset: 0

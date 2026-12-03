@@ -14,19 +14,19 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0.0
-            color: Qt.tint(root.col, "#20FFFFFF")
+            color: Color.tint(root.col, "#20FFFFFF")
         }
         GradientStop {
             position: 0.1
-            color: Qt.tint(root.col, "#20AAAAAA")
+            color: Color.tint(root.col, "#20AAAAAA")
         }
         GradientStop {
             position: 0.9
-            color: Qt.tint(root.col, "#20666666")
+            color: Color.tint(root.col, "#20666666")
         }
         GradientStop {
             position: 1.0
-            color: Qt.tint(root.col, "#20000000")
+            color: Color.tint(root.col, "#20000000")
         }
     }
 

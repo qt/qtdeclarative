@@ -20,7 +20,7 @@ Item {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Squircles")
-            color: Qt.lighter(palette.text)
+            color: Color.lighter(palette.text)
             font {
                 pointSize: 24
                 bold: true
@@ -37,7 +37,7 @@ Item {
         Canvas {
             id: canvas
 
-            readonly property color strokeStyle: Qt.darker(fillStyle, 1.2)
+            readonly property color strokeStyle: Color.darker(fillStyle, 1.2)
             readonly property color fillStyle: "#6400aa"
             readonly property int lineWidth: 2
             readonly property alias nSize: nCtrl.value

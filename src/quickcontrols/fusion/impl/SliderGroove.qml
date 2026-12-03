@@ -30,11 +30,11 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: Qt.darker(Fusion.grooveColor(groove.control.palette), 1.1)
+            color: Color.darker(Fusion.grooveColor(groove.control.palette), 1.1)
         }
         GradientStop {
             position: 1
-            color: Qt.lighter(Fusion.grooveColor(groove.control.palette), 1.1)
+            color: Color.lighter(Fusion.grooveColor(groove.control.palette), 1.1)
         }
     }
 
@@ -45,7 +45,7 @@ Rectangle {
         height: groove.control.horizontal ? 5 : groove.progress * parent.height - groove.offset * parent.height
 
         radius: 2
-        border.color: Qt.darker(Fusion.highlightedOutline(groove.control.palette), 1.1)
+        border.color: Color.darker(Fusion.highlightedOutline(groove.control.palette), 1.1)
 
         gradient: Gradient {
             GradientStop {
@@ -54,7 +54,7 @@ Rectangle {
             }
             GradientStop {
                 position: 1
-                color: Qt.lighter(Fusion.highlight(groove.control.palette), 1.2)
+                color: Color.lighter(Fusion.highlight(groove.control.palette), 1.2)
             }
         }
     }

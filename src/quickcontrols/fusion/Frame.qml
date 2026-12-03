@@ -20,6 +20,6 @@ T.Frame {
 
     background: Rectangle {
         color: "transparent"
-        border.color: Qt.lighter(Fusion.outline(control.palette), 1.08)
+        border.color: Color.lighter(Fusion.outline(control.palette), 1.08)
     }
 }

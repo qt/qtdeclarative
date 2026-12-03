@@ -26,11 +26,11 @@ T.ProgressBar {
             width: (control.indeterminate ? 1.0 : control.position) * parent.width
 
             radius: 2
-            border.color: Fusion.highContrast ? Fusion.outline(control.palette) : Qt.darker(Fusion.highlight(control.palette), 1.4)
+            border.color: Fusion.highContrast ? Fusion.outline(control.palette) : Color.darker(Fusion.highlight(control.palette), 1.4)
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: Qt.lighter(Fusion.highlight(control.palette), 1.2)
+                    color: Color.lighter(Fusion.highlight(control.palette), 1.2)
                 }
                 GradientStop {
                     position: 1
@@ -53,7 +53,7 @@ T.ProgressBar {
                 mirror: control.mirrored
                 fillMode: Image.TileHorizontally
                 source: "qrc:/qt-project.org/imports/QtQuick/Controls/Fusion/images/progressmask.png"
-                color: Color.transparent(Qt.lighter(Fusion.highlight(control.palette), 1.2), 160 / 255)
+                color: Color.transparent(Color.lighter(Fusion.highlight(control.palette), 1.2), 160 / 255)
 
                 visible: control.indeterminate
                 NumberAnimation on x {

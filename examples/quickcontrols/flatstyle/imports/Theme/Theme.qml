@@ -12,7 +12,7 @@ QtObject {
     readonly property color blue: "#2d548b"
     property color mainColor: "#17a81a"
     readonly property color dark: "#222222"
-    readonly property color mainColorDarker: Qt.darker(mainColor, 1.5)
+    readonly property color mainColorDarker: Color.darker(mainColor, 1.5)
 
     property int baseSize: 10
 

@@ -215,7 +215,7 @@ Item {
             blurRadius: effect._shadow.angularValues[0].blur
             spreadRadius: effect._shadow.angularValues[0].spread
             strength: effect._shadow.strength
-            color: Qt.rgba(0,0,0, 0.2)
+            color: Color.rgba(0,0,0, 0.2)
 
             fullWidth: effect.fullWidth
             fullHeight: effect.fullHeight
@@ -227,7 +227,7 @@ Item {
             blurRadius: effect._shadow.angularValues[1].blur
             spreadRadius: effect._shadow.angularValues[1].spread
             strength: effect._shadow.strength
-            color: Qt.rgba(0,0,0, 0.14)
+            color: Color.rgba(0,0,0, 0.14)
 
             fullWidth: effect.fullWidth
             fullHeight: effect.fullHeight
@@ -239,7 +239,7 @@ Item {
             blurRadius: effect._shadow.angularValues[2].blur
             spreadRadius: effect._shadow.angularValues[2].spread
             strength: effect._shadow.strength
-            color: Qt.rgba(0,0,0, 0.12)
+            color: Color.rgba(0,0,0, 0.12)
 
             fullWidth: effect.fullWidth
             fullHeight: effect.fullHeight

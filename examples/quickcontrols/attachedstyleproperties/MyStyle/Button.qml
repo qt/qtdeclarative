@@ -28,6 +28,6 @@ T.Button {
     background: Rectangle {
         implicitWidth: 60
         implicitHeight: 40
-        color: control.down ? Qt.darker(control.MyStyle.buttonColor, 1.1) : control.MyStyle.buttonColor
+        color: control.down ? Color.darker(control.MyStyle.buttonColor, 1.1) : control.MyStyle.buttonColor
     }
 }

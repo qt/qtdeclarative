@@ -2590,7 +2590,7 @@ void QQuickPropertyAnimation::setProperties(const QString &prop)
        Rectangle {
            id: theRect
            width: 100; height: 100
-           color: Qt.rgba(0,0,1)
+           color: Color.rgba(0,0,1)
            NumberAnimation on x { to: 500; loops: Animation.Infinite } //animate theRect's x property
            Behavior on y { NumberAnimation {} } //animate theRect's y property
        }
@@ -2604,7 +2604,7 @@ void QQuickPropertyAnimation::setProperties(const QString &prop)
        Rectangle {
            id: theRect
            width: 100; height: 100
-           color: Qt.rgba(0,0,1)
+           color: Color.rgba(0,0,1)
            Item { id: uselessItem }
            states: State {
                name: "state1"
@@ -2638,7 +2638,7 @@ void QQuickPropertyAnimation::setProperties(const QString &prop)
        Rectangle {
            id: theRect
            width: 100; height: 100
-           color: Qt.rgba(0,0,1)
+           color: Color.rgba(0,0,1)
            //need to explicitly specify target and property
            NumberAnimation { id: theAnim; target: theRect; property: "x"; to: 500 }
            MouseArea {

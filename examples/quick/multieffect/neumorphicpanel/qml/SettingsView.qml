@@ -57,7 +57,7 @@ Item {
         anchors.topMargin: -10
         Rectangle {
             anchors.fill: parent
-            color: Qt.lighter(mainWindow.mainColor, 0.8)
+            color: Color.lighter(mainWindow.mainColor, 0.8)
             radius: 4
         }
         Image {
@@ -80,7 +80,7 @@ Item {
         opacity: showAnimation ? 1 : 0
         visible: opacity
         anchors.margins: -10
-        color: Qt.lighter(mainWindow.mainColor, 0.15)
+        color: Color.lighter(mainWindow.mainColor, 0.15)
         radius: 4
     }
 

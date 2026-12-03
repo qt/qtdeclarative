@@ -60,13 +60,13 @@ T.ToolButton {
             if (control.down) {
                 return (control.checked || control.highlighted)
                     ? Application.styleHints.colorScheme == Qt.Light
-                        ? Qt.rgba(1, 1, 1, 0.7) : Qt.rgba(0, 0, 0, 0.5)
+                        ? Color.rgba(1, 1, 1, 0.7) : Color.rgba(0, 0, 0, 0.5)
                     : (Application.styleHints.colorScheme === Qt.Light
-                        ? Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.62)
-                        : Qt.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.7725))
+                        ? Color.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.62)
+                        : Color.rgba(control.palette.buttonText.r, control.palette.buttonText.g, control.palette.buttonText.b, 0.7725))
             } else if (control.checked || control.highlighted) {
                 return (Application.styleHints.colorScheme === Qt.Dark && !control.enabled)
-                    ? Qt.rgba(1, 1, 1, 0.5302)
+                    ? Color.rgba(1, 1, 1, 0.5302)
                     : (Application.styleHints.colorScheme === Qt.Dark ? "black" : "white")
             } else {
                 return control.palette.buttonText

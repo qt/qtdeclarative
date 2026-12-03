@@ -23,7 +23,7 @@ ToolButton {
     background: Rectangle {
         implicitWidth: 40
         implicitHeight: 40
-        color: Qt.darker("#33333333", control.enabled && (control.checked || control.highlighted) ? 1.5 : 1.0)
+        color: Color.darker("#33333333", control.enabled && (control.checked || control.highlighted) ? 1.5 : 1.0)
         opacity: enabled ? 1 : 0.3
         visible: control.down || (control.enabled && (control.checked || control.highlighted))
     }

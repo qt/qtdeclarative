@@ -207,8 +207,8 @@ ColumnLayout {
             implicitHeight: root.cellHeight
 
             background: Rectangle {
-                color: Qt.tint(headerDelegate.palette.button,
-                               Qt.alpha(headerDelegate.palette.windowText, 0.15))
+                color: Color.tint(headerDelegate.palette.button,
+                               Color.transparent(headerDelegate.palette.windowText, 0.15))
                 border.color: headerDelegate.palette.mid
 
                 Rectangle {

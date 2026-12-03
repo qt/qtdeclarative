@@ -76,9 +76,10 @@ available when you import \c QtQuick.
     \li By a hexadecimal triplet or quad in the form \c "#RRGGBB" and \c "#AARRGGBB"
         respectively. For example, the color red corresponds to a triplet of \c "#FF0000"
         and a slightly transparent blue to a quad of \c "#800000FF".
-    \li Using the \l{QtQml::Qt::rgba()}{Qt.rgba()}, \l{QtQml::Qt::hsva()}{Qt.hsva()},
-        \l{QtQml::Qt::hsla()}{Qt.hsla()}, \l{QtQml::Qt::darker()}{Qt.darker()},
-        \l{QtQml::Qt::lighter()}{Qt.lighter()} or \l{QtQml::Qt::tint()}{Qt.tint()} functions.
+    \li Using the \l{QtQuick::Color::rgba()}{Color.rgba()},
+        \l{QtQuick::Color::hsva()}{Color.hsva()}, \l{QtQuick::Color::hsla()}{Color.hsla()},
+        \l{QtQuick::Color::darker()}{Color.darker()}, \l{QtQuick::Color::lighter()}{Color.lighter()}
+        or \l{QtQuick::Color::tint()}{Color.tint()} functions.
     \endlist
 
     Example:
@@ -104,7 +105,7 @@ available when you import \c QtQuick.
     }
     \endqml
 
-    To test color values for equality, use the \l{QtQml::Qt::colorEqual()}{Qt.colorEqual()}
+    To test color values for equality, use the \l{QtQuick::Color::equal()}{Color.equal()}
     function.  This allows colors to be accurately compared whether they are in property
     form or in any of the acceptable string specification forms.
 

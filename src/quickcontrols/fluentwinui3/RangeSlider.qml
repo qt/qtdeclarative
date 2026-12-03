@@ -85,8 +85,8 @@ T.RangeSlider {
             radius: diameter * 0.5
             x: (control.__secondHandleConfig.first_handle.width - width) / 2
             y: (control.__secondHandleConfig.first_handle.height - height) / 2
-            color: control.enabled ? (control.first.hovered ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
-                                   : control.first.pressed ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
+            color: control.enabled ? (control.first.hovered ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
+                                   : control.first.pressed ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
                                    : control.palette.accent)
                                    : control.palette.accent
             Behavior on diameter {
@@ -133,8 +133,8 @@ T.RangeSlider {
             radius: diameter * 0.5
             x: (control.__secondHandleConfig.second_handle.width - width) / 2
             y: (control.__secondHandleConfig.second_handle.height - height) / 2
-            color: control.enabled ? (control.second.hovered ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
-                                   : control.second.pressed ? Qt.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
+            color: control.enabled ? (control.second.hovered ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.9020)
+                                   : control.second.pressed ? Color.rgba(control.palette.accent.r, control.palette.accent.g, control.palette.accent.b, 0.8)
                                    : control.palette.accent)
                                    : control.palette.accent
             Behavior on diameter {

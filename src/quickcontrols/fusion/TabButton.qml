@@ -42,23 +42,23 @@ T.TabButton {
         implicitHeight: 21
         height: control.height - (control.checked ? 0 : 2)
 
-        border.color: Qt.lighter(Fusion.outline(control.palette), 1.1)
+        border.color: Color.lighter(Fusion.outline(control.palette), 1.1)
 
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: control.checked ? Qt.lighter(Fusion.tabFrameColor(control.palette), 1.04)
-                                       : Qt.darker(Fusion.tabFrameColor(control.palette), 1.08)
+                color: control.checked ? Color.lighter(Fusion.tabFrameColor(control.palette), 1.04)
+                                       : Color.darker(Fusion.tabFrameColor(control.palette), 1.08)
             }
             GradientStop {
                 position: control.checked ? 0 : 0.85
-                color: control.checked ? Qt.lighter(Fusion.tabFrameColor(control.palette), 1.04)
-                                       : Qt.darker(Fusion.tabFrameColor(control.palette), 1.08)
+                color: control.checked ? Color.lighter(Fusion.tabFrameColor(control.palette), 1.04)
+                                       : Color.darker(Fusion.tabFrameColor(control.palette), 1.08)
             }
             GradientStop {
                 position: 1
                 color: control.checked ? Fusion.tabFrameColor(control.palette)
-                                       : Qt.darker(Fusion.tabFrameColor(control.palette), 1.16)
+                                       : Color.darker(Fusion.tabFrameColor(control.palette), 1.16)
             }
         }
     }

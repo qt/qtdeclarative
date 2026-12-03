@@ -80,7 +80,7 @@ Rectangle {
             anchors.fill: parent
             antialiasing: true
             renderTarget: Canvas.FramebufferObject
-            property color drawingColor: Qt.hsla(hueSlider.value / 100.0,
+            property color drawingColor: Color.hsla(hueSlider.value / 100.0,
                                                  saturationSlider.value / 100.0,
                                                  lightnessSlider.value / 100.0,
                                                  alphaSlider.value / 100.0)

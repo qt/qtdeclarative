@@ -1436,9 +1436,9 @@ static QString makeColorString(QColor color)
      \li 'hsl(hue, saturation, lightness)'
      \li 'hsla(hue, saturation, lightness, alpha)'
      \li '#RRGGBB' - for example: '#00FFCC'
-     \li Qt.rgba(red, green, blue, alpha) - for example: Qt.rgba(0.3, 0.7, 1, 1.0)
+     \li Color.rgba(red, green, blue, alpha) - for example: Color.rgba(0.3, 0.7, 1, 1.0)
      \endlist
-     If the \c fillStyle or \l strokeStyle is assigned many times in a loop, the last Qt.rgba() syntax should be chosen, as it has the
+     If the \c fillStyle or \l strokeStyle is assigned many times in a loop, the last Color.rgba() syntax should be chosen, as it has the
      best performance, because it's already a valid QColor value, does not need to be parsed everytime.
 
      The default value is  '#000000'.
@@ -2490,7 +2490,7 @@ QV4::ReturnedValue QQuickJSContext2DPrototype::method_beginPath(const QV4::Funct
   The following code produces the path shown below:
 
   \code
-  ctx.strokeStyle = Qt.rgba(0, 0, 0, 1);
+  ctx.strokeStyle = Color.rgba(0, 0, 0, 1);
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(20, 0);//start point
@@ -3612,7 +3612,7 @@ QV4::ReturnedValue QQuickJSContext2DPrototype::method_putImageData(const QV4::Fu
 
     \code
     var gradient = ctx.createLinearGradient(0, 0, 100, 100);
-    gradient.addColorStop(0.3, Qt.rgba(1, 0, 0, 1));
+    gradient.addColorStop(0.3, Color.rgba(1, 0, 0, 1));
     gradient.addColorStop(0.7, 'rgba(0, 255, 255, 1)');
     \endcode
   */

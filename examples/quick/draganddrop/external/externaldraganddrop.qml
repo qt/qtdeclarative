@@ -13,7 +13,7 @@ Control {
             id: item
             property string display: qsTr("Drag items to this area, or drag this item to a different drop area.")
             property alias dropEnabled: acceptDropCB.checked
-            color: dropArea.containsDrag ? Qt.darker(palette.base) : palette.base
+            color: dropArea.containsDrag ? Color.darker(palette.base) : palette.base
 
             ColorAnimation on color {
                 id: rejectAnimation

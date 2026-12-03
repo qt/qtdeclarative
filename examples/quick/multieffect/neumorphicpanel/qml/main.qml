@@ -50,13 +50,13 @@ Rectangle {
     CloudyRectMaterial {
         id: cloudyRectMaterialLight
         timeRunning: true
-        electricCloudColor: Qt.lighter(mainColor, 1.4)
+        electricCloudColor: Color.lighter(mainColor, 1.4)
         visible: settings.showCustomMaterial
     }
     CloudyRectMaterial {
         id: cloudyRectMaterialDark
         timeRunning: true
-        electricCloudColor: Qt.lighter(mainColor, 0.6)
+        electricCloudColor: Color.lighter(mainColor, 0.6)
         visible: settings.showCustomMaterial
     }
 
@@ -81,11 +81,11 @@ Rectangle {
                 property real lightLevelUp: 1.05 - settings.offsetY * 0.004 * settings.opacity
                 property real lightLevelDown: 1.05 + settings.offsetY * 0.004 * settings.opacity
                 GradientStop {
-                    color: Qt.lighter(mainColor, gradient.lightLevelUp)
+                    color: Color.lighter(mainColor, gradient.lightLevelUp)
                     position: 0
                 }
                 GradientStop {
-                    color: Qt.lighter(mainColor, gradient.lightLevelDown)
+                    color: Color.lighter(mainColor, gradient.lightLevelDown)
                     position: 1
                 }
             }
@@ -111,7 +111,7 @@ Rectangle {
             blur: settings.blur
             spread: settings.spread
             opacity: settings.opacity
-            color: Qt.lighter(mainColor, 1.3)
+            color: Color.lighter(mainColor, 1.3)
             z: -1
             material: settings.showCustomMaterial ? cloudyRectMaterialLight : null
             Rectangle {
@@ -140,7 +140,7 @@ Rectangle {
             blur: settings.blur
             spread: settings.spread
             opacity: settings.opacity
-            color: Qt.lighter(mainColor, 0.7)
+            color: Color.lighter(mainColor, 0.7)
             z: -2
             material: settings.showCustomMaterial ? cloudyRectMaterialDark : null
             Rectangle {
@@ -172,9 +172,9 @@ Rectangle {
             width: settings.settingsViewWidth * 0.4
             height: width
             radius: 5
-            color: Qt.lighter(mainWindow.mainColor, 0.7)
+            color: Color.lighter(mainWindow.mainColor, 0.7)
             border.width: 1
-            border.color: Qt.lighter(mainWindow.mainColor, 0.5)
+            border.color: Color.lighter(mainWindow.mainColor, 0.5)
             Item {
                 id: lightItem
                 Rectangle {

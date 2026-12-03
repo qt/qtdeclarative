@@ -38,7 +38,7 @@ DialogsQuickImpl.FileDialogDelegate {
 
     contentItem: DialogsQuickImpl.FolderDialogDelegateLabel {
         delegate: control
-        fileDetailRowTextColor: Qt.lighter(control.icon.color)
+        fileDetailRowTextColor: Color.lighter(control.icon.color)
     }
 
     background: Rectangle {

@@ -34,12 +34,12 @@ ApplicationWindow {
                 anchors.fill: parent
                 color: {
                     if (viewDelegate.model.row === viewDelegate.treeView.currentRow) {
-                        return Qt.lighter(palette.highlight, 1.2)
+                        return Color.lighter(palette.highlight, 1.2)
                     } else {
                         if (viewDelegate.treeView.alternatingRows && viewDelegate.model.row % 2 !== 0) {
                             return (Application.styleHints.colorScheme === Qt.Light) ?
-                                     Qt.darker(palette.alternateBase, 1.25) :
-                                     Qt.lighter(palette.alternateBase, 2.)
+                                     Color.darker(palette.alternateBase, 1.25) :
+                                     Color.lighter(palette.alternateBase, 2.)
                         } else {
                            return palette.base
                         }
@@ -52,8 +52,8 @@ ApplicationWindow {
                     color: {
                         if (viewDelegate.model.row === viewDelegate.treeView.currentRow) {
                             return (Application.styleHints.colorScheme === Qt.Light) ?
-                                     Qt.darker(palette.highlight, 1.25) :
-                                     Qt.lighter(palette.highlight, 2.)
+                                     Color.darker(palette.highlight, 1.25) :
+                                     Color.lighter(palette.highlight, 2.)
                         } else {
                             return "transparent"
                         }

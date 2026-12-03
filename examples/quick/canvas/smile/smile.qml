@@ -24,13 +24,13 @@ Item {
                 pointSize: 24
                 bold: true
             }
-            color: Qt.lighter(palette.text)
+            color: Color.lighter(palette.text)
         }
 
         Canvas {
             id: canvas
 
-            readonly property color strokeStyle:  Qt.darker(fillStyle, 1.6)
+            readonly property color strokeStyle:  Color.darker(fillStyle, 1.6)
             readonly property color fillStyle: "#e0c31e" // yellow
             readonly property alias lineWidth: lineWidthCtrl.value
             readonly property alias fill: toggleFillCheckBox.checked

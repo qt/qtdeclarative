@@ -22,6 +22,6 @@ T.MenuSeparator {
     contentItem: Rectangle {
         implicitWidth: 188
         implicitHeight: 1
-        color: Fusion.highContrast ? Fusion.outline(control.palette) : Qt.lighter(Fusion.darkShade, 1.06)
+        color: Fusion.highContrast ? Fusion.outline(control.palette) : Color.lighter(Fusion.darkShade, 1.06)
     }
 }

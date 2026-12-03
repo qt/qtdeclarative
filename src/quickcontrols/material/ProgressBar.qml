@@ -30,6 +30,6 @@ T.ProgressBar {
         y: (control.height - height) / 2
         height: 4
 
-        color: Qt.rgba(control.Material.accentColor.r, control.Material.accentColor.g, control.Material.accentColor.b, 0.25)
+        color: Color.rgba(control.Material.accentColor.r, control.Material.accentColor.g, control.Material.accentColor.b, 0.25)
     }
 }

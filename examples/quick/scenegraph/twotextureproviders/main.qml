@@ -12,8 +12,8 @@ Item {
         anchors.fill: parent
 
         property real tileSize: 16
-        property color color1: Qt.rgba(0.9, 0.9, 0.9, 1);
-        property color color2: Qt.rgba(0.8, 0.8, 0.8, 1);
+        property color color1: Color.rgba(0.9, 0.9, 0.9, 1);
+        property color color2: Color.rgba(0.8, 0.8, 0.8, 1);
 
         property size pixelSize: Qt.size(width / tileSize, height / tileSize);
 
@@ -34,8 +34,8 @@ Item {
             height: parent.width * 0.4
             radius: width * 0.1;
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.hsla(0.6, 0.9, 0.9, 1); }
-                GradientStop { position: 1; color: Qt.hsla(0.6, 0.6, 0.3, 1); }
+                GradientStop { position: 0; color: Color.hsla(0.6, 0.9, 0.9, 1); }
+                GradientStop { position: 1; color: Color.hsla(0.6, 0.6, 0.3, 1); }
             }
             RotationAnimator on rotation { from: 0; to: 360; duration: 10000; loops: Animation.Infinite }
         }
@@ -50,7 +50,7 @@ Item {
         height: width
         Text {
             anchors.centerIn: parent
-            color: "black" // Qt.hsla(0.8, 0.8, 0.8);
+            color: "black" // Color.hsla(0.8, 0.8, 0.8);
             text: qsTr("Qt\nQuick")
 
             horizontalAlignment: Text.AlignHCenter
