@@ -22,7 +22,6 @@
 #include <QtQuickTestUtils/private/viewtestutils_p.h>
 #include <QtQuickTestUtils/private/visualtestutils_p.h>
 #include <QtGui/qguiapplication.h>
-#include "qplatformdefs.h"
 
 #include <math.h>
 

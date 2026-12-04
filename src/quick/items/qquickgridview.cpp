@@ -12,7 +12,6 @@
 #include <QtGui/qevent.h>
 #include <QtCore/qmath.h>
 #include <QtCore/qcoreapplication.h>
-#include "qplatformdefs.h"
 
 #include <cmath>
 

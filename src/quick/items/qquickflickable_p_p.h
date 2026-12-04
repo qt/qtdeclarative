@@ -23,7 +23,6 @@
 
 #include <QtQml/qqml.h>
 #include <QtCore/qdatetime.h>
-#include "qplatformdefs.h"
 
 #include <private/qquicktimeline_p_p.h>
 #include <private/qquickanimation_p_p.h>

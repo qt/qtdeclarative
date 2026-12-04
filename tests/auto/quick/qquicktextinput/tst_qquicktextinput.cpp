@@ -30,7 +30,6 @@
 #include <math.h>
 #include <qmath.h>
 
-#include "qplatformdefs.h"
 #include <QtQuickTestUtils/private/platformquirks_p.h>
 #include <QtQuickTestUtils/private/platforminputcontext_p.h>
 

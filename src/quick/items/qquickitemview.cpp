@@ -7,7 +7,6 @@
 #include "qquickitemviewfxitem_p_p.h"
 #include <QtQuick/private/qquicktransition_p.h>
 #include <QtQml/QQmlInfo>
-#include "qplatformdefs.h"
 
 QT_BEGIN_NAMESPACE
 
