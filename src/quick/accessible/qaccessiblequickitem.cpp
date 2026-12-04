@@ -454,6 +454,8 @@ QAccessible::State QAccessibleQuickItem::state() const
         state.focusable = true;
     if (item()->hasActiveFocus())
         state.focused = true;
+    if (QQuickItemPrivate::get(item())->contextMenu())
+        state.hasPopup = true;
     if (role() == QAccessible::EditableText)
         if (auto ti = qobject_cast<QQuickTextInput *>(item()))
             state.passwordEdit = ti->echoMode() != QQuickTextInput::Normal;
