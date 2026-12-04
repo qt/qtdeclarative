@@ -594,6 +594,7 @@ void tst_QQuickContextMenu::accessibleShowMenu()
     QVERIFY(withoutMenu);
     QAccessibleInterface *withoutMenuIface = QAccessible::queryAccessibleInterface(withoutMenu);
     QVERIFY(withoutMenuIface);
+    QVERIFY(!withoutMenuIface->state().hasPopup);
     QVERIFY(withoutMenuIface->actionInterface());
     QVERIFY(!withoutMenuIface->actionInterface()->actionNames().contains(
         QAccessibleActionInterface::showMenuAction()));
@@ -603,6 +604,7 @@ void tst_QQuickContextMenu::accessibleShowMenu()
     QVERIFY(withMenu);
     QAccessibleInterface *withMenuIface = QAccessible::queryAccessibleInterface(withMenu);
     QVERIFY(withMenuIface);
+    QVERIFY(withMenuIface->state().hasPopup);
     QAccessibleActionInterface *actionIface = withMenuIface->actionInterface();
     QVERIFY(actionIface);
     QCOMPARE(actionIface->actionNames().count(QAccessibleActionInterface::showMenuAction()), 1);
