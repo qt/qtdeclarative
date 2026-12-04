@@ -287,10 +287,10 @@ QT_BEGIN_NAMESPACE
     \li Set the environment variable QT_DISABLE_SHADER_DISK_CACHE to a non-zero
     value. (completely disables the automatic storage)
 
-    \li Set the environment variable QSG_RHI_DISABLE_SHADER_DISK_CACHE to a
+    \li Set the environment variable QSG_RHI_DISABLE_DISK_CACHE to a
     non-zero value. (completely disables the automatic storage)
 
-    \li Call setAutomaticPiplineCache() with the enable argument set to false.
+    \li Call setAutomaticPipelineCache() with the enable argument set to false.
     (completely disables the automatic storage)
 
     \li Set a filename by calling setPipelineCacheLoadFile(). (only disables
