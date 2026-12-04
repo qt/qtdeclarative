@@ -49,7 +49,7 @@ QT_BEGIN_NAMESPACE
     type to know what kind of role-data object to instantiate and populate for
     \c lhsData and \c rhsData; without it, there is nothing to instantiate.
 
-    \note \deprecated [6.12] The \c sort method is deprecated. Rename it to \c compare.
+    \note The \c{sort} method is deprecated since Qt 6.12. Rename it to \c{compare}.
 
     \note The \c compare function must have exactly two explicitly type-annotated
     parameters of matching types and an explicit \c{: int} return type. If these
