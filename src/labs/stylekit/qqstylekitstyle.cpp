@@ -198,23 +198,10 @@ QQStyleKitStyle::QQStyleKitStyle(QObject *parent)
 
 QQStyleKitStyle::~QQStyleKitStyle()
 {
-    s_allStyles.removeOne(this);
+    s_allStyles.remove(this);
+
     if (m_theme)
         m_theme->deleteLater();
-}
-
-void QQStyleKitStyle::forEachStyle(const std::function<void (QQStyleKitStyle *style)> &f)
-{
-    const QList<QQStyleKitStyle *> allStyleTmp = s_allStyles;
-    for (QQStyleKitStyle *style : allStyleTmp) {
-        if (!s_allStyles.contains(style)) {
-            /* The style was destroyed by the app during the loop. Note that a
-             * new style added to s_allStyles could theoretically replace the same
-             * address, but that would still be a valid Style, so it's fine. */
-            continue;
-        }
-        f(style);
-    }
 }
 
 QQuickPalette *QQStyleKitStyle::palette() const

@@ -18,6 +18,7 @@
 
 #include "qqstylekitreader_p.h"
 #include "qqstylekitcontrols_p.h"
+#include "qqstylekitgloballist_p.h"
 #include "qqstylekitcustomtheme_p.h"
 #include "qqstylekitdebug_p.h"
 #include "qqstylekitstyleandthemebase_p.h"
@@ -119,10 +120,11 @@ private:
     QStringList m_availableThemeNames;
     QStringList m_customThemeNames;
 
-    /* All the styles that exist in the application. A style needs to know about the
-     * other styles that fall back to it, so that it can reapply them when it changes. */
-    static inline QList<QQStyleKitStyle *> s_allStyles;
-    static void forEachStyle(const std::function<void (QQStyleKitStyle *style)> &f);
+    static inline QQStyleKitGlobalList<QQStyleKitStyle> s_allStyles;
+    static void forEachStyle(const std::function<void (QQStyleKitStyle *style)> &f)
+    {
+        s_allStyles.forEach(f);
+    }
 
     friend class QQStyleKitAttached;
     friend class QQStyleKitPropertyGroup;

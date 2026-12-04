@@ -22,6 +22,7 @@
 #include "qqstylekitpropertypath_p.h"
 #include "qqstylekitcontrolproperties_p.h"
 #include "qqstylekitfont_p.h"
+#include "qqstylekitgloballist_p.h"
 
 #include <QtCore/qcompare.h>
 
@@ -185,8 +186,6 @@ public:
 
     static void resetReadersForStyle(const QQStyleKitStyle *style);
 
-    static QList<QQStyleKitReader *> s_allReaders;
-
 signals:
     void controlTypeChanged();
     void customTypeChanged();
@@ -253,6 +252,12 @@ private:
     QList<QPointer<QQStyleKitVariation>> m_effectiveVariations;
 
     QQStyleKitControlProperties m_global;
+
+    static inline QQStyleKitGlobalList<QQStyleKitReader> s_allReaders;
+    static void forEachStyleReader(const std::function<void (QQStyleKitReader *reader)> &f)
+    {
+        s_allReaders.forEach(f);
+    }
 
     using PropertyChangesComponents = QMap<std::pair<Qt::totally_ordered_wrapper<QQmlEngine*>, QString>, QPointer<QQmlComponent>>;
     static PropertyChangesComponents s_propertyChangesComponents;
