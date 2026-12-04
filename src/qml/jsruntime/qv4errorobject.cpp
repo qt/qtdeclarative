@@ -15,11 +15,7 @@
 
 #ifndef Q_OS_WIN
 #  include <time.h>
-#  ifndef Q_OS_VXWORKS
-#    include <sys/time.h>
-#  else
-#    include "qplatformdefs.h"
-#  endif
+#  include <sys/time.h>
 #else
 #  include <qt_windows.h>
 #endif
