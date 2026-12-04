@@ -1032,18 +1032,18 @@ void QQStyleKitPropertyGroup::forEachRelevantStyleReader(
 
     const QQStyleKitExtendableControlType controlType = control->controlType();
 
-    for (QQStyleKitReader *reader : QQStyleKitReader::s_allReaders) {
+    QQStyleKitReader::forEachStyleReader([&](QQStyleKitReader *reader) {
         QQStyleKitStyle *readerStyle = reader->style();
         if (!readerStyle || !readerStyle->dependsOn(controlStyle))
-            continue;
+            return;
 
         const QQStyleKitExtendableControlType readerType = reader->controlType();
         const auto &baseTypes = QQStyleKitPropertyResolver::baseTypesForType(readerType);
         if (readerType != controlType && !baseTypes.contains(controlType))
-            continue;
+            return;
 
         f(reader);
-    }
+    });
 }
 
 /* This macro will check if the caller has the same group path as \a GROUP_PATH.

@@ -56,6 +56,10 @@ private slots:
     void fallbackStyleLoop();
     void changeFallbackStyleWithNoReaders();
     void changeThemeInFallbackStyle();
+    void addOrRemoveStyleReaderWhileChangingTheme_data();
+    void addOrRemoveStyleReaderWhileChangingTheme();
+    void changeThemeWhileChangingTheme();
+    void addOrRemoveStyleWhileIteratingStyles();
     void emitControlPropertyChangedInAllRelevantStyleReaders();
     void emitDelegatePropertyChangedInAllRelevantStyleReaders();
     void emitControlPropertyChangedInFallbackStyle();
@@ -581,6 +585,254 @@ void tst_StyleKit::changeThemeInFallbackStyle()
     const int spacingChangedCount = spacingChangedSpy.count();
     fallbackStyle->setThemeName("Dark");
     QCOMPARE(spacingChangedSpy.count(), spacingChangedCount);
+}
+
+void tst_StyleKit::addOrRemoveStyleWhileIteratingStyles()
+{
+    /* QQStyleKitStyle::forEachStyle() iterates over all styles. Check that it's
+     * robust enough to handle both removing and adding styles (from signal handlers)
+     * while the iteration is ongoing. */
+    constexpr int styleCount = 3;
+    constexpr int styleToDelete = 0;
+    constexpr int emittingStyle = 1;
+    QList<QPointer<QQStyleKitStyle>> styles;
+    QList<QPointer<QQStyleKitStyle>> addedStyles;
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    auto cleanup = qScopeGuard([&] {
+        attached->setStyle(nullptr);
+        qDeleteAll(styles);
+        qDeleteAll(addedStyles);
+    });
+
+    QQStyleKitStyle sharedFallbackStyle;
+    sharedFallbackStyle.button()->setSpacing(11);
+    sharedFallbackStyle.componentComplete();
+
+    for (int i = 0; i < styleCount; ++i) {
+        auto *s = new QQStyleKitStyle;
+        s->componentComplete();
+        s->setFallbackStyle(&sharedFallbackStyle);
+        styles.append(s);
+    }
+
+    // Set the last style as the current one
+    attached->setStyle(styles.last());
+    QCOMPARE(QQStyleKitStyle::current(), styles.last());
+
+    QQStyleKitReader currentReader;
+    currentReader.setControlType(QQStyleKitReader::ControlType::Button);
+    currentReader.setCompleted(true);
+    QCOMPARE(currentReader.spacing(), 11);
+
+    QQStyleKitReader middleReader;
+    middleReader.setControlType(QQStyleKitReader::ControlType::Button);
+    middleReader.setCompleted(true);
+    middleReader.setExplicitStyle(styles[emittingStyle]);
+    QCOMPARE(middleReader.spacing(), 11);
+
+    QSignalSpy currentSpy(&currentReader, &QQStyleKitReader::spacingChanged);
+    QSignalSpy middleSpy(&middleReader, &QQStyleKitReader::spacingChanged);
+    QVERIFY(currentSpy.isValid());
+    QVERIFY(middleSpy.isValid());
+
+    /* Change the fallback style of the sharedFallbackStyle. This will cause
+     * QQStyleKitStyle::forEachStyle() to iterate and reapply the styles, since they all
+     * depend on a change to the fallback style.
+     * The styles are reapplied in the order they were created, so when the reader of the middle
+     * style is notified about the theme change, the iteration has already passed the first style,
+     * but has not yet reached the current style. Ensure that deleting the first style at that
+     * point is safe, and that it doesn't cause the iteration to fail. Also ensure that adding a lot
+     * of new styles at this point, which typically cause the list that forEachStyle() iterates to
+     * reallocate, works as well. */
+    bool stylesChangedFromHandler = false;
+    connect(&middleReader, &QQStyleKitReader::spacingChanged, this, [&] {
+        stylesChangedFromHandler = true;
+        delete styles[styleToDelete].data();
+        for (int i = 0; i < 100; ++i) {
+            auto *s = new QQStyleKitStyle;
+            s->componentComplete();
+            addedStyles.append(s);
+        }
+    });
+
+    sharedFallbackStyle.setThemeName("Dark");
+
+    // Verify that the spacingChanged connection above ran
+    QVERIFY(stylesChangedFromHandler);
+    QVERIFY(!styles[styleToDelete]);
+
+    // The deleted style should not have made forEachStyle() skip the other styles
+    QCOMPARE(currentSpy.count(), 1);
+    QCOMPARE(middleSpy.count(), 1);
+}
+
+void tst_StyleKit::addOrRemoveStyleReaderWhileChangingTheme_data()
+{
+    QTest::addColumn<int>("readerToDelete");
+
+    QTest::newRow("delete first reader") << 0;
+    QTest::newRow("delete reader before") << 1;
+    QTest::newRow("delete reader after") << 3;
+    QTest::newRow("delete last reader") << 4;
+    QTest::newRow("add reader") << -1;
+}
+
+void tst_StyleKit::addOrRemoveStyleReaderWhileChangingTheme()
+{
+    /* When the theme changes, all the StyleReaders are reset and emit changed signals.
+     * A signal handler can then add or remove StyleReaders, while we're still iterating
+     * over them with QQStyleKitReader::forEachStyleReader(). Check that it's robust enough
+     * to handle this, and that every reader is still notified exactly once. */
+    QFETCH(int, readerToDelete);
+
+    LOAD_STYLE(fallbackStyleWithThemes.qml)
+    QVERIFY(style->loaded());
+    QCOMPARE(style->themeName(), "Light"_L1);
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    constexpr int readerCount = 5;
+    constexpr int emittingReader = 2;
+    constexpr int addedReaderCount = 100;
+    QList<QPointer<QQStyleKitReader>> readers;
+    QList<QPointer<QQStyleKitReader>> addedReaders;
+
+    auto cleanup = qScopeGuard([&] {
+        qDeleteAll(readers);
+        qDeleteAll(addedReaders);
+        attached->setStyle(nullptr);
+    });
+
+    attached->setStyle(style.data());
+    QCOMPARE(QQStyleKitStyle::current(), style.data());
+
+    // Create a lot of StyleReaders, and listen for changed signals
+    std::vector<std::unique_ptr<QSignalSpy>> spies;
+    for (int i = 0; i < readerCount; ++i) {
+        auto *reader = new QQStyleKitReader;
+        reader->setControlType(QQStyleKitReader::ControlType::Button);
+        reader->setCompleted(true);
+        QCOMPARE(reader->spacing(), 11);
+        readers.append(reader);
+        spies.push_back(std::make_unique<QSignalSpy>(reader, &QQStyleKitReader::spacingChanged));
+        QVERIFY(spies.back()->isValid());
+    }
+
+    // Upon reciving a changed signal from the theme change below, add or remove StyleReaders
+    connect(readers[emittingReader], &QQStyleKitReader::spacingChanged, this, [&] {
+        if (readerToDelete >= 0) {
+            // If readerToDelete is non-negative, it means "remove the reader"
+            delete readers[readerToDelete].data();
+        } else {
+            /* If readerToDelete == -1, it means "add a lot of readers to trigger a
+             * reallocation of the list that forEachStyleReader() iterates." */
+            for (int i = 0; i < addedReaderCount; ++i) {
+                auto *reader = new QQStyleKitReader;
+                reader->setControlType(QQStyleKitReader::ControlType::Button);
+                reader->setCompleted(true);
+                addedReaders.append(reader);
+            }
+        }
+    });
+
+    style->setThemeName("Dark");
+
+    // Check that connection above was called
+    if (readerToDelete >= 0) {
+        QVERIFY(!readers[readerToDelete]);
+    } else {
+        QCOMPARE(addedReaders.size(), addedReaderCount);
+        for (const auto &reader : std::as_const(addedReaders))
+            QCOMPARE(reader->spacing(), 22);
+    }
+
+    /* Check that each reader was visited once from forEachStyleReader(), and
+     * that spacing has the correct value, as set by the Dark theme. */
+    for (int i = 0; i < readerCount; ++i) {
+        if (i == readerToDelete)
+            continue;
+        QVERIFY2(readers[i], qPrintable(QStringLiteral("reader %1").arg(i)));
+        QCOMPARE(readers[i]->spacing(), 22);
+        QVERIFY2(spies[i]->count() == 1,
+                 qPrintable(QStringLiteral("reader %1 got %2 changed signals")
+                            .arg(i).arg(spies[i]->count())));
+    }
+}
+
+void tst_StyleKit::changeThemeWhileChangingTheme()
+{
+    /* When the theme changes, all the StyleReaders that reads from the affected
+     * style are reset and emit changed signals. A signal handler can then change
+     * the theme once more, while we're still iterating over the readers. This will
+     * lead to a nested call to QQStyleKitReader::forEachStyleReader().
+     * Check that forEachStyleReader() is robust enough to handle nested calls (and
+     * nested theme changes), and that the affected StyleReaders end up reporting the
+     * correct style property values in the end. */
+    LOAD_STYLE(fallbackStyleWithThemes.qml)
+    QVERIFY(style->loaded());
+    QCOMPARE(style->themeName(), "Light"_L1);
+
+    auto *attached = QQStyleKit::qmlAttachedProperties();
+    QVERIFY(attached);
+
+    constexpr int readerCount = 5;
+    constexpr int emittingReader = 2;
+    QList<QQStyleKitReader *> readers;
+
+    auto cleanup = qScopeGuard([&] {
+        qDeleteAll(readers);
+        attached->setStyle(nullptr);
+    });
+
+    attached->setStyle(style.data());
+    QCOMPARE(QQStyleKitStyle::current(), style.data());
+
+    QList<qreal> lastNotifiedSpacing(readerCount, -1);
+    QList<int> notifyCount(readerCount, 0);
+
+    for (int i = 0; i < readerCount; ++i) {
+        auto *reader = new QQStyleKitReader;
+        reader->setControlType(QQStyleKitReader::ControlType::Button);
+        reader->setCompleted(true);
+        QCOMPARE(reader->spacing(), 11);
+        readers.append(reader);
+
+        /* Record each emitted spacingChanged signal for each reader (which will happen
+         * each time we change theme), so that we can verify in the end that the correct
+         * value was emitted last. */
+       connect(reader, &QQStyleKitReader::spacingChanged, this, [&, reader, i] {
+            lastNotifiedSpacing[i] = reader->spacing();
+            ++notifyCount[i];
+        });
+    }
+
+    /* Add a connection that changes the theme once more, while we're already
+     * in the middle of changing a theme. */
+    bool themeChangedFromHandler = false;
+    connect(readers[emittingReader], &QQStyleKitReader::spacingChanged, this, [&] {
+        if (themeChangedFromHandler)
+            return;
+        themeChangedFromHandler = true;
+        style->setThemeName("Light");
+    });
+
+    style->setThemeName("Dark");
+    QVERIFY(themeChangedFromHandler);
+    QCOMPARE(style->themeName(), "Light"_L1);
+
+    // Check that the readers report values from the last set theme (Light)
+    for (int i = 0; i < readerCount; ++i) {
+        QCOMPARE(readers[i]->spacing(), 11);
+        QVERIFY2(lastNotifiedSpacing[i] == 11,
+                 qPrintable(QStringLiteral("reader %1 was last notified with spacing %2")
+                            .arg(i).arg(lastNotifiedSpacing[i])));
+        QVERIFY2(notifyCount[i] > 0,
+                 qPrintable(QStringLiteral("reader %1 got no changed signals").arg(i)));
+    }
 }
 
 void tst_StyleKit::emitControlPropertyChangedInAllRelevantStyleReaders()
