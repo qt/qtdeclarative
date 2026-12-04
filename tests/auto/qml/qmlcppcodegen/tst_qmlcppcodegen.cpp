@@ -62,6 +62,15 @@ Q_IMPORT_QML_PLUGIN(CppAutoConsumerPlugin)
 class tst_QmlCppCodegen : public QObject
 {
     Q_OBJECT
+public:
+    tst_QmlCppCodegen()
+    {
+        // mathOperations() runs a lot of iterations and can exceed the default
+        // 5 minute per-function timeout when the machine is under load.
+        if (qEnvironmentVariableIsEmpty("QTEST_FUNCTION_TIMEOUT"))
+            qputenv("QTEST_FUNCTION_TIMEOUT", "900000"); // 15 minutes
+    }
+
 private slots:
     void initTestCase();
     void cleanupTestCase();
@@ -4412,11 +4421,6 @@ void tst_QmlCppCodegen::mathMinMax()
 
 void tst_QmlCppCodegen::mathOperations()
 {
-#ifdef QT_ASAN_ENABLED
-    if (qEnvironmentVariable("QTEST_ENVIRONMENT").split(u' ').contains("ci"_L1))
-        QSKIP("Skipping under ASAN in CI as it is too slow");
-#endif
-
     QQmlEngine engine;
     QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/mathOperations.qml"_s));
     QVERIFY2(c.isReady(), qPrintable(c.errorString()));
