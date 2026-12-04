@@ -361,15 +361,8 @@ ApplicationWindow {
 
             Label {
                 width: aboutDialog.availableWidth
-                text: qsTr("The Qt Quick Controls module delivers the next generation user interface controls based on Qt Quick.")
-                wrapMode: Label.Wrap
-                font.pixelSize: 12
-            }
-
-            Label {
-                width: aboutDialog.availableWidth
-                text: qsTr("In comparison to Qt Quick Controls 1, Qt Quick Controls "
-                    + "are an order of magnitude simpler, lighter, and faster.")
+                text: qsTr("The Qt Quick Controls module delivers the next generation user interface controls based on Qt Quick %1.")
+                      .arg(Application.version)
                 wrapMode: Label.Wrap
                 font.pixelSize: 12
             }

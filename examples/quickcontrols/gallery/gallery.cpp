@@ -19,6 +19,7 @@ static constexpr auto styleKey = "style"_L1;
 int main(int argc, char *argv[])
 {
     QCoreApplication::setApplicationName("Gallery"_L1);
+    QCoreApplication::setApplicationVersion(QLatin1StringView(qVersion()));
     QCoreApplication::setOrganizationName("QtProject"_L1);
 
     QGuiApplication app(argc, argv);
