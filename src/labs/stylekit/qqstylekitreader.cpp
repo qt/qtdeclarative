@@ -266,7 +266,6 @@ using namespace Qt::StringLiterals;
 static constexpr QLatin1StringView kAlternate1 = "A1"_L1;
 static constexpr QLatin1StringView kAlternate2 = "A2"_L1;
 
-QList<QQStyleKitReader *> QQStyleKitReader::s_allReaders;
 QQStyleKitReader::PropertyChangesComponents QQStyleKitReader::s_propertyChangesComponents;
 
 QQStyleKitReader::QQStyleKitReader(QObject *parent)
@@ -282,7 +281,8 @@ QQStyleKitReader::QQStyleKitReader(QObject *parent)
 
 QQStyleKitReader::~QQStyleKitReader()
 {
-    s_allReaders.removeOne(this);
+    s_allReaders.remove(this);
+
     if (m_explicitStyle)
         m_explicitStyle->m_explicitReaderCount--;
 }
@@ -538,14 +538,15 @@ void QQStyleKitReader::resetReadersForStyle(const QQStyleKitStyle *style)
         return;
     }
 
-    for (QQStyleKitReader *reader : s_allReaders) {
-        if (reader->style() == style) {
-            reader->m_effectiveVariationsDirty = true;
-            reader->clearLocalStorage();
-            reader->rebuildEffectivePalette();
-            reader->emitChangedForAllStyleProperties(EmitFlag::AllProperties);
-        }
-    }
+    forEachStyleReader([&](QQStyleKitReader *reader) {
+        if (reader->style() != style)
+            return;
+
+        reader->m_effectiveVariationsDirty = true;
+        reader->clearLocalStorage();
+        reader->rebuildEffectivePalette();
+        reader->emitChangedForAllStyleProperties(EmitFlag::AllProperties);
+    });
 }
 
 void QQStyleKitReader::populateLocalStorage()
