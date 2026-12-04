@@ -293,6 +293,7 @@ TestCase {
         positionAtPress = dial.position;
         touch.move(0, dial, dial.width * 0.5, dial.height * 0.6).commit();
         compare(dial.position, positionAtPress);
+        touch.move(0, dial, dial.width * 0.25, dial.height * 0.25).commit(); // move to the top-left
         touch.move(0, dial, dial.width * 0.5, dial.height * 0.4).commit(); //move over the top
         touch.move(0, dial, dial.width * 0.75, dial.height * 0.6).commit(); //and back down again
         verify(dial.position > positionAtPress);
@@ -496,6 +497,7 @@ TestCase {
         compare(dial.value, data.values[0]);
         compare(dial.position, data.positions[0]);
 
+        touch.move(0, dial, dial.width * 0.25, dial.height * 0.25).commit(); // move to the top-left
         touch.move(0, dial, dial.width * 0.5, dial.height * 0.25).commit();
         fuzzyCompare(dial.value, data.values[1], fuzz);
         fuzzyCompare(dial.position, data.positions[1], fuzz);
