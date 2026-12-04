@@ -121,11 +121,11 @@ public:
         qreal transitionTo = 0;
         qreal continuousFlickVelocity = 0;
         QElapsedTimer velocityTime;
-        int vTime = 0;
         QQuickFlickablePrivate::Velocity smoothVelocity;
         std::array<qreal, QML_FLICK_SAMPLEBUFFER> velocityBuffer;
         int velocitySamples = 0;
         int velocityWritePos = 0;
+        int vTime = 0;
         // bitfield
         uint atEnd : 1;
         uint atBeginning : 1;
@@ -217,6 +217,7 @@ public:
     QBasicTimer delayedPressTimer;
     int pressDelay;
     int fixupDuration;
+    QQuickFlickable::BoundsMovement boundsMovement;
     qreal flickBoost;
     qreal initialWheelFlickDistance;
 
@@ -232,7 +233,6 @@ public:
     QQuickFlickableVisibleArea *visibleArea;
     QQuickFlickable::FlickableDirection flickableDirection;
     QQuickFlickable::BoundsBehavior boundsBehavior;
-    QQuickFlickable::BoundsMovement boundsMovement;
     QQuickTransition *rebound;
 
     void viewportAxisMoved(AxisData &data, qreal minExtent, qreal maxExtent,
