@@ -900,6 +900,7 @@ void QQuickWindowPrivate::dirtyItem(QQuickItem *item, bool maySkipUpdate)
 
 /*!
     \deprecated Use QPointerEvent::exclusiveGrabber().
+
     Returns the item which currently has the mouse grab.
 */
 QQuickItem *QQuickWindow::mouseGrabberItem() const

@@ -8858,6 +8858,7 @@ void QQuickItem::setKeepMouseGrab(bool keep)
 
 /*!
     \deprecated Use QPointerEvent::setExclusiveGrabber().
+
     Grabs the touch points specified by \a ids.
 
     These touch points will be owned by the item until
@@ -8880,7 +8881,8 @@ void QQuickItem::grabTouchPoints(const QList<int> &ids)
 }
 
 /*!
-    \deprecated Use QEventPoint::setExclusiveGrabber() instead.
+    \deprecated Use QPointerEvent::setExclusiveGrabber() instead.
+
     Ungrabs the touch points owned by this item.
 */
 void QQuickItem::ungrabTouchPoints()
