@@ -172,6 +172,10 @@ private slots:
     void popupWindowPositionerRespectingScreenBounds();
     void popupWindowRepositionOnImplicitSizeChange();
     void popupWindowDragInsidePopup();
+    void popupWindowOpenedWhileAnotherIsClosing_data();
+    void popupWindowOpenedWhileAnotherIsClosing();
+    void popupWindowOpenedWhileAnotherIsAboutToHide_data();
+    void popupWindowOpenedWhileAnotherIsAboutToHide();
     void popupWindowDragHandlerDoesNotJump();
     void propagateTouchEvents();
     void blockEventsBehindModal_data();
@@ -4005,6 +4009,124 @@ void tst_QQuickPopup::popupWindowDragInsidePopup() // QTBUG-146887
     QVERIFY2(valueAfterDrag < valueAfterPress,
              qPrintable(QString("Slider value did not decrease during drag: was %1, got %2")
                                 .arg(valueAfterPress).arg(valueAfterDrag)));
+}
+
+void tst_QQuickPopup::popupWindowOpenedWhileAnotherIsClosing_data()
+{
+    QTest::addColumn<QByteArray>("closingPopupName");
+
+    QTest::newRow("fixed duration") << "fixedDurationPopup"_ba;
+    // Stopping a transition without a fixed duration completes it.
+    QTest::newRow("undefined duration") << "undefinedDurationPopup"_ba;
+}
+
+// A popup window stays visible until its exit transition has finished. If another
+// popup window opens in the meantime, the closing one is still the topmost popup:
+// on Wayland, the new popup was made a child of it, and destroyed with it at the end
+// of the transition. Opening a popup window must therefore finish the exit
+// transitions of the other popup windows first.
+void tst_QQuickPopup::popupWindowOpenedWhileAnotherIsClosing()
+{
+    QFETCH(QByteArray, closingPopupName);
+
+    if (!arePopupWindowsSupported())
+        QSKIP("The platform doesn't support popup windows. Skipping test.");
+
+    // Declared before the helper, which may close the popups when it's destroyed.
+    bool openingPopupWindowVisibleWhenClosed = false;
+
+    QQuickApplicationHelper helper(this, "popupWindowOpenedWhileAnotherIsClosing.qml");
+    QVERIFY2(helper.ready, helper.failureMessage());
+    QQuickWindow *window = helper.window;
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+
+    QQuickPopup *closingPopup = window->property(closingPopupName).value<QQuickPopup *>();
+    QQuickPopup *openingPopup = window->property("openingPopup").value<QQuickPopup *>();
+    QVERIFY(closingPopup);
+    QVERIFY(openingPopup);
+
+    closingPopup->open();
+    TRY_VERIFY_POPUP_OPENED(closingPopup);
+    QPointer<QQuickPopupWindow> closingPopupWindow =
+            QQuickPopupPrivate::get(closingPopup)->popupWindow;
+    QVERIFY(closingPopupWindow);
+
+    QSignalSpy closedSpy(closingPopup, &QQuickPopup::closed);
+    connect(closingPopup, &QQuickPopup::closed, openingPopup,
+            [&openingPopupWindowVisibleWhenClosed, openingPopup]{
+        const auto *openingPopupWindow = QQuickPopupPrivate::get(openingPopup)->popupWindow;
+        openingPopupWindowVisibleWhenClosed = openingPopupWindow && openingPopupWindow->isVisible();
+    });
+
+    closingPopup->close();
+    // The exit transition keeps the popup window visible while it runs.
+    QTRY_VERIFY(closingPopup->opacity() < 1.0);
+    QVERIFY(closingPopupWindow->isVisible());
+    QCOMPARE(closedSpy.size(), 0);
+
+    openingPopup->open();
+    // The exit transition was finished, and the window hidden, before the new one was shown.
+    QCOMPARE(closedSpy.size(), 1);
+    QVERIFY(!openingPopupWindowVisibleWhenClosed);
+    QVERIFY(!closingPopupWindow->isVisible());
+    QVERIFY(!closingPopup->isVisible());
+    QCOMPARE(closingPopup->opacity(), 1.0);
+    TRY_VERIFY_POPUP_OPENED(openingPopup);
+    QCOMPARE(QGuiApplicationPrivate::popupCount(), 1);
+}
+
+void tst_QQuickPopup::popupWindowOpenedWhileAnotherIsAboutToHide_data()
+{
+    QTest::addColumn<QByteArray>("closingPopupName");
+    QTest::addColumn<bool>("closeWhileEntering");
+
+    QTest::newRow("opened") << "opensPopupOnAboutToHide"_ba << false;
+    QTest::newRow("entering") << "opensPopupOnAboutToHideWhileEntering"_ba << true;
+}
+
+// A popup window opened from a signal handler of a closing popup is opened before
+// that popup's exit transition has started. The closing popup must still be finished
+// first, and its exit transition must not be started afterwards.
+void tst_QQuickPopup::popupWindowOpenedWhileAnotherIsAboutToHide()
+{
+    QFETCH(QByteArray, closingPopupName);
+    QFETCH(bool, closeWhileEntering);
+
+    if (!arePopupWindowsSupported())
+        QSKIP("The platform doesn't support popup windows. Skipping test.");
+
+    QQuickApplicationHelper helper(this, "popupWindowOpenedWhileAnotherIsClosing.qml");
+    QVERIFY2(helper.ready, helper.failureMessage());
+    QQuickWindow *window = helper.window;
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+
+    QQuickPopup *closingPopup = window->property(closingPopupName).value<QQuickPopup *>();
+    QQuickPopup *openingPopup = window->property("openingPopup").value<QQuickPopup *>();
+    QVERIFY(closingPopup);
+    QVERIFY(openingPopup);
+
+    QQuickPopupPrivate *closingPopupPrivate = QQuickPopupPrivate::get(closingPopup);
+    closingPopup->open();
+    if (closeWhileEntering) {
+        QTRY_VERIFY(closingPopup->opacity() > 0.0);
+        QVERIFY(!closingPopup->isOpened());
+        QVERIFY(closingPopupPrivate->transitionManager.isRunning());
+    } else {
+        TRY_VERIFY_POPUP_OPENED(closingPopup);
+    }
+    QPointer<QQuickPopupWindow> closingPopupWindow = closingPopupPrivate->popupWindow;
+    QVERIFY(closingPopupWindow);
+
+    QSignalSpy closedSpy(closingPopup, &QQuickPopup::closed);
+    // The aboutToHide handler opens the other popup.
+    closingPopup->close();
+    QCOMPARE(closedSpy.size(), 1);
+    QVERIFY(!closingPopupWindow->isVisible());
+    QVERIFY(!closingPopupPrivate->transitionManager.isRunning());
+    TRY_VERIFY_POPUP_OPENED(openingPopup);
+    QCOMPARE(QGuiApplicationPrivate::popupCount(), 1);
 }
 
 void tst_QQuickPopup::popupWindowDragHandlerDoesNotJump() // QTBUG-147603
