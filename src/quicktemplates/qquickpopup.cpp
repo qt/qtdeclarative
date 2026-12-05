@@ -782,6 +782,44 @@ bool QQuickPopupPrivate::handleTouchEvent(QQuickItem *item, QTouchEvent *event)
 }
 #endif
 
+/*!
+    \internal
+
+    Finishes the exit transitions of the other popup windows that are closing,
+    so that their windows are hidden before this popup's window is shown.
+
+    A popup window is hidden only when its exit transition has finished, and
+    until then it remains the topmost popup. On Wayland, a new grabbing popup
+    must be a child of the topmost grabbing popup, so the new popup would become
+    a child of the closing one, and be destroyed along with it when the
+    transition finishes.
+*/
+void QQuickPopupPrivate::finishClosingPopupWindows()
+{
+    Q_Q(QQuickPopup);
+    // Only Qt::Popup windows grab, and only they are in the popup list.
+    if ((windowFlags & Qt::WindowType_Mask) != Qt::Popup)
+        return;
+
+    QList<QPointer<QQuickPopup>> closingPopups;
+    for (QWindow *w : std::as_const(QGuiApplicationPrivate::popup_list)) {
+        const auto *popupWindow = qobject_cast<QQuickPopupWindow *>(w);
+        QQuickPopup *popup = popupWindow ? popupWindow->popup() : nullptr;
+        if (popup && popup != q && get(popup)->transitionState == ExitTransition)
+            closingPopups.append(popup);
+    }
+
+    // Start with the topmost one, the same order in which popups close.
+    for (auto it = closingPopups.crbegin(); it != closingPopups.crend(); ++it) {
+        if (!*it || get(*it)->transitionState != ExitTransition)
+            continue;
+        get(*it)->transitionManager.cancel();
+        // Stopping a transition without a fixed duration completes it.
+        if (*it && get(*it)->transitionState == ExitTransition)
+            get(*it)->finalizeExitTransition();
+    }
+}
+
 bool QQuickPopupPrivate::prepareEnterTransition()
 {
     Q_Q(QQuickPopup);
@@ -794,6 +832,8 @@ bool QQuickPopupPrivate::prepareEnterTransition()
         return false;
 
     if (transitionState != EnterTransition) {
+        if (usePopupWindow())
+            finishClosingPopupWindows();
         const QPointer<QQuickItem> lastActiveFocusItem = window->activeFocusItem();
         visible = true;
         adjustPopupItemParentAndWindow();
@@ -1478,6 +1518,11 @@ void QQuickPopupTransitionManager::transitionEnter()
 void QQuickPopupTransitionManager::transitionExit()
 {
     if (!popup->prepareExitTransition())
+        return;
+
+    // A signal handler may have finished the popup already, for instance by
+    // opening a popup window (see finishClosingPopupWindows()).
+    if (popup->transitionState != QQuickPopupPrivate::ExitTransition)
         return;
 
     if (popup->window)
