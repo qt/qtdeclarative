@@ -31,6 +31,7 @@
 #include <QtQmlToolingSettings/private/qqmltoolingsettings_p.h>
 
 #include <functional>
+#include <map>
 #include <memory>
 
 QT_BEGIN_NAMESPACE
@@ -151,8 +152,7 @@ public:
     void disableCMakeCalls();
     void tryEnableCMakeCalls(QProcessScheduler *scheduler);
 
-    RegisteredSemanticTokens &registeredTokens();
-    const RegisteredSemanticTokens &registeredTokens() const;
+    RegisteredSemanticTokens &registeredTokens(const QByteArray &url);
     QString documentationRootPath() const
     {
         QMutexLocker l(&m_mutex);
@@ -233,7 +233,7 @@ private:
     QHash<QString, QByteArray> m_path2url;
     QHash<QByteArray, OpenDocument> m_openDocuments;
     QFileSystemWatcher m_cppFileWatcher;
-    RegisteredSemanticTokens m_tokens;
+    std::unordered_map<QByteArray, RegisteredSemanticTokens> m_tokens;  // per open document
     QString m_documentationRootPath;
     QSet<QString> m_ignoreForWatching;
     int m_nUpdateInProgress = 0;
