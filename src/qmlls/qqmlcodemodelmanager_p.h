@@ -70,7 +70,6 @@ public:
     QByteArray shortestRootUrlForFile(const QByteArray &fileUrl) const;
 
     RegisteredSemanticTokens &registeredTokens(const QByteArray &);
-    const RegisteredSemanticTokens &registeredTokens(const QByteArray &) const;
     void setDocumentationRootPath(const QString &path);
     HelpManager *helpManagerForUrl(const QByteArray &);
 

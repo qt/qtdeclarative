@@ -226,16 +226,16 @@ bool QQmlCodeModel::isEmpty() const
     return m_openDocuments.isEmpty();
 }
 
-RegisteredSemanticTokens &QQmlCodeModel::registeredTokens()
+/*!
+\internal
+Returns the semantic tokens state of the document \a url, creating it if needed. The reference
+stays valid until the document is closed. Semantic token requests are all processed on the same
+thread, so the returned state itself is not protected by m_mutex.
+*/
+RegisteredSemanticTokens &QQmlCodeModel::registeredTokens(const QByteArray &url)
 {
     QMutexLocker l(&m_mutex);
-    return m_tokens;
-}
-
-const RegisteredSemanticTokens &QQmlCodeModel::registeredTokens() const
-{
-    QMutexLocker l(&m_mutex);
-    return m_tokens;
+    return m_tokens[url];
 }
 
 void QQmlCodeModel::openNeedUpdate()
@@ -608,6 +608,7 @@ void QQmlCodeModel::closeOpenFile(const QByteArray &url)
 {
     QMutexLocker l(&m_mutex);
     m_openDocuments.remove(url);
+    m_tokens.erase(url);
 }
 
 QByteArray QQmlCodeModel::rootUrl() const
