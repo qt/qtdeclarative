@@ -33,6 +33,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 
 QT_BEGIN_NAMESPACE
 class TextSynchronization;
@@ -60,10 +61,21 @@ public:
     std::shared_ptr<Utils::TextDocument> textDocument;
 };
 
+// Semantic tokens state of one open document
 struct RegisteredSemanticTokens
 {
-    QByteArray resultId = "0";
-    QmlHighlighting::HighlightsContainer highlights;
+    quint64 resultId = 0;
+    QList<unsigned> sentTokens;
+    std::optional<int> validHighlightsVersion;
+    QmlHighlighting::HighlightsContainer validHighlights;
+
+    void recordEncodedTokens(const QList<unsigned> &tokens)
+    {
+        ++resultId;
+        sentTokens = tokens;
+    }
+
+    QByteArray resultIdString() const { return QByteArray::number(resultId); }
 };
 
 struct ModuleSetting
