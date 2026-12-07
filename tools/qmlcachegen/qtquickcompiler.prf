@@ -81,7 +81,7 @@ defineReplace(qmlCacheOutputName) {
     name = $$replace(name, \\.qml$, _qml)
     name = $$replace(name, \\.js$, _js)
     name = $$replace(name, \\.mjs$, _mjs)
-    name = $$replace(name,/,_)
+    name = $$replace(name,[/:],_)
     name = $$QMLCACHE_DIR/$${name}
     return($${name})
 }
