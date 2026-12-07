@@ -57,7 +57,7 @@ QT_BEGIN_NAMESPACE
     \qmlsignal QtQuick.Controls::Dial::moved()
 
     This signal is emitted when the dial has been interactively moved
-    by the user by either touch, mouse, or keys.
+    by the user by either touch, mouse, keys, or screen reader.
 */
 
 /*!
