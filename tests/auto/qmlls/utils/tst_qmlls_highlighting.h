@@ -25,6 +25,9 @@ private slots:
     void rangeOverlapsWithSourceLocation_data();
     void rangeOverlapsWithSourceLocation();
 
+    void rangeEqualsFilteredFull_data();
+    void rangeEqualsFilteredFull();
+
     void computeDiff_data();
     void computeDiff();
 
