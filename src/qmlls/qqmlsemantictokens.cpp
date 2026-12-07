@@ -245,25 +245,36 @@ HighlightingVisitor::HighlightingVisitor(const QQmlJS::Dom::DomItem &item,
     : m_range(range)
 {
     item.visitTree(
-            Path(),
-            [this](const Path &path, const DomItem &item, bool b) {
-                return this->visitor(path, item, b);
+            Path(), emptyChildrenVisitor, VisitOption::Default | VisitOption::NoPath,
+            // returning false from the opening visitor skips the children of the item
+            [this](const Path &, const DomItem &item, bool) {
+                if (isOutsideRange(item))
+                    return false;
+                return visitor(Path(), item, false);
             },
-            VisitOption::Default | VisitOption::NoPath, emptyChildrenVisitor, emptyChildrenVisitor,
-            highlightingFilter());
+            emptyChildrenVisitor, highlightingFilter());
+}
+
+/*!
+\internal
+Returns true if \a item and all of its children are outside of the requested range.
+The full region of a FileLocations node includes the regions of all its children, and also the
+comments attached to the item: the CommentCollector adds their locations to the item's
+FileLocations node.
+*/
+bool HighlightingVisitor::isOutsideRange(const DomItem &item) const
+{
+    if (!m_range)
+        return false;
+    const auto fLocs = FileLocations::treeOf(item);
+    if (!fLocs)
+        return false;
+    const QQmlJS::SourceLocation fullRegion = fLocs->info().fullRegion;
+    return fullRegion.isValid() && !Utils::rangeOverlapsWithSourceLocation(fullRegion, *m_range);
 }
 
 bool HighlightingVisitor::visitor(Path, const DomItem &item, bool)
 {
-    if (m_range.has_value()) {
-        const auto fLocs = FileLocations::treeOf(item);
-        if (!fLocs)
-            return true;
-        const auto regions = fLocs->info().regions;
-        if (!Utils::rangeOverlapsWithSourceLocation(regions[MainRegion],
-                                                                m_range.value()))
-            return true;
-    }
     switch (item.internalKind()) {
     case DomType::Comment: {
         highlightComment(item);
@@ -885,6 +896,8 @@ void HighlightingVisitor::highlightScriptExpressions(const DomItem &item)
 void HighlightingVisitor::addHighlight(const QQmlJS::SourceLocation &loc, QmlHighlightKind highlightKind,
                               QmlHighlightModifiers modifierKind)
 {
+    if (m_range && !Utils::rangeOverlapsWithSourceLocation(loc, *m_range))
+        return;
     return Utils::addHighlight(m_highlights, loc, highlightKind, modifierKind);
 }
 
@@ -1064,6 +1077,17 @@ HighlightsContainer Utils::visitTokens(const QQmlJS::Dom::DomItem &item,
     using namespace QQmlJS::Dom;
     HighlightingVisitor highlightDomElements(item, range);
     return highlightDomElements.highlights();
+}
+
+HighlightsContainer Utils::highlightsInRange(const HighlightsContainer &highlights,
+                                             const HighlightsRange &range)
+{
+    HighlightsContainer result;
+    for (auto it = highlights.cbegin(), end = highlights.cend(); it != end; ++it) {
+        if (rangeOverlapsWithSourceLocation(it->loc, range))
+            result.insert(it.key(), it.value());
+    }
+    return result;
 }
 
 HighlightsContainer Utils::shiftHighlights(const HighlightsContainer &cachedHighlights,
