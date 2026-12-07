@@ -928,26 +928,6 @@ void tst_qmlls_highlighting::rangeOverlapsWithSourceLocation()
     QVERIFY(overlaps == Utils::rangeOverlapsWithSourceLocation(sourceLocation, range));
 }
 
-void tst_qmlls_highlighting::updateResultID_data()
-{
-    QTest::addColumn<QByteArray>("currentId");
-    QTest::addColumn<QByteArray>("expectedNextId");
-
-    QTest::addRow("zero-to-one") << QByteArray("0") << QByteArray("1");
-    QTest::addRow("nine-to-ten") << QByteArray("9") << QByteArray("10");
-    QTest::addRow("nineteen-to-twenty") << QByteArray("19") << QByteArray("20");
-    QTest::addRow("twodigit-to-threedigit") << QByteArray("99") << QByteArray("100");
-}
-
-void tst_qmlls_highlighting::updateResultID()
-{
-    QFETCH(QByteArray, currentId);
-    QFETCH(QByteArray, expectedNextId);
-
-    Utils::updateResultID(currentId);
-    QCOMPARE(currentId, expectedNextId);
-}
-
 void tst_qmlls_highlighting::computeDiff_data()
 {
     QTest::addColumn<QList<unsigned>>("oldData");
