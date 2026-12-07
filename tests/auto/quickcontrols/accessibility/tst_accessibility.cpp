@@ -495,6 +495,8 @@ void tst_accessibility::valueSetIsUserChange_data()
                              << QByteArray(SIGNAL(valueModified()));
     QTest::newRow("DoubleSpinBox") << QByteArray("DoubleSpinBox { from: 0; to: 10; value: 5 }")
                                    << QByteArray(SIGNAL(valueModified()));
+    QTest::newRow("Slider") << QByteArray("Slider { from: 0; to: 10; stepSize: 1; value: 5 }")
+                            << QByteArray(SIGNAL(moved()));
     QTest::newRow("Dial") << QByteArray("Dial { from: 0; to: 10; stepSize: 1; value: 5 }")
                           << QByteArray(SIGNAL(moved()));
 }
@@ -539,6 +541,7 @@ void tst_accessibility::actionHandlerOverridesStep_data()
     QTest::addColumn<QByteArray>("control");
     QTest::newRow("SpinBox") << QByteArray("SpinBox");
     QTest::newRow("DoubleSpinBox") << QByteArray("DoubleSpinBox");
+    QTest::newRow("Slider") << QByteArray("Slider");
     QTest::newRow("Dial") << QByteArray("Dial");
 }
 
@@ -576,6 +579,7 @@ void tst_accessibility::actionHandlerOverridesStep()
 void tst_accessibility::rangeStepMoves_data()
 {
     QTest::addColumn<QByteArray>("qml");
+    QTest::newRow("Slider") << QByteArray("Slider { from: 0; to: 10; stepSize: 1; value: 5 }");
     QTest::newRow("Dial") << QByteArray("Dial { from: 0; to: 10; stepSize: 1; value: 5 }");
 }
 

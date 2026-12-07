@@ -28,6 +28,17 @@ QVariant QAccessibleQuickSlider::attributeValue(QAccessible::Attribute key) cons
     return QAccessibleQuickControl::attributeValue(key);
 }
 
+void QAccessibleQuickSlider::doAction(const QString &actionName)
+{
+    if (!doRangeControlAction(slider(), actionName))
+        QAccessibleQuickControl::doAction(actionName);
+}
+
+void QAccessibleQuickSlider::setCurrentValue(const QVariant &value)
+{
+    setRangeControlValue(slider(), value.toDouble());
+}
+
 QQuickSlider *QAccessibleQuickSlider::slider() const
 {
     return static_cast<QQuickSlider *>(object());

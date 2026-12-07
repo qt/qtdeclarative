@@ -29,6 +29,8 @@ public:
 
     QList<QAccessible::Attribute> attributeKeys() const override;
     QVariant attributeValue(QAccessible::Attribute key) const override;
+    void doAction(const QString &actionName) override;
+    void setCurrentValue(const QVariant &value) override;
 
 private:
     QQuickSlider *slider() const;
