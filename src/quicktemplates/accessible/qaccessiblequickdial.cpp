@@ -14,24 +14,13 @@ QAccessibleQuickDial::QAccessibleQuickDial(QQuickDial *dial)
 
 void QAccessibleQuickDial::doAction(const QString &actionName)
 {
-    const bool increase = actionName == QAccessibleActionInterface::increaseAction();
-    const bool decrease = actionName == QAccessibleActionInterface::decreaseAction();
-    if (!increase && !decrease) {
+    if (!doRangeControlAction(static_cast<QQuickDial *>(object()), actionName))
         QAccessibleQuickControl::doAction(actionName);
-        return;
-    }
-    if (doAttachedAction(actionName))
-        return;
-    auto *dial = static_cast<QQuickDial *>(object());
-    if (increase)
-        dial->accessibilityIncrease();
-    else
-        dial->accessibilityDecrease();
 }
 
 void QAccessibleQuickDial::setCurrentValue(const QVariant &value)
 {
-    static_cast<QQuickDial *>(object())->accessibilitySetValue(value.toDouble());
+    setRangeControlValue(static_cast<QQuickDial *>(object()), value.toDouble());
 }
 
 QT_END_NAMESPACE
