@@ -163,7 +163,6 @@ void addModifier(QLspSpecification::SemanticTokenModifiers modifier, int *baseMo
 bool rangeOverlapsWithSourceLocation(const QQmlJS::SourceLocation &loc, const HighlightsRange &r);
 QList<QLspSpecification::SemanticTokensEdit> computeDiff(const QList<unsigned> &,
                                                          const QList<unsigned> &);
-void updateResultID(QByteArray &resultID);
 HighlightsContainer visitTokens(const QQmlJS::Dom::DomItem &item,
                                 const std::optional<HighlightsRange> &range);
 void addHighlight(HighlightsContainer &out, const QQmlJS::SourceLocation &loc, QmlHighlightKind,

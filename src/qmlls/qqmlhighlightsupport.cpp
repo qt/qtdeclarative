@@ -42,6 +42,22 @@ QList<QByteArray> extendedTokenTypesList()
     return enumToByteArray<SemanticTokenProtocolTypes>();
 }
 
+/*!
+\internal
+Returns the highlights of the last valid version of the document, computing them if the cached
+ones belong to another version.
+*/
+static const HighlightsContainer &validHighlights(QmlLsp::RegisteredSemanticTokens &cached,
+                                                  const QmlLsp::OpenDocumentSnapshot &snapshot)
+{
+    if (cached.validHighlightsVersion != snapshot.validDocVersion) {
+        cached.validHighlights = QmlHighlighting::Utils::visitTokens(
+                snapshot.validDoc.fileObject(GoTo::MostLikely), std::nullopt);
+        cached.validHighlightsVersion = snapshot.validDocVersion;
+    }
+    return cached.validHighlights;
+}
+
 static QList<unsigned> generateHighlights(QmlLsp::RegisteredSemanticTokens &cached,
                                           const QmlLsp::OpenDocument &doc,
                                           const std::optional<HighlightsRange> &range,
@@ -49,12 +65,12 @@ static QList<unsigned> generateHighlights(QmlLsp::RegisteredSemanticTokens &cach
 {
     DomItem file = doc.snapshot.doc.fileObject(GoTo::MostLikely);
     const auto fileObject = file.ownerAs<QmlFile>();
-    QmlHighlighting::Utils::updateResultID(cached.resultId);
-    if (!fileObject || !(fileObject && fileObject->isValid())) {
+    if (!fileObject || !fileObject->isValid()) {
         if (const auto lastValidItem = doc.snapshot.validDoc.ownerAs<QmlFile>()) {
             const auto shiftedHighlights = QmlHighlighting::Utils::shiftHighlights(
-                cached.highlights, lastValidItem->code(), doc.textDocument->toPlainText());
-                return QmlHighlighting::Utils::encodeSemanticTokens(shiftedHighlights, mode);
+                    validHighlights(cached, doc.snapshot), lastValidItem->code(),
+                    doc.textDocument->toPlainText());
+            return QmlHighlighting::Utils::encodeSemanticTokens(shiftedHighlights, mode);
         } else {
             const QString code = doc.textDocument->toPlainText();
             const HighlightsContainer highlights =
@@ -65,11 +81,13 @@ static QList<unsigned> generateHighlights(QmlLsp::RegisteredSemanticTokens &cach
         }
     } else {
         HighlightsContainer highlights = QmlHighlighting::Utils::visitTokens(file, range);
+        // Record the highlights of the last valid document, only record full highlights
+        if (!range.has_value()) {
+            cached.validHighlights = highlights;
+            cached.validHighlightsVersion = doc.snapshot.docVersion;
+        }
         if (highlights.isEmpty())
             return {};
-        // Record the highlights for future diffs, only record full highlights
-        if (!range.has_value() )
-            cached.highlights = highlights;
 
         return QmlHighlighting::Utils::encodeSemanticTokens(highlights, mode);
     }
@@ -99,13 +117,12 @@ void SemanticTokenFullHandler::process(
     const QByteArray uri = QQmlLSUtils::lspUriToQmlUrl(request->m_parameters.textDocument.uri);
     const auto doc = m_codeModelManager->openDocumentByUrl(uri);
     auto &cached = m_codeModelManager->registeredTokens(uri);
-    auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
+    const auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
 
-    if (encoded.isEmpty()) {
+    if (encoded.isEmpty())
         return;
-    } else {
-        result = SemanticTokens{cached.resultId, std::move(encoded)};
-    }
+    cached.recordEncodedTokens(encoded);
+    result = SemanticTokens{ cached.resultIdString(), encoded };
 }
 
 void SemanticTokenFullHandler::registerHandlers(QLanguageServer *, QLanguageServerProtocol *protocol)
@@ -138,18 +155,17 @@ void SemanticTokenDeltaHandler::process(
     const QByteArray uri = QQmlLSUtils::lspUriToQmlUrl(request->m_parameters.textDocument.uri);
     const auto doc = m_codeModelManager->openDocumentByUrl(uri);
     auto &cached = m_codeModelManager->registeredTokens(uri);
-    if (cached.resultId != request->m_parameters.previousResultId) {
-        // The client is out of sync, send full tokens
-        cached.resultId = request->m_parameters.previousResultId;
-        const auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
-        result = QLspSpecification::SemanticTokens{ cached.resultId, encoded };
+    const auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
+
+    if (cached.resultIdString() != request->m_parameters.previousResultId) {
+        cached.recordEncodedTokens(encoded);
+        // The client does not have the tokens of our last result: send all tokens
+        result = QLspSpecification::SemanticTokens{ cached.resultIdString(), encoded };
     } else {
-        const auto cachedHighlights = QmlHighlighting::Utils::encodeSemanticTokens(cached.highlights);
-        const auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
-        result = QLspSpecification::SemanticTokensDelta{
-                cached.resultId,
-                QmlHighlighting::Utils::computeDiff(cachedHighlights, encoded)
-            };
+        auto edits = QmlHighlighting::Utils::computeDiff(cached.sentTokens, encoded);
+        cached.recordEncodedTokens(encoded);
+        result =
+                QLspSpecification::SemanticTokensDelta{ cached.resultIdString(), std::move(edits) };
     }
 }
 
@@ -192,10 +208,10 @@ void SemanticTokenRangeHandler::process(
             doc,
             QmlHighlighting::HighlightsRange{ startOffset, endOffset },
             m_mode);
-    if (encodedTokens.isEmpty()) {
-    } else {
-        result = SemanticTokens{ cached.resultId, std::move(encodedTokens) };
-    }
+    if (encodedTokens.isEmpty())
+        return;
+    // A range result is not a base for delta requests, so it does not get a result id.
+    result = SemanticTokens{ std::nullopt, std::move(encodedTokens) };
 }
 
 void SemanticTokenRangeHandler::registerHandlers(QLanguageServer *, QLanguageServerProtocol *protocol)

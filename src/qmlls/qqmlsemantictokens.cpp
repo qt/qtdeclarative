@@ -1012,24 +1012,6 @@ bool Utils::rangeOverlapsWithSourceLocation(const QQmlJS::SourceLocation &loc,
 
 /*
 \internal
-Increments the resultID by one.
-*/
-void Utils::updateResultID(QByteArray &resultID)
-{
-    int length = resultID.length();
-    for (int i = length - 1; i >= 0; --i) {
-        if (resultID[i] == '9') {
-            resultID[i] = '0';
-        } else {
-            resultID[i] = resultID[i] + 1;
-            return;
-        }
-    }
-    resultID.prepend('1');
-}
-
-/*
-\internal
 A utility method that computes the difference of two list. The first argument is the encoded token data
 of the file before edited. The second argument is the encoded token data after the file is edited. Returns
 a list of SemanticTokensEdit as expected by the protocol.
