@@ -2070,7 +2070,8 @@ void tst_qmlls_modules::semanticHighlightingRange()
     const auto item = fileObject(testFile(filePath));
     const auto qmlFile = item.as<QQmlJS::Dom::QmlFile>();
     const auto code = qmlFile->code();
-    const int startOffset = int(QQmlLSUtils::textOffsetFrom(code, range.start.line, range.end.character));
+    const int startOffset =
+            int(QQmlLSUtils::textOffsetFrom(code, range.start.line, range.start.character));
     const int endOffset = int(QQmlLSUtils::textOffsetFrom(code, range.end.line, range.end.character));
     QmlHighlighting::HighlightsContainer highlights = QmlHighlighting::Utils::visitTokens(
             item, QmlHighlighting::HighlightsRange{ startOffset, endOffset });

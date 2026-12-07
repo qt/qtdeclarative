@@ -180,7 +180,7 @@ void SemanticTokenRangeHandler::process(
     const QString code = doc.textDocument->toPlainText();
     const auto range = request->m_parameters.range;
     int startOffset =
-            int(QQmlLSUtils::textOffsetFrom(code, range.start.line, range.end.character));
+            int(QQmlLSUtils::textOffsetFrom(code, range.start.line, range.start.character));
     int endOffset = int(QQmlLSUtils::textOffsetFrom(code, range.end.line, range.end.character));
     auto &cached = m_codeModelManager->registeredTokens(uri);
     auto encodedTokens = generateHighlights(
