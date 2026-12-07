@@ -20,6 +20,12 @@ ApplicationWindow {
     property int hiddenColumn: -1
     property int hiddenRow: -1
 
+    // Last columnResized/rowResized signal seen, from the table and from the headers
+    property string lastColumnResize: "-"
+    property string lastRowResize: "-"
+    property string lastHeaderColumnResize: "-"
+    property string lastHeaderRowResize: "-"
+
     ScrollView {
         id: menu
         height: window.height
@@ -404,6 +410,84 @@ ApplicationWindow {
                 Layout.fillWidth: false
                 Layout.fillHeight: false
                 ColumnLayout {
+                    Label {
+                        text: "columnResized / rowResized:"
+                    }
+
+                    Label {
+                        Layout.maximumWidth: menu.availableWidth - (menu.menuMargin * 4)
+                        wrapMode: Text.Wrap
+                        font.pointSize: 8
+                        text: "Column width (with dragging header): \n" + window.lastHeaderColumnResize
+                              + "\nRow height (with dragging header): \n" + window.lastHeaderRowResize
+                              + "\nExplicitly set column width: \n" + window.lastColumnResize
+                              + "\nExplicitly set row height: \n" + window.lastRowResize
+                    }
+
+                    Button {
+                        text: "Set column width to 150"
+                        enabled: currentIndex.valid
+                        Layout.fillWidth: false
+                        onClicked: tableView.setColumnWidth(currentIndex.column, 150)
+                    }
+
+                    Button {
+                        text: "Set row height to 60"
+                        enabled: currentIndex.valid
+                        Layout.fillWidth: false
+                        onClicked: tableView.setRowHeight(currentIndex.row, 60)
+                    }
+
+                    Button {
+                        text: "Resize column from header"
+                        enabled: currentIndex.valid
+                        Layout.fillWidth: false
+                        // Both topHeader and its syncView emit columnResized
+                        onClicked: topHeader.setColumnWidth(currentIndex.column, 90)
+                    }
+
+                    Button {
+                        text: "Resize row from header"
+                        enabled: currentIndex.valid
+                        Layout.fillWidth: false
+                        // Both leftHeader and its syncView emit rowResized
+                        onClicked: leftHeader.setRowHeight(currentIndex.row, 45)
+                    }
+
+                    Button {
+                        text: "Reset column width (-1)"
+                        enabled: currentIndex.valid
+                        Layout.fillWidth: false
+                        onClicked: tableView.setColumnWidth(currentIndex.column, -1)
+                    }
+
+                    Button {
+                        text: "Reset row height (-1)"
+                        enabled: currentIndex.valid
+                        Layout.fillWidth: false
+                        onClicked: tableView.setRowHeight(currentIndex.row, -1)
+                    }
+
+                    Button {
+                        text: "Clear resize log"
+                        Layout.fillWidth: false
+                        onClicked: {
+                            window.lastColumnResize = "-"
+                            window.lastRowResize = "-"
+                            window.lastHeaderColumnResize = "-"
+                            window.lastHeaderRowResize = "-"
+                        }
+                    }
+                }
+            }
+
+            GroupBox {
+                Layout.minimumWidth: menu.availableWidth - (menu.menuMargin * 2)
+                Layout.rightMargin: menu.menuMargin
+                Layout.leftMargin: menu.menuMargin
+                Layout.fillWidth: false
+                Layout.fillHeight: false
+                ColumnLayout {
                     Button {
                         text: "Current to top-left"
                         enabled: currentIndex.valid
@@ -558,6 +642,12 @@ ApplicationWindow {
         movableColumns: movableColumnEnabled.checked
         resizableColumns: resizableColumnsEnabled.checked
 
+        onColumnResized: (column, oldWidth, newWidth) => {
+            window.lastHeaderColumnResize = "column " + column + ": "
+                                            + oldWidth.toFixed(1) + " -> " + newWidth.toFixed(1)
+            console.log("topHeader.columnResized:", column, oldWidth, newWidth)
+        }
+
         Component {
             id: defaultHorizontalHeaderDelegate
             HorizontalHeaderViewDelegate { }
@@ -633,6 +723,12 @@ ApplicationWindow {
         syncDirection: Qt.Vertical
         movableRows: movableRowEnabled.checked
         resizableRows: resizableRowsEnabled.checked
+
+        onRowResized: (row, oldHeight, newHeight) => {
+            window.lastHeaderRowResize = "row " + row + ": "
+                                         + oldHeight.toFixed(1) + " -> " + newHeight.toFixed(1)
+            console.log("leftHeader.rowResized:", row, oldHeight, newHeight)
+        }
 
         Component {
             id: defaultVerticalHeaderDelegate
@@ -737,6 +833,18 @@ ApplicationWindow {
             topMargin: marginsSpinBox.value
             rightMargin: marginsSpinBox.value
             bottomMargin: marginsSpinBox.value
+
+            onColumnResized: (column, oldWidth, newWidth) => {
+                window.lastColumnResize = "column " + column + ": "
+                                          + oldWidth.toFixed(1) + " -> " + newWidth.toFixed(1)
+                console.log("tableView.columnResized:", column, oldWidth, newWidth)
+            }
+
+            onRowResized: (row, oldHeight, newHeight) => {
+                window.lastRowResize = "row " + row + ": "
+                                       + oldHeight.toFixed(1) + " -> " + newHeight.toFixed(1)
+                console.log("tableView.rowResized:", row, oldHeight, newHeight)
+            }
 
             columnWidthProvider: function(column) {
                 return (column === window.hiddenColumn) ? 0 : explicitColumnWidth(column)

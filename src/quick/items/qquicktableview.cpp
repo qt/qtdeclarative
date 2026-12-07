@@ -1568,6 +1568,36 @@
 */
 
 /*!
+    \qmlsignal QtQuick::TableView::columnResized(int column, real oldWidth, real newWidth)
+    \since 6.13
+
+    This signal is emitted when the explicit width of \a column changes, that is,
+    whenever \l setColumnWidth() is called with a width that differs from the
+    current one. \a oldWidth is the explicit width the column had before the
+    change, and \a newWidth is the new explicit width. This also covers the
+    case where the user resizes a column interactively, for example by dragging
+    the section handles of a \l HorizontalHeaderView, since that ends up calling
+    \l setColumnWidth() as well.
+
+    \sa setColumnWidth(), rowResized()
+*/
+
+/*!
+    \qmlsignal QtQuick::TableView::rowResized(int row, real oldHeight, real newHeight)
+    \since 6.13
+
+    This signal is emitted when the explicit height of \a row changes, that is,
+    whenever \l setRowHeight() is called with a height that differs from the
+    current one. \a oldHeight is the explicit height the row had before the
+    change, and \a newHeight is the new explicit height. This also covers the
+    case where the user resizes a row interactively, for example by dragging
+    the section handles of a \l VerticalHeaderView, since that ends up calling
+    \l setRowHeight() as well.
+
+    \sa setRowHeight(), columnResized()
+*/
+
+/*!
     \qmlattachedproperty TableView QtQuick::TableView::view
 
     This attached property holds the view that manages the delegate instance.
