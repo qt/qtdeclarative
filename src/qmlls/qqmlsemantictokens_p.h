@@ -165,6 +165,8 @@ QList<QLspSpecification::SemanticTokensEdit> computeDiff(const QList<unsigned> &
                                                          const QList<unsigned> &);
 HighlightsContainer visitTokens(const QQmlJS::Dom::DomItem &item,
                                 const std::optional<HighlightsRange> &range);
+HighlightsContainer highlightsInRange(const HighlightsContainer &highlights,
+                                      const HighlightsRange &range);
 void addHighlight(HighlightsContainer &out, const QQmlJS::SourceLocation &loc, QmlHighlightKind,
                     QmlHighlightModifiers = QmlHighlightModifier::None);
 void applyDiffs(HighlightsContainer &highlights, const QList<QQmlLSUtils::Diff> &diffs);
@@ -183,6 +185,7 @@ public:
     HighlightsContainer &highlights() { return m_highlights; }
 
 private:
+    bool isOutsideRange(const QQmlJS::Dom::DomItem &item) const;
     bool visitor(QQmlJS::Dom::Path, const QQmlJS::Dom::DomItem &item, bool);
     void highlightComment(const QQmlJS::Dom::DomItem &item);
     void highlightImport(const QQmlJS::Dom::DomItem &item);
