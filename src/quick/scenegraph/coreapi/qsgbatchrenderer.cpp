@@ -2681,7 +2681,10 @@ void Renderer::updateClipState(const QSGClipNode *clipList, Batch *batch)
         if (!m_stencilClipCommon.incrPs)
             m_stencilClipCommon.incrPs = buildStencilPipeline(batch, false);
 
-        batch->stencilClipState.updateStencilBuffer = true;
+        if (m_stencilClipCommon.replacePs && m_stencilClipCommon.incrPs)
+            batch->stencilClipState.updateStencilBuffer = true;
+        else
+            clipType &= ~ClipState::StencilClip;
     }
 
     m_currentClipState.clipList = clipList;
