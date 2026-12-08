@@ -113,7 +113,7 @@ public:
     // QQuickDeliveryAgent::event() sets this to the one that's currently (trying to) handle the event
     static QQuickDeliveryAgent *currentEventDeliveryAgent;
     static QQuickDeliveryAgent *currentOrItemDeliveryAgent(const QQuickItem *item);
-    inline static quint64 frameSynchronousHover_counter = 0;
+    static quint64 frameSynchronousHover_counter;
 
     int frameSynchronousHoverInterval = 100; // milliseconds
     QElapsedTimer frameSynchronousHoverTimer;   // avoid calling deliverHoverEvent/updateCursor too often
