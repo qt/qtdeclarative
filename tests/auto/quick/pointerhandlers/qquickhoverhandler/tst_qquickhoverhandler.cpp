@@ -72,8 +72,8 @@ private:
 
 void tst_HoverHandler::cleanup()
 {
-    // QCursor::setPos() doesn't work on Wayland: forget the last mouse position
-    if (isPlatformWayland())
+    // QCursor::setPos() doesn't work on platforms like Wayland: forget the last mouse position
+    if (!QGuiApplicationPrivate::platformIntegration()->hasCapability(QPlatformIntegration::MouseCursorPositioning))
         QGuiApplicationPrivate::lastCursorPosition.reset();
 }
 
