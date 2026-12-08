@@ -962,13 +962,16 @@ GCState callDestroyObject(GCStateMachine *that, ExtraData &stateData)
 
 void freeWeakMaps(MemoryManager *mm)
 {
-    for (auto [map, lastMap] = std::tuple {mm->weakMaps, &mm->weakMaps }; map; map = map->nextWeakMap)  {
+    Heap::MapObject **lastMap = &mm->weakMaps;
+    for (Heap::MapObject *map = mm->weakMaps; map; map = map->nextWeakMap) {
         if (!map->isMarked())
             continue;
         map->removeUnmarkedKeys();
         *lastMap = map;
         lastMap = &map->nextWeakMap;
     }
+
+    *lastMap = nullptr;
 }
 
 GCState freeWeakMaps(GCStateMachine *that, ExtraData &)
@@ -979,14 +982,16 @@ GCState freeWeakMaps(GCStateMachine *that, ExtraData &)
 
 void freeWeakSets(MemoryManager *mm)
 {
-    for (auto [set, lastSet] = std::tuple {mm->weakSets, &mm->weakSets}; set; set = set->nextWeakSet) {
-
+    Heap::SetObject **lastSet = &mm->weakSets;
+    for (Heap::SetObject *set = mm->weakSets; set; set = set->nextWeakSet) {
         if (!set->isMarked())
             continue;
         set->removeUnmarkedKeys();
         *lastSet = set;
         lastSet = &set->nextWeakSet;
     }
+
+    *lastSet = nullptr;
 }
 
 GCState freeWeakSets(GCStateMachine *that, ExtraData &)
@@ -1486,12 +1491,18 @@ void MemoryManager::registerWeakMap(Heap::MapObject *map)
 {
     map->nextWeakMap = weakMaps;
     weakMaps = map;
+
+    if (m_markStack && gcStateMachine->state > GCState::FreeWeakMaps)
+        map->mark(m_markStack.get());
 }
 
 void MemoryManager::registerWeakSet(Heap::SetObject *set)
 {
     set->nextWeakSet = weakSets;
     weakSets = set;
+
+    if (m_markStack && gcStateMachine->state > GCState::FreeWeakSets)
+        set->mark(m_markStack.get());
 }
 
 MemoryManager::~MemoryManager()

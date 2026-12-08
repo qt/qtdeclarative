@@ -36,6 +36,9 @@ ReturnedValue WeakSetCtor::construct(const FunctionObject *f, const Value *argv,
         a->setPrototypeOf(scope.engine->weakSetPrototype());
     a->d()->isWeakSet = isWeak;
 
+    if (isWeak)
+        scope.engine->memoryManager->registerWeakSet(a->d());
+
     if (argc > 0) {
         ScopedValue iterable(scope, argv[0]);
         if (!iterable->isUndefined() && !iterable->isNull()) {
