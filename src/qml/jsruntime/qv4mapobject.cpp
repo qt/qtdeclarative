@@ -30,11 +30,12 @@ ReturnedValue WeakMapCtor::construct(const FunctionObject *f, const Value *argv,
     bool protoSet = false;
     if (newTarget)
         protoSet = a->setProtoFromNewTarget(newTarget);
-    if (!protoSet && weakMap) {
+    if (!protoSet && weakMap)
         a->setPrototypeOf(scope.engine->weakMapPrototype());
-        scope.engine->memoryManager->registerWeakMap(a->d());
-    }
     a->d()->isWeakMap = weakMap;
+
+    if (weakMap)
+        scope.engine->memoryManager->registerWeakMap(a->d());
 
     if (argc > 0) {
         ScopedValue iterable(scope, argv[0]);
