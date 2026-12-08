@@ -217,14 +217,14 @@ ReturnedValue WeakMapPrototype::method_set(const FunctionObject *b, const Value 
         return scope.engine->throwTypeError();
 
     QV4::WriteBarrier::markCustom(scope.engine, [&](QV4::MarkStack *ms) {
-        if (scope.engine->memoryManager->gcStateMachine->state <= GCState::FreeWeakMaps)
-            return;
-        Q_ASSERT(argv[0].heapObject());
-        argv[0].heapObject()->mark(ms);
         if (argc > 1) {
             if (auto *h = argv[1].heapObject())
                 h->mark(ms);
         }
+        if (scope.engine->memoryManager->gcStateMachine->state <= GCState::FreeWeakMaps)
+            return;
+        Q_ASSERT(argv[0].heapObject());
+        argv[0].heapObject()->mark(ms);
     });
 
     that->d()->esTable->set(argv[0], argc > 1 ? argv[1] : Value::undefinedValue());

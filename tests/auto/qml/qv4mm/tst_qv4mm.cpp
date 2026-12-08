@@ -137,6 +137,8 @@ private slots:
     void weakCollectionsDropDeadKeys();
     void weakCollectionCreatedAfterPruning_data();
     void weakCollectionCreatedAfterPruning();
+    void mapValueSetAfterMarking_data();
+    void mapValueSetAfterMarking();
 };
 
 tst_qv4mm::tst_qv4mm()
@@ -2581,6 +2583,45 @@ void tst_qv4mm::weakCollectionCreatedAfterPruning()
     gc(*v4);
     QCOMPARE(mm->weakMaps, nullptr);
     QCOMPARE(mm->weakSets, nullptr);
+}
+
+void tst_qv4mm::mapValueSetAfterMarking_data()
+{
+    QTest::addColumn<QString>("ctor");
+    QTest::addRow("Map") << u"Map"_s;
+    QTest::addRow("WeakMap") << u"WeakMap"_s;
+}
+
+void tst_qv4mm::mapValueSetAfterMarking()
+{
+    QFETCH(QString, ctor);
+
+    QJSEngine jsEngine;
+    QV4::ExecutionEngine *v4 = jsEngine.handle();
+    QV4::MemoryManager *mm = v4->memoryManager;
+
+    QJSValue result =
+            jsEngine.evaluate(u"var key = {}; var map = new %1(); map.set(key, null);"_s.arg(ctor));
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+
+    auto *sm = mm->gcStateMachine.get();
+    sm->reset();
+    mm->gcBlocked = QV4::MemoryManager::Unblocked;
+    // Marking is done: key and map are marked and map's entries have been visited.
+    runGcUntil(sm, QV4::GCState::InitCallDestroyObjects);
+
+    // The new value is referenced only from the map's table once this returns.
+    result = jsEngine.evaluate(u"map.set(key, { answer: 42 })"_s);
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+
+    QVERIFY(mm->tryForceGCCompletion());
+
+    const QJSValue value = jsEngine.evaluate(u"map.get(key)"_s);
+    QV4::Scope scope(v4);
+    const QV4::ScopedValue v(scope, QJSValuePrivate::asReturnedValue(&value));
+    QV4::Heap::Base *heapObject = v->heapObject();
+    QVERIFY(heapObject);
+    QVERIFY2(heapObject->inUse(), "map value was swept although the map still holds it");
 }
 
 QTEST_MAIN(tst_qv4mm)
