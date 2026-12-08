@@ -19,6 +19,7 @@
 #include <private/qqmlcomponentattached_p.h>
 #include <private/qv4mapobject_p.h>
 #include <private/qv4setobject_p.h>
+#include <private/qv4estable_p.h>
 #include <private/qv4variantassociationobject_p.h>
 #if QT_CONFIG(qml_jit)
 #include <private/qv4baselinejit_p.h>
@@ -132,6 +133,10 @@ private slots:
     void generatorFrameMarking();
     void defaultDerivedConstructorDuringGc_data();
     void defaultDerivedConstructorDuringGc();
+    void weakCollectionsDropDeadKeys_data();
+    void weakCollectionsDropDeadKeys();
+    void weakCollectionCreatedAfterPruning_data();
+    void weakCollectionCreatedAfterPruning();
 };
 
 tst_qv4mm::tst_qv4mm()
@@ -2424,6 +2429,158 @@ void tst_qv4mm::defaultDerivedConstructorDuringGc()
 
     const QJSValue result = jsEngine.evaluate(source);
     QVERIFY2(!result.isError(), qPrintable(result.toString()));
+}
+
+void tst_qv4mm::weakCollectionsDropDeadKeys_data()
+{
+    QTest::addColumn<QString>("source");
+    QTest::addColumn<bool>("isMap");
+
+    QTest::addRow("WeakMap") << uR"(
+        (function() {
+            new WeakMap().set({}, 1);
+            const live = new WeakMap();
+            live.set({}, 2);
+            return live;
+        })()
+    )"_s << true;
+    QTest::addRow("WeakSet") << uR"(
+        (function() {
+            new WeakSet().add({});
+            const live = new WeakSet();
+            live.add({});
+            return live;
+        })()
+    )"_s << false;
+    QTest::addRow("WeakMap subclass") << uR"(
+        (function() {
+            class Derived extends WeakMap {}
+            new Derived().set({}, 1);
+            const live = new Derived();
+            live.set({}, 2);
+            return live;
+        })()
+    )"_s << true;
+    QTest::addRow("WeakSet subclass") << uR"(
+        (function() {
+            class Derived extends WeakSet {}
+            new Derived().add({});
+            const live = new Derived();
+            live.add({});
+            return live;
+        })()
+    )"_s << false;
+}
+
+template <typename Collection>
+static bool registryContains(Collection *list, Collection *needle, Collection *Collection::*next)
+{
+    bool found = false;
+    for (Collection *entry = list; entry; entry = entry->*next) {
+        if (!entry->inUse())
+            return false;
+        if (entry == needle)
+            found = true;
+    }
+    return found;
+}
+
+template <typename Collection>
+static bool registryInUse(Collection *list, Collection *Collection::*next)
+{
+    for (Collection *entry = list; entry; entry = entry->*next) {
+        if (!entry->inUse())
+            return false;
+    }
+    return true;
+}
+
+void tst_qv4mm::weakCollectionsDropDeadKeys()
+{
+    QFETCH(QString, source);
+    QFETCH(bool, isMap);
+
+    QJSEngine jsEngine;
+    QV4::ExecutionEngine *v4 = jsEngine.handle();
+    QV4::MemoryManager *mm = v4->memoryManager;
+
+    const QJSValue collection = jsEngine.evaluate(source);
+    QVERIFY2(!collection.isError(), qPrintable(collection.toString()));
+
+    QV4::Scope scope(v4);
+    const QV4::ScopedValue value(scope, QJSValuePrivate::asReturnedValue(&collection));
+    QV4::Heap::Base *heapObject = value->heapObject();
+    QVERIFY(heapObject);
+
+    const auto isRegistered = [&]() {
+        if (isMap) {
+            auto *map = static_cast<QV4::Heap::MapObject *>(heapObject);
+            return map->isWeakMap
+                    && registryContains(mm->weakMaps, map, &QV4::Heap::MapObject::nextWeakMap);
+        }
+        auto *set = static_cast<QV4::Heap::SetObject *>(heapObject);
+        return set->isWeakSet
+                && registryContains(mm->weakSets, set, &QV4::Heap::SetObject::nextWeakSet);
+    };
+
+    QVERIFY(isRegistered());
+
+#ifdef QT_BUILD_INTERNAL
+    const auto liveKeys = [&]() -> uint {
+        return isMap ? static_cast<QV4::Heap::MapObject *>(heapObject)->esTable->size()
+                     : static_cast<QV4::Heap::SetObject *>(heapObject)->esTable->size();
+    };
+    QCOMPARE(liveKeys(), 1u);
+#endif
+
+    gc(*v4);
+    QVERIFY(isRegistered());
+#ifdef QT_BUILD_INTERNAL
+    QCOMPARE(liveKeys(), 0u);
+#endif
+
+    gc(*v4);
+    QVERIFY(isRegistered());
+}
+
+void tst_qv4mm::weakCollectionCreatedAfterPruning_data()
+{
+    QTest::addColumn<QString>("source");
+    QTest::addColumn<QV4::GCState>("state");
+
+    const QString weakMap = u"(function() { new WeakMap(); })()"_s;
+    const QString weakSet = u"(function() { new WeakSet(); })()"_s;
+
+    QTest::addRow("WeakMap before sweep") << weakMap << QV4::GCState::HandleQObjectWrappers;
+    QTest::addRow("WeakSet before sweep") << weakSet << QV4::GCState::HandleQObjectWrappers;
+
+    QTest::addRow("WeakMap between prunings") << weakMap << QV4::GCState::FreeWeakSets;
+}
+
+void tst_qv4mm::weakCollectionCreatedAfterPruning()
+{
+    QFETCH(QString, source);
+    QFETCH(QV4::GCState, state);
+
+    QJSEngine jsEngine;
+    QV4::ExecutionEngine *v4 = jsEngine.handle();
+    QV4::MemoryManager *mm = v4->memoryManager;
+
+    auto *sm = mm->gcStateMachine.get();
+    sm->reset();
+    mm->gcBlocked = QV4::MemoryManager::Unblocked;
+    runGcUntil(sm, state);
+
+    const QJSValue result = jsEngine.evaluate(source);
+    QVERIFY2(!result.isError(), qPrintable(result.toString()));
+
+    runGcUntil(sm, QV4::GCState::Invalid);
+    QVERIFY(registryInUse(mm->weakMaps, &QV4::Heap::MapObject::nextWeakMap));
+    QVERIFY(registryInUse(mm->weakSets, &QV4::Heap::SetObject::nextWeakSet));
+
+    gc(*v4);
+    QCOMPARE(mm->weakMaps, nullptr);
+    QCOMPARE(mm->weakSets, nullptr);
 }
 
 QTEST_MAIN(tst_qv4mm)
