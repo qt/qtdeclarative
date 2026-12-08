@@ -1,16 +1,16 @@
 dependencies:
   ../qtbase:
-    ref: 6c9dc8245a79b61bda0e5cc2b2aa88bdd314c154
+    ref: 2a613ebadcd7e27da2427efeeca39e6cc7b033e7
     required: true
   ../qtimageformats:
-    ref: 787bf7e135ae902b47778184a7abca694b564f82
+    ref: 45b51f2009b1ceaa652711bee2d88936826e397e
     required: false
   ../qtlanguageserver:
-    ref: bb80c5643ed814688a69978e39630e052a482318
+    ref: 4b66a1267c5985aa759376f2d59567b3626d885d
     required: false
   ../qtshadertools:
-    ref: aac4fc12ed2f53eb419ae327933397f94cd23c2b
+    ref: 6fa14c2f8ef5acc2ad7a12b92f1faa80b9ac59f8
     required: false
   ../qtsvg:
-    ref: 229e1dd741a20c2d61e9b343de6fa8b95ff0f407
+    ref: 76ff1141bb5abe0e453547b292a5d8f99e42a860
     required: false
