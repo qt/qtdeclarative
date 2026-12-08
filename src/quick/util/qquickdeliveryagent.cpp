@@ -45,6 +45,7 @@ extern Q_GUI_EXPORT bool qt_sendShortcutOverrideEvent(QObject *o, ulong timestam
 
 bool QQuickDeliveryAgentPrivate::subsceneAgentsExist(false);
 QQuickDeliveryAgent *QQuickDeliveryAgentPrivate::currentEventDeliveryAgent(nullptr);
+quint64 QQuickDeliveryAgentPrivate::frameSynchronousHover_counter = 0;
 
 static bool allowSyntheticRightClick()
 {
