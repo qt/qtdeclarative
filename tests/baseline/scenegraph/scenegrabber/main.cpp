@@ -64,14 +64,18 @@ public:
         GRABBERDEBUG << "Starting, scene timeout:" << sceneTimeout << "stableTime:" << stableTime;
     }
 
-    void setApplicationWindow(QWindow* window) {
+    void setApplicationWindow(QWindow* window, QQuickItem *sceneItem) {
         GRABBERDEBUG << "Using ApplicationWindow as visual parent" << this;
 
         appwindow = qobject_cast<QQuickApplicationWindow *>(window);
+        appSceneItem = sceneItem;
         if (preferAppWindow && !justShow)
             QObject::connect(appwindow, &QQuickWindow::afterRendering, this, &GrabbingView::startGrabbing, Qt::SingleShotConnection);
     }
     QQuickApplicationWindow* appWindow() { return appwindow; }
+
+    // The view has no root object when the scene is shown in an application window
+    QQuickItem *sceneItem() const { return appwindow ? appSceneItem : rootObject(); }
 
 private slots:
     void startGrabbing()
@@ -88,8 +92,8 @@ private slots:
         }
         QScopedValueRollback grabGuard(isGrabbing, true);
 
-        if (QQuickItem *rootObject = this->rootObject()) {
-            QVariant v = rootObject->property("suspendGrabbing");
+        if (QQuickItem *item = sceneItem()) {
+            QVariant v = item->property("suspendGrabbing");
             if (v.isValid() && v.canConvert<bool>() && v.toBool()) {
                 GRABBERDEBUG << "Skipping grab, item has suspended grabbing";
                 grabTimer->start();
@@ -114,7 +118,10 @@ private slots:
     {
         GRABBERDEBUG << "...sceneStabilized IN";
         if (QGuiApplication::platformName() == QLatin1String("eglfs")) {
-            QSize grabSize = initialSize().isEmpty() ? DefaultGrabSize : initialSize();
+            // eglfs windows are fullscreen, so crop the grab to the size of the scene
+            QSize grabSize = appwindow ? appSceneItem->size().toSize() : initialSize();
+            if (grabSize.isEmpty())
+                grabSize = DefaultGrabSize;
             lastGrab = lastGrab.copy(QRect(QPoint(0, 0), grabSize));
         }
 
@@ -157,6 +164,7 @@ private:
     bool isGrabbing = false;
     bool justShow = false;
     QQuickApplicationWindow *appwindow = nullptr;
+    QQuickItem *appSceneItem = nullptr;
     bool preferAppWindow = false;
 };
 
@@ -280,7 +288,7 @@ int main(int argc, char *argv[])
             }
 
             // Use application window as visual parent to the loaded component
-            v.setApplicationWindow(appWindow);
+            v.setApplicationWindow(appWindow, itemObject);
             itemObject->setParentItem(v.appWindow()->contentItem());
             itemObject->setParent(v.appWindow());
 
