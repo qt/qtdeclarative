@@ -1,0 +1,13 @@
+import QtQuick.tooling 1.2
+
+Module {
+    Component {
+        file: "shadowscolor.h"
+        name: "ShadowsColor"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["ShadowsColor/Color 1.0"]
+        exportMetaObjectRevisions: [256]
+        Property { name: "color"; type: "QColor"; index: 0 }
+    }
+}

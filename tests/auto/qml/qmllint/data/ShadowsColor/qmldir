@@ -1,0 +1,3 @@
+module ShadowsColor
+typeinfo shadowscolor.qmltypes
+depends QtQuick
