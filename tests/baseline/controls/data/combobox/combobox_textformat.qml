@@ -1,29 +1,61 @@
 import QtQuick
 import QtQuick.Controls
 
-Item {
-    width: 300
-    height: 600
+// The text format applies to all the items in the popup, so there is one
+// ComboBox with an open popup for each format.
+Grid {
+    columns: 3
+    spacing: 10
+    padding: 10
 
-    ComboBox {
-        x: 10
-        y: 10
+    component Cell: Item {
+        width: 280
+        height: 250
+    }
+
+    component TextFormatComboBox: ComboBox {
         width: 280
         textRole: "text"
-        textFormatRole: "format"
         popup.visible: true
         model: [
             { text: "<b>Bold</b> and <i>italic</i>" },
-            { text: "<b>Bold</b> and <i>italic</i>", format: Text.PlainText },
-            { text: "<b>Bold</b> and <i>italic</i>", format: Text.RichText },
-            { text: "<b>Bold</b> and <i>italic</i>", format: Text.StyledText },
-            { text: "<b>Bold</b> and <i>italic</i>", format: Text.AutoText },
             { text: "1 < 2 and 3 > 2" },
-            { text: "1 < 2 and 3 > 2", format: Text.PlainText },
-            { text: "1 < 2 and 3 > 2", format: Text.RichText },
-            { text: "1 < 2 and 3 > 2", format: Text.StyledText },
-            { text: "1 < 2 and 3 > 2", format: Text.AutoText },
-            { text: "**Bold** and *italic*", format: Text.MarkdownText }
+            { text: "**Bold** and *italic*" }
         ]
+    }
+
+    Cell {
+        TextFormatComboBox {
+        }
+    }
+
+    Cell {
+        TextFormatComboBox {
+            textFormat: Text.PlainText
+        }
+    }
+
+    Cell {
+        TextFormatComboBox {
+            textFormat: Text.RichText
+        }
+    }
+
+    Cell {
+        TextFormatComboBox {
+            textFormat: Text.StyledText
+        }
+    }
+
+    Cell {
+        TextFormatComboBox {
+            textFormat: Text.AutoText
+        }
+    }
+
+    Cell {
+        TextFormatComboBox {
+            textFormat: Text.MarkdownText
+        }
     }
 }
