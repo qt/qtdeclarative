@@ -35,17 +35,17 @@ class Q_QUICK_EXPORT QQuickColor : public QObject
 public:
     explicit QQuickColor(QObject *parent = nullptr);
 
-    Q_INVOKABLE QColor rgba(double r, double g, double b, double a) const;
-    Q_INVOKABLE QColor hsla(double h, double s, double l, double a) const;
-    Q_INVOKABLE QColor hsva(double h, double s, double v, double a) const;
+    Q_INVOKABLE QColor rgba(double r, double g, double b, double a = 1.0) const;
+    Q_INVOKABLE QColor hsla(double h, double s, double l, double a = 1.0) const;
+    Q_INVOKABLE QColor hsva(double h, double s, double v, double a = 1.0) const;
 
     Q_INVOKABLE QColor fromString(const QString &name) const;
     Q_INVOKABLE bool equal(const QColor &lhs, const QColor &rhs) const;
 
     Q_INVOKABLE QColor transparent(const QColor &color, qreal opacity) const;
     Q_INVOKABLE QColor blend(const QColor &a, const QColor &b, qreal factor) const;
-    Q_INVOKABLE QColor darker(const QColor &baseColor, double factor) const;
-    Q_INVOKABLE QColor lighter(const QColor &baseColor, double factor) const;
+    Q_INVOKABLE QColor darker(const QColor &baseColor, double factor = 2.0) const;
+    Q_INVOKABLE QColor lighter(const QColor &baseColor, double factor = 1.5) const;
     Q_INVOKABLE QColor tint(const QColor &baseColor, const QColor &tintColor) const;
 };
 

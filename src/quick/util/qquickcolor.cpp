@@ -22,10 +22,11 @@ QQuickColor::QQuickColor(QObject *parent) : QObject(parent)
 }
 
 /*!
- * \qmlmethod color Color::rgba(real red, real green, real blue, real alpha)
+ * \qmlmethod color Color::rgba(real red, real green, real blue, real alpha = 1.0)
  *
  * Returns a color with the specified \a red, \a green, \a blue, and \a alpha
- * components. All components should be in the range 0-1 (inclusive).
+ * components. All components should be in the range 0-1 (inclusive). If \a alpha is omitted,
+ * the color is opaque.
  */
 QColor QQuickColor::rgba(double r, double g, double b, double a) const
 {
@@ -33,10 +34,11 @@ QColor QQuickColor::rgba(double r, double g, double b, double a) const
 }
 
 /*!
- * \qmlmethod color Color::hsla(real hue, real saturation, real lightness, real alpha)
+ * \qmlmethod color Color::hsla(real hue, real saturation, real lightness, real alpha = 1.0)
  *
  * Returns a color with the specified \a hue, \a saturation, \a lightness, and \a alpha
- * components. All components should be in the range 0-1 (inclusive).
+ * components. All components should be in the range 0-1 (inclusive). If \a alpha is omitted,
+ * the color is opaque.
  */
 QColor QQuickColor::hsla(double h, double s, double l, double a) const
 {
@@ -44,10 +46,11 @@ QColor QQuickColor::hsla(double h, double s, double l, double a) const
 }
 
 /*!
- * \qmlmethod color Color::hsva(real hue, real saturation, real value, real alpha)
+ * \qmlmethod color Color::hsva(real hue, real saturation, real value, real alpha = 1.0)
  *
  * Returns a color with the specified \a hue, \a saturation, \a value and \a alpha
- * components. All components should be in the range 0-1 (inclusive).
+ * components. All components should be in the range 0-1 (inclusive). If \a alpha is omitted,
+ * the color is opaque.
  */
 QColor QQuickColor::hsva(double h, double s, double v, double a) const
 {
@@ -132,9 +135,10 @@ QColor QQuickColor::blend(const QColor &a, const QColor &b, qreal factor) const
 }
 
 /*!
- * \qmlmethod color Color::darker(color baseColor, real factor)
+ * \qmlmethod color Color::darker(color baseColor, real factor = 2.0)
  *
- * Returns a color darker than \a baseColor by the \a factor provided.
+ * Returns a color darker than \a baseColor by the \a factor provided. If \a factor is
+ * omitted, the returned color has half the brightness of \a baseColor.
  *
  * The function converts the current RGB color to HSV, divides the value (V) component
  * by factor and converts the color back to RGB.
@@ -150,9 +154,10 @@ QColor QQuickColor::darker(const QColor &baseColor, double factor) const
 }
 
 /*!
- * \qmlmethod color Color::lighter(color baseColor, real factor)
+ * \qmlmethod color Color::lighter(color baseColor, real factor = 1.5)
  *
- * Returns a color lighter than \a baseColor by the \a factor provided.
+ * Returns a color lighter than \a baseColor by the \a factor provided. If \a factor is
+ * omitted, the returned color is 50% brighter than \a baseColor.
  *
  * The function converts the current RGB color to HSV, multiplies the value (V) component
  * by factor and converts the color back to RGB.
