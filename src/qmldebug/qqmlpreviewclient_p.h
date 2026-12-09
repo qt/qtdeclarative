@@ -82,6 +82,9 @@ public:
     void triggerZoom(float factor);
     void triggerAnimationSpeed(float factor);
 
+    void setFileReplaySpeed(qreal speed);
+    qreal fileReplaySpeed() const;
+
     void replayEvents();
     void replayEvent(const QQmlProfilerEventType &type, QQmlProfilerEvent &&event);
 

@@ -10,7 +10,9 @@
 #include <QtCore/qprocess.h>
 #include <QtCore/qtemporarydir.h>
 
+#include <limits>
 #include <memory>
+#include <optional>
 
 class tst_QmlPreviewTool : public QObject
 {
@@ -38,6 +40,12 @@ private slots:
     void restartKeepsArguments();
     void saveAndReplayRoundTrip();
     void classicModeReplaysRecordedInput();
+    void invalidReplaySpeed();
+    void replaySpeed_data();
+    void replaySpeed();
+    void speedCommand();
+    void loadKeepsRecordedTiming();
+    void sessionReplayIgnoresReplaySpeed();
 
 private:
     QString m_qmlPreviewPath;
@@ -53,6 +61,8 @@ private:
     void sendCommand(const QString &command);
     void readProcessOutput();
     bool waitForOutput(const QString &needle, int timeout = 30000);
+    void recordTwoClicks(const QString &eventFile, int recordedInterval);
+    std::optional<int> waitForClickInterval(const QString &marker);
 };
 
 
@@ -167,6 +177,90 @@ static QByteArray makeReplayTargetQml(const QString &marker)
             MouseArea {
                 anchors.fill: parent
                 onClicked: window.counter = window.counter + 1
+            }
+        })")
+            .arg(marker)
+            .toUtf8();
+}
+
+// A scene that injects mouse clicks, timeBetweenClicks milliseconds apart, until it
+// has received numClicks clicks. It logs the time between the two clicks of each pair
+// it receives, in milliseconds.
+static QByteArray makeClicksQml(const QString &marker, int numClicks, int timeBetweenClicks)
+{
+    return QLatin1String(R"(
+        import QtQuick
+        import QtTest
+        Window {
+            id: window
+            visible: true
+            width: 100
+            height: 100
+            property int counter: 0
+            property double oddClick: 0
+            property string marker: "%1"
+            Component.onCompleted: window.requestActivate()
+            Timer {
+                interval: %2
+                repeat: true
+                running: window.active && window.counter < %3
+                onTriggered: event.mouseClick(area, 12, 13, Qt.LeftButton, Qt.NoModifier, -1)
+            }
+            Timer {
+                interval: 100
+                repeat: true
+                running: true
+                onTriggered: console.log(window.marker, "count=" + window.counter)
+            }
+            MouseArea {
+                id: area
+                anchors.fill: parent
+                onClicked: {
+                    window.counter = window.counter + 1;
+                    if (window.counter % 2 === 0)
+                        console.log(window.marker, "interval=" + (Date.now() - window.oddClick));
+                    else
+                        window.oddClick = Date.now();
+                }
+            }
+            TestEvent { id: event }
+        })")
+            .arg(marker)
+            .arg(timeBetweenClicks)
+            .arg(numClicks)
+            .toUtf8();
+}
+
+// A scene that does not inject any input of its own. It logs the time between
+// the two clicks of each pair it receives, in milliseconds.
+static QByteArray makeClickIntervalQml(const QString &marker)
+{
+    return QLatin1String(R"(
+        import QtQuick
+        Window {
+            id: window
+            visible: true
+            width: 100
+            height: 100
+            property int counter: 0
+            property double oddClick: 0
+            property string marker: "%1"
+            Component.onCompleted: window.requestActivate()
+            Timer {
+                interval: 100
+                repeat: true
+                running: true
+                onTriggered: console.log(window.marker, "count=" + window.counter)
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    window.counter = window.counter + 1;
+                    if (window.counter % 2 === 0)
+                        console.log(window.marker, "interval=" + (Date.now() - window.oddClick));
+                    else
+                        window.oddClick = Date.now();
+                }
             }
         })")
             .arg(marker)
@@ -723,6 +817,186 @@ void tst_QmlPreviewTool::classicModeReplaysRecordedInput()
              qPrintable(QLatin1String("Replayed events did not restore the UI state without hot "
                                       "reload. Output:\n")
                         + m_output));
+}
+
+void tst_QmlPreviewTool::invalidReplaySpeed()
+{
+    QProcess proc;
+    proc.setProcessChannelMode(QProcess::MergedChannels);
+    proc.start(m_qmlPreviewPath,
+               { QLatin1String("--replay-speed"), QLatin1String("fast"), m_qmlRuntimePath });
+    QVERIFY(proc.waitForFinished(15000));
+    const QString output = QString::fromUtf8(proc.readAll());
+    QVERIFY2(output.contains(QLatin1String("Invalid replay speed: fast")), qPrintable(output));
+    QVERIFY(proc.exitCode() != 0);
+}
+
+// Records two clicks that are recordedInterval milliseconds apart and saves them to eventFile.
+void tst_QmlPreviewTool::recordTwoClicks(const QString &eventFile, int recordedInterval)
+{
+    const QString recordQml = m_tempDir->filePath(QLatin1String("record.qml"));
+    QVERIFY(writeFile(recordQml, makeClicksQml(QLatin1String("RECORD"), 2, recordedInterval)));
+
+    startPreview({ QLatin1String("--interactive"), QLatin1String("--verbose"), m_qmlRuntimePath,
+                   recordQml });
+    QVERIFY2(waitForOutput(QLatin1String("RECORD count=2")),
+             qPrintable(QLatin1String("Synthetic clicks were not recorded. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("output ") + eventFile);
+    QVERIFY2(waitForOutput(QLatin1String("Events written to")),
+             qPrintable(QLatin1String("output command failed. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("quit"));
+    QVERIFY(m_process.waitForFinished(10000));
+    QVERIFY(QFileInfo(eventFile).size() > 0);
+    m_output.clear();
+}
+
+// Waits for the scene to log the time between two clicks and returns it, in milliseconds.
+std::optional<int> tst_QmlPreviewTool::waitForClickInterval(const QString &marker)
+{
+    const QString intervalMarker = marker + QLatin1String(" interval=");
+    if (!waitForOutput(intervalMarker))
+        return std::nullopt;
+
+    const qsizetype intervalStart = m_output.indexOf(intervalMarker) + intervalMarker.size();
+    const qsizetype intervalEnd = m_output.indexOf(QLatin1Char('\n'), intervalStart);
+    return m_output.mid(intervalStart, intervalEnd - intervalStart).toInt();
+}
+
+void tst_QmlPreviewTool::replaySpeed_data()
+{
+    QTest::addColumn<QStringList>("speedArguments");
+    QTest::addColumn<int>("minReplayedInterval");
+    QTest::addColumn<int>("maxReplayedInterval");
+
+    // Recorded at 1000 ms. In quick succession, the events arrive a few milliseconds apart.
+    const int unlimited = std::numeric_limits<int>::max();
+    QTest::newRow("default") << QStringList() << 0 << 500;
+    QTest::newRow("1") << QStringList{ QStringLiteral("--replay-speed"), QStringLiteral("1") }
+                       << 500 << unlimited;
+    QTest::newRow("4") << QStringList{ QStringLiteral("--replay-speed"), QStringLiteral("4") }
+                       << 0 << 500;
+    QTest::newRow("max") << QStringList{ QStringLiteral("--replay-speed"), QStringLiteral("max") }
+                         << 0 << 500;
+}
+
+void tst_QmlPreviewTool::replaySpeed()
+{
+    QFETCH(QStringList, speedArguments);
+    QFETCH(int, minReplayedInterval);
+    QFETCH(int, maxReplayedInterval);
+
+    m_tempDir = std::make_unique<QTemporaryDir>();
+    QVERIFY(m_tempDir->isValid());
+
+    const QString replayQml = m_tempDir->filePath(QLatin1String("replay.qml"));
+    const QString eventFile = m_tempDir->filePath(QLatin1String("events.qtd"));
+    QVERIFY(writeFile(replayQml, makeClickIntervalQml(QLatin1String("REPLAY"))));
+    recordTwoClicks(eventFile, 1000);
+    if (QTest::currentTestFailed())
+        return;
+
+    m_process.start(m_qmlPreviewPath,
+                    QStringList{ QLatin1String("--verbose"), QLatin1String("--replay"), eventFile }
+                            + speedArguments + QStringList{ m_qmlRuntimePath, replayQml });
+    QVERIFY2(m_process.waitForStarted(5000),
+             qPrintable(QLatin1String("Failed to start qmlpreview: ") + m_process.errorString()));
+
+    const std::optional<int> replayedInterval = waitForClickInterval(QLatin1String("REPLAY"));
+    QVERIFY2(replayedInterval,
+             qPrintable(QLatin1String("Events were not replayed. Output:\n") + m_output));
+    QCOMPARE_GE(*replayedInterval, minReplayedInterval);
+    QCOMPARE_LE(*replayedInterval, maxReplayedInterval);
+}
+
+void tst_QmlPreviewTool::speedCommand()
+{
+    m_tempDir = std::make_unique<QTemporaryDir>();
+    QVERIFY(m_tempDir->isValid());
+
+    const QString qmlFile = m_tempDir->filePath(QLatin1String("scene.qml"));
+    QVERIFY(writeFile(qmlFile, makeClickIntervalQml(QLatin1String("SCENE"))));
+
+    startPreview({ QLatin1String("--interactive"), QLatin1String("--verbose"), m_qmlRuntimePath,
+                   qmlFile });
+    QVERIFY2(waitForOutput(QLatin1String("SCENE count=0")),
+             qPrintable(QLatin1String("Initial load failed. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("speed"));
+    QVERIFY2(waitForOutput(QLatin1String("Replaying loaded events in quick succession.")),
+             qPrintable(QLatin1String("speed command was not handled. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("speed fast"));
+    QVERIFY2(waitForOutput(QLatin1String("Invalid replay speed: fast")),
+             qPrintable(QLatin1String("Invalid speed was not rejected. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("speed 2.5"));
+    QVERIFY2(waitForOutput(
+                     QLatin1String("Replaying loaded events at 2.5 times the recorded speed.")),
+             qPrintable(QLatin1String("speed command was not handled. Output:\n") + m_output));
+
+    m_output.clear();
+    sendCommand(QLatin1String("speed max"));
+    QVERIFY2(waitForOutput(QLatin1String("Replaying loaded events in quick succession.")),
+             qPrintable(QLatin1String("speed command was not handled. Output:\n") + m_output));
+}
+
+void tst_QmlPreviewTool::loadKeepsRecordedTiming()
+{
+    m_tempDir = std::make_unique<QTemporaryDir>();
+    QVERIFY(m_tempDir->isValid());
+
+    const int recordedInterval = 600;
+    const QString replayQml = m_tempDir->filePath(QLatin1String("replay.qml"));
+    const QString eventFile = m_tempDir->filePath(QLatin1String("events.qtd"));
+    QVERIFY(writeFile(replayQml, makeClickIntervalQml(QLatin1String("REPLAY"))));
+    recordTwoClicks(eventFile, recordedInterval);
+    if (QTest::currentTestFailed())
+        return;
+
+    m_process.start(m_qmlPreviewPath,
+                    { QLatin1String("--interactive"), QLatin1String("--verbose"),
+                      m_qmlRuntimePath, replayQml });
+    QVERIFY2(m_process.waitForStarted(5000),
+             qPrintable(QLatin1String("Failed to start qmlpreview: ") + m_process.errorString()));
+    QVERIFY2(waitForOutput(QLatin1String("REPLAY count=0")),
+             qPrintable(QLatin1String("Initial load failed. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("speed 1"));
+    QVERIFY2(waitForOutput(QLatin1String("Replaying loaded events at 1 times the recorded speed.")),
+             qPrintable(QLatin1String("speed command was not handled. Output:\n") + m_output));
+
+    sendCommand(QLatin1String("load ") + eventFile);
+    const std::optional<int> replayedInterval = waitForClickInterval(QLatin1String("REPLAY"));
+    QVERIFY2(replayedInterval,
+             qPrintable(QLatin1String("Events were not replayed. Output:\n") + m_output));
+    QCOMPARE_GE(*replayedInterval, recordedInterval / 2);
+}
+
+// The events of the running session are replayed in quick succession, whatever the
+// replay speed.
+void tst_QmlPreviewTool::sessionReplayIgnoresReplaySpeed()
+{
+    m_tempDir = std::make_unique<QTemporaryDir>();
+    QVERIFY(m_tempDir->isValid());
+
+    const int recordedInterval = 1000;
+    const QString qmlFile = m_tempDir->filePath(QLatin1String("scene.qml"));
+    QVERIFY(writeFile(qmlFile, makeClicksQml(QLatin1String("SCENE"), 2, recordedInterval)));
+
+    startPreview({ QLatin1String("--interactive"), QLatin1String("--verbose"),
+                   QLatin1String("--replay-speed"), QLatin1String("1"), m_qmlRuntimePath,
+                   qmlFile });
+    QVERIFY2(waitForOutput(QLatin1String("SCENE count=2")),
+             qPrintable(QLatin1String("Synthetic clicks were not recorded. Output:\n") + m_output));
+
+    m_output.clear();
+    sendCommand(QLatin1String("replay"));
+    const std::optional<int> replayedInterval = waitForClickInterval(QLatin1String("SCENE"));
+    QVERIFY2(replayedInterval,
+             qPrintable(QLatin1String("Events were not replayed. Output:\n") + m_output));
+    QCOMPARE_LE(*replayedInterval, recordedInterval / 2);
 }
 
 QTEST_MAIN(tst_QmlPreviewTool)

@@ -16,6 +16,9 @@
 #include <QtCore/QUrl>
 #include <QtCore/QFile>
 #include <QtCore/QLibraryInfo>
+#include <QtCore/qnumeric.h>
+
+#include <optional>
 
 using namespace Qt::StringLiterals;
 
@@ -29,6 +32,18 @@ static QString makeQmlPreviewArgument(const QString &socketFile)
     return QString("-qmljsdebugger=file:%1,block,services:%2")
             .arg(socketFile)
             .arg(qmlPreviewServices());
+}
+
+static std::optional<qreal> parseReplaySpeed(const QString &text)
+{
+    if (text == "max"_L1)
+        return qInf();
+
+    bool ok = false;
+    const qreal speed = text.toDouble(&ok);
+    if (!ok || !qIsFinite(speed) || speed <= 0)
+        return std::nullopt;
+    return speed;
 }
 
 bool QmlPreviewApplication::argumentsFromCommandLineAndFile(
@@ -232,6 +247,15 @@ void QmlPreviewApplication::parseArguments()
                               QLatin1String("file"));
     parser.addOption(replay);
 
+    QCommandLineOption replaySpeed(QLatin1String("replay-speed"),
+                                   tr("Replay the input events loaded from a file at <factor> "
+                                      "times the speed they were recorded at and run animations "
+                                      "at the same speed while replaying. With 'max', the "
+                                      "default, ignore the recorded timing and replay the events "
+                                      "in quick succession."),
+                                   QLatin1String("factor"));
+    parser.addOption(replaySpeed);
+
     parser.addHelpOption();
     parser.addVersionOption();
 
@@ -262,6 +286,15 @@ void QmlPreviewApplication::parseArguments()
     m_interactive = parser.isSet(interactive);
     m_outputFile = parser.value(output);
     m_replayFile = parser.value(replay);
+
+    if (parser.isSet(replaySpeed)) {
+        const std::optional<qreal> speed = parseReplaySpeed(parser.value(replaySpeed));
+        if (!speed) {
+            logError(tr("Invalid replay speed: %1").arg(parser.value(replaySpeed)));
+            parser.showHelp(2);
+        }
+        m_qmlPreviewClient->setFileReplaySpeed(*speed);
+    }
 
     m_arguments = parser.positionalArguments();
     if (!m_arguments.isEmpty())
@@ -360,6 +393,28 @@ void QmlPreviewApplication::registerCommands()
             [this](const QStringList &) {
                 m_qmlPreviewClient->replayEvents();
                 prompt(tr("Replaying recorded events."));
+            });
+
+    m_console.registerCommand(
+            { "speed"_L1 }, "[factor]"_L1,
+            tr("Replay the input events of the load command at <factor> times the speed they "
+               "were recorded at, or in quick succession with 'max'. Without an argument, show "
+               "the current replay speed."),
+            [this](const QStringList &args) {
+                if (!args.isEmpty()) {
+                    const std::optional<qreal> speed = parseReplaySpeed(args.first());
+                    if (!speed) {
+                        prompt(tr("Invalid replay speed: %1").arg(args.first()));
+                        return;
+                    }
+                    m_qmlPreviewClient->setFileReplaySpeed(*speed);
+                }
+
+                const qreal speed = m_qmlPreviewClient->fileReplaySpeed();
+                prompt(qIsInf(speed)
+                               ? tr("Replaying loaded events in quick succession.")
+                               : tr("Replaying loaded events at %1 times the recorded speed.")
+                                         .arg(speed));
             });
 
     m_console.registerCommand({ "clear"_L1, "c"_L1 }, {},

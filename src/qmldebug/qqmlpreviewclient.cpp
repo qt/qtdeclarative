@@ -6,13 +6,51 @@
 #include "qqmlpreviewclient_p_p.h"
 #include <private/qpacket_p.h>
 
+#include <QtCore/qnumeric.h>
 #include <QtCore/qurl.h>
 #include <QtCore/qfile.h>
 #include <QtCore/qfileinfo.h>
 #include <QtCore/qdir.h>
 #include <QtQml/qqmlfile.h>
 
+#include <algorithm>
+#include <optional>
+
 QT_BEGIN_NAMESPACE
+
+namespace {
+
+// Determines when the target is to process the events of one replay.
+class ReplaySchedule
+{
+public:
+    ReplaySchedule(qreal speed, qint64 targetNow) : m_speed(speed), m_scheduled(targetNow) {}
+
+    qint64 timestampFor(qint64 recordedTimestamp)
+    {
+        if (qIsInf(m_speed)) {
+            // Compress the timestamps so that the events are processed in quick succession.
+            return ++m_numEvents;
+        }
+
+        // Right after startup the recorded time of the first event is still ahead and
+        // the event keeps its distance to the startup. Later on it is overdue and
+        // processed right away.
+        m_scheduled += m_previousRecordedTimestamp
+                ? qint64((recordedTimestamp - *m_previousRecordedTimestamp) / m_speed)
+                : std::max(recordedTimestamp - m_scheduled, qint64(0));
+        m_previousRecordedTimestamp = recordedTimestamp;
+        return m_scheduled;
+    }
+
+private:
+    qreal m_speed;
+    qint64 m_numEvents = 0;
+    std::optional<qint64> m_previousRecordedTimestamp;
+    qint64 m_scheduled;
+};
+
+} // namespace
 
 QQmlPreviewClient::QQmlPreviewClient(QQmlDebugConnection *connection)
     : QQmlDebugClient(*(new QQmlPreviewClientPrivate(connection)))
@@ -135,6 +173,7 @@ void QQmlPreviewClient::configureEventReplay()
     Q_ASSERT(connection());
     Q_ASSERT(d->replayClient.state() == Enabled);
 
+    d->targetClock.start();
     d->recordClient.setFlushInterval(1);
     d->recordClient.setRecording(true);
     d->replayTimer.setInterval(100);
@@ -144,6 +183,18 @@ void QQmlPreviewClient::configureEventReplay()
         triggerAnimationSpeed(1);
         d->replayTimer.stop();
     });
+}
+
+void QQmlPreviewClient::setFileReplaySpeed(qreal speed)
+{
+    Q_D(QQmlPreviewClient);
+    d->fileReplaySpeed = speed;
+}
+
+qreal QQmlPreviewClient::fileReplaySpeed() const
+{
+    Q_D(const QQmlPreviewClient);
+    return d->fileReplaySpeed;
 }
 
 void QQmlPreviewClient::replayEvents()
@@ -194,12 +245,13 @@ bool QQmlPreviewClient::replayEventsFromFile(const QString &fileName)
     if (d->replayClient.state() != Enabled)
         return false;
 
-    triggerAnimationSpeed(1000);
+    triggerAnimationSpeed(d->fileReplayAnimationSpeed());
+    ReplaySchedule schedule(d->fileReplaySpeed, d->targetClock.nsecsElapsed());
     qsizetype numEvents = 0;
     if (d->replayClient.loadEvents(
                 fileName, [&](const QQmlProfilerEventType &type, QQmlProfilerEvent &&event) {
-                    // Compress the timestamps so that the events are processed in quick succession.
-                    event.setTimestamp(++numEvents);
+                    ++numEvents;
+                    event.setTimestamp(schedule.timestampFor(event.timestamp()));
                     d->replayClient.sendEvent(type, std::move(event));
                 })) {
 

@@ -42,6 +42,11 @@ has to have QML debugging enabled. \l {details}{More...}
     \li Load the input events from <file> on startup and replay them to
         restore the state of the user interface from a previous session.
 \row
+    \li --replay-speed <factor>
+    \li Replay the input events loaded from a file at <factor> times the
+        speed they were recorded at. With \c max, the default, replay them
+        in quick succession. See \l{Replay Speed}.
+\row
     \li -h, --help
     \li Displays help on commandline options.
 \row
@@ -96,6 +101,31 @@ The input is replayed at the positions it was recorded at. The replay only
 restores the state if the application shows the same user interface as when the
 input was recorded.
 
+\section4 Replay Speed
+
+By default, \c qmlpreview ignores the recorded timing. It replays the input
+events in quick succession and speeds up the animations of the application
+while doing so. Input that relies on an animation having finished can get lost
+this way, for example a click on an item of a page that a StackView has just
+pushed.
+
+With the \c{--replay-speed} option, \c qmlpreview keeps the recorded time
+between the input events it loads from a file, divided by the given factor, and
+runs animations at the given factor of their speed while replaying. A factor of
+\c 1 replays the input as it was recorded:
+
+\badcode
+qmlpreview --replay session.qtd --replay-speed 1 myapp
+\endcode
+
+Timers and other parts of the application that don't follow the speed of
+animations can miss input that is replayed with a factor other than \c 1.
+
+The replay speed applies to the \c{--replay} option and to the \c load command
+of the interactive mode. The input events of the running session are always
+replayed in quick succession, for example when \c qmlpreview restarts the
+application.
+
 \section3 Interactive Mode
 
 With the \c{--interactive} option, \c qmlpreview reads commands from the
@@ -121,6 +151,12 @@ mode.
 \row
     \li replay
     \li Replay the input events recorded so far into the running application.
+\row
+    \li speed [factor]
+    \li Replay the input events of the \c load command at the given factor of
+        the speed they were recorded at from now on, or in quick succession
+        with \c max. Without an argument, show the current replay speed. See
+        \l{Replay Speed}.
 \row
     \li clear, c
     \li Discard the input events recorded so far.

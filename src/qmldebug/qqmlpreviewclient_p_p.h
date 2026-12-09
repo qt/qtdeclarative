@@ -8,6 +8,11 @@
 #include "qqmlpreviewclient_p.h"
 #include "qqmldebugclient_p_p.h"
 
+#include <QtCore/qelapsedtimer.h>
+#include <QtCore/qnumeric.h>
+
+#include <algorithm>
+
 //
 //  W A R N I N G
 //  -------------
@@ -37,7 +42,19 @@ public:
     QQuickEventReplayClient replayClient;
     QTimer replayTimer;
 
+    // Approximates the clock the event replay service in the target schedules events with.
+    QElapsedTimer targetClock;
+
+    // Factor by which events replayed from a file are sped up relative to their
+    // recorded timing. At infinite speed the recorded timing is ignored.
+    qreal fileReplaySpeed = qInf();
+
     qsizetype m_numExpectedEvents = 0;
+
+    float fileReplayAnimationSpeed() const
+    {
+        return float(std::min(fileReplaySpeed, qreal(1000)));
+    }
 };
 
 QT_END_NAMESPACE
