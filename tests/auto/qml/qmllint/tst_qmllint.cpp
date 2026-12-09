@@ -5238,6 +5238,25 @@ void TestQmllint::quickPlugin()
             ResultBuilder()
             .addExpected("Qt.rgba() returns an untyped value that cannot be compiled to C++. Use Color.rgba() instead."_L1, 4, 26)
             .addExpected("Qt.darker() returns an untyped value that cannot be compiled to C++. Use Color.darker() instead."_L1, 5, 26)
+            .addFix("Use Color.rgba() instead."_L1, { { "Color.rgba"_L1, 4, 23 } }, 4, 23)
+            .addFix("Use Color.darker() instead."_L1, { { "Color.darker"_L1, 5, 23 } }, 5, 23)
+            // Color.darker(), Color.rgba() etc. have the same default arguments as Qt.darker() etc.
+            .addFix("Use Color.darker() instead."_L1, { { "Color.darker"_L1, 11, 23 } }, 11, 23)
+            .addFix("Use Color.rgba() instead."_L1, { { "Color.rgba"_L1, 12, 23 } }, 12, 23)
+            .build(), withQuickPlugin);
+    runTest("pluginQuick_untypedQtFunctionShadowed.qml",
+            ResultBuilder()
+            .addExpected("Qt.rgba() returns an untyped value that cannot be compiled to C++. Use Color.rgba() instead."_L1, 6, 26)
+            .addFix("\"Color\" does not refer to the Color singleton from QtQuick here. "
+                    "Import QtQuick without a version, if necessary with a qualifier."_L1,
+                    Edits(), 6, 26)
+            .build(), withQuickPlugin);
+    runTest("pluginQuick_untypedQtFunctionOldQtQuick.qml",
+            ResultBuilder()
+            .addExpected("Qt.rgba() returns an untyped value that cannot be compiled to C++. Use Color.rgba() instead."_L1, 4, 26)
+            .addFix("\"Color\" does not refer to the Color singleton from QtQuick here. "
+                    "Import QtQuick without a version, if necessary with a qualifier."_L1,
+                    Edits(), 4, 26)
             .build(), withQuickPlugin);
     runTest("pluginQuick_varPropClean.qml", ResultBuilder::cleanResult(), withQuickPlugin);
     runTest("pluginQuick_attachedClean.qml", ResultBuilder::cleanResult(), withQuickPlugin);

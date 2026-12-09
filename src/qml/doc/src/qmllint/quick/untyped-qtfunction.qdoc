@@ -38,5 +38,21 @@ Rectangle {
     border.color: Color.darker("red", 1.5)
 }
 \endqml
+
+The \l Color singleton is not available if you import QtQuick with a version
+older than 6.12. Drop the version from the import.
+
+If another import provides a type called \c Color, for example
+QtGraphs, it may shadow the \l Color singleton. Import QtQuick with a
+qualifier to reach the singleton in that case:
+\qml
+import QtQuick
+import QtGraphs
+import QtQuick as QQ
+
+Rectangle {
+    color: QQ.Color.rgba(1, 0, 0, 0.5)
+}
+\endqml
 \sa Color
 */

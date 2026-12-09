@@ -759,24 +759,40 @@ void UntypedQtFunctionPass::onCall(const QQmlSA::Element &, const QString &prope
         { "tint"_L1, "tint"_L1 },
     };
 
-    if (m_colorSingleton) {
-        for (const auto &replacement : colorReplacements) {
-            if (propertyName != replacement.qtFunction)
-                continue;
-            // The location covers the function name. Extend it backwards over "Qt." and
-            // replace the whole callee.
-            const QQmlSA::SourceLocation callee(location.offset() - 3, location.length() + 3,
-                                                location.startLine(), location.startColumn() - 3);
-            const QQmlSA::FixSuggestion fix(
-                    "Use Color.%1() instead."_L1.arg(replacement.colorFunction), callee,
-                    QQmlSA::DocumentEdit(readScope.filePath(), callee,
-                                         "Color."_L1 + replacement.colorFunction));
-            emitWarning("Qt.%1() returns an untyped value that cannot be compiled to C++. "
-                        "Use Color.%2() instead."_L1.arg(propertyName, replacement.colorFunction),
-                        quickUntypedQtFunction, location, fix);
-            return;
-        }
+    if (!m_colorSingleton)
+        return;
+
+    const auto replacement =
+            std::find_if(std::begin(colorReplacements), std::end(colorReplacements),
+                         [&](const ColorReplacement &r) { return propertyName == r.qtFunction; });
+    if (replacement == std::end(colorReplacements))
+        return;
+
+    const QString message =
+            "Qt.%1() returns an untyped value that cannot be compiled to C++. "
+            "Use Color.%2() instead."_L1.arg(propertyName, replacement->colorFunction);
+
+    // Another type, for example the one from QtGraphs, may shadow the Color singleton, or the
+    // file may import a version of QtQuick without it. We cannot tell whether a qualified
+    // import of QtQuick is available. Therefore, don't suggest a replacement.
+    if (resolveTypeInFileScope("Color"_L1) != m_colorSingleton) {
+        emitWarning(message, quickUntypedQtFunction, location,
+                    QQmlSA::FixSuggestion(
+                            "\"Color\" does not refer to the Color singleton from QtQuick here. "
+                            "Import QtQuick without a version, if necessary with a qualifier."_L1,
+                            location));
+        return;
     }
+
+    // The location covers the function name. Extend it backwards over "Qt." and replace the
+    // whole callee.
+    const QQmlSA::SourceLocation callee(location.offset() - 3, location.length() + 3,
+                                        location.startLine(), location.startColumn() - 3);
+    const QQmlSA::FixSuggestion fix(
+            "Use Color.%1() instead."_L1.arg(replacement->colorFunction), callee,
+            QQmlSA::DocumentEdit(readScope.filePath(), callee,
+                                 "Color."_L1 + replacement->colorFunction));
+    emitWarning(message, quickUntypedQtFunction, location, fix);
 }
 
 void AttachedPropertyReuse::onRead(const QQmlSA::Element &element, const QString &propertyName,
