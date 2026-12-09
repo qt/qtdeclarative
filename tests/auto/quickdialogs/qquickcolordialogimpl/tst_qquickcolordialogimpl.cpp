@@ -655,6 +655,7 @@ void tst_QQuickColorDialogImpl::dialogCanMoveBetweenWindows()
     QMetaObject::invokeMethod(dialogHelper.window(), "resetParentWindow");
     QTRY_COMPARE(dialogHelper.quickDialog->parent(), dialogHelper.window());
 
+    QTRY_VERIFY(dialogHelper.popupWindow());
     dialogHelper.popupWindow()->close();
     QVERIFY(dialogHelper.openDialog());
     QVERIFY(dialogHelper.waitForPopupWindowActiveAndPolished());
