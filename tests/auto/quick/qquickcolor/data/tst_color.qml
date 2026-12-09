@@ -74,6 +74,8 @@ TestCase {
         compare(Color.rgba(1, 1, 1, 1), Qt.rgba(1, 1, 1, 1))
         compare(Color.rgba(1, 0, 0, 1), Qt.rgba(1, 0, 0, 1))
         compare(Color.rgba(0.1, 0.2, 0.3, 0.4), Qt.rgba(0.1, 0.2, 0.3, 0.4))
+        compare(Color.rgba(0.1, 0.2, 0.3), Qt.rgba(0.1, 0.2, 0.3))
+        compare(Color.rgba(0.1, 0.2, 0.3), Color.rgba(0.1, 0.2, 0.3, 1.0))
 
         ignoreWarning("QColor::fromRgbF: RGB parameters out of range")
         verify(!Color.rgba(Number.NaN, 0, 0, 0).isValid)
@@ -90,6 +92,8 @@ TestCase {
         compare(Color.hsla(1, 1, 1, 1), Qt.hsla(1, 1, 1, 1))
         compare(Color.hsla(1, 0, 0, 1), Qt.hsla(1, 0, 0, 1))
         compare(Color.hsla(0.1, 0.2, 0.3, 0.4), Qt.hsla(0.1, 0.2, 0.3, 0.4))
+        compare(Color.hsla(0.1, 0.2, 0.3), Qt.hsla(0.1, 0.2, 0.3))
+        compare(Color.hsla(0.1, 0.2, 0.3), Color.hsla(0.1, 0.2, 0.3, 1.0))
 
         ignoreWarning("QColor::fromHslF: HSL parameters out of range")
         verify(!Color.hsla(Number.NaN, 0, 0, 0).isValid)
@@ -106,6 +110,8 @@ TestCase {
         compare(Color.hsva(1, 1, 1, 1), Qt.hsva(1, 1, 1, 1))
         compare(Color.hsva(1, 0, 0, 1), Qt.hsva(1, 0, 0, 1))
         compare(Color.hsva(0.1, 0.2, 0.3, 0.4), Qt.hsva(0.1, 0.2, 0.3, 0.4))
+        compare(Color.hsva(0.1, 0.2, 0.3), Qt.hsva(0.1, 0.2, 0.3))
+        compare(Color.hsva(0.1, 0.2, 0.3), Color.hsva(0.1, 0.2, 0.3, 1.0))
 
         ignoreWarning("QColor::fromHsvF: HSV parameters out of range")
         verify(!Color.hsva(Number.NaN, 0, 0, 0).isValid)
@@ -152,6 +158,9 @@ TestCase {
         compare(Color.darker(nope, 2.0), Qt.darker(nope, 2.0))
         compare(Color.darker(alphaRed, 0.5), Qt.darker(alphaRed, 0.5))
         compare(Color.darker(alphaRed, 1.0), Qt.darker(alphaRed, 1.0))
+        compare(Color.darker(red), Qt.darker(red))
+        compare(Color.darker(red), Color.darker(red, 2.0))
+        compare(Color.darker(alphaRed), Qt.darker(alphaRed))
         compare(Color.darker(alphaRed, 2.0), Qt.darker(alphaRed, 2.0))
 
         ignoreWarning("NaN given as argument to color.darker()")
@@ -175,6 +184,9 @@ TestCase {
         compare(Color.lighter(alphaRed, 0.0), Qt.lighter(alphaRed, 0.0))
         compare(Color.lighter(alphaRed, 0.5), Qt.lighter(alphaRed, 0.5))
         compare(Color.lighter(alphaRed, 1.0), Qt.lighter(alphaRed, 1.0))
+        compare(Color.lighter(red), Qt.lighter(red))
+        compare(Color.lighter(red), Color.lighter(red, 1.5))
+        compare(Color.lighter(alphaRed), Qt.lighter(alphaRed))
 
         ignoreWarning("NaN given as argument to color.lighter()")
         ignoreWarning("NaN given as argument to color.lighter()")
