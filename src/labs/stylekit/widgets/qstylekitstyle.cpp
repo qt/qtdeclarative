@@ -422,6 +422,10 @@ static QQStyleKitReader::ControlType controlTypeForWidget(const QWidget *widget)
     if (widget->inherits("QTipLabel"))
         return QQStyleKitReader::ToolTip;
 #endif
+#if QT_CONFIG(label)
+    if (qobject_cast<const QLabel *>(widget))
+        return QQStyleKitReader::Label;
+#endif
     if (widget->windowType() == Qt::Popup)
         return QQStyleKitReader::Popup;
     if (widget->windowType() == Qt::Dialog)
@@ -2489,22 +2493,8 @@ void QStyleKitStyle::drawControl(ControlElement element, const QStyleOption *opt
             // ScrollView has no styling in Controls, keep consistent
             return;
 #  endif
-        auto controlType = QQStyleKitReader::ControlType::Frame;
-#  if QT_CONFIG(combobox)
-        if (w && w->inherits("QComboBoxPrivateContainer"))
-            controlType = QQStyleKitReader::ControlType::Popup;
-#  endif
-#  if QT_CONFIG(textedit)
-        else if (w && qobject_cast<const QTextEdit *>(w))
-            controlType = QQStyleKitReader::ControlType::TextArea;
-#  endif
-#  if QT_CONFIG(label)
-        else if (w && qobject_cast<const QLabel *>(w))
-            controlType = QQStyleKitReader::ControlType::Label;
-#  endif
-        // Fallback to Frame
         if (qstyleoption_cast<const QStyleOptionFrame *>(opt)) {
-            const auto r = d->resolve(w, controlType, opt->state);
+            const auto r = d->resolve(w, controlTypeForWidget(w), opt->state);
             if (!r.isValid())
                 break;
             QRect backgroundRect = opt->rect.marginsRemoved(r.metrics->margins);
