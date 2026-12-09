@@ -30,6 +30,18 @@ has to have QML debugging enabled. \l {details}{More...}
     \li   --verbose
     \li Print debugging output.
 \row
+    \li --interactive
+    \li Manually control the preview from the command line. See
+        \l{Interactive Mode}.
+\row
+    \li -o, --output <file>
+    \li Save the recorded input events to <file> when quitting. See
+        \l{Recording and Replaying Input}.
+\row
+    \li -r, --replay <file>
+    \li Load the input events from <file> on startup and replay them to
+        restore the state of the user interface from a previous session.
+\row
     \li -h, --help
     \li Displays help on commandline options.
 \row
@@ -65,5 +77,64 @@ has to have QML debugging enabled. \l {details}{More...}
 
 To use \c{qmlpreview} on an executable, the executable must be built
 with the \l{QML debugging infrastructure} enabled.
+
+\section3 Recording and Replaying Input
+
+\c qmlpreview records the mouse and keyboard input the application receives.
+When it has to restart the application, it replays the recorded input to
+restore the state of the user interface.
+
+To restore the state in a later session, save the recorded input to a file with
+the \c{--output} option and replay it with the \c{--replay} option:
+
+\badcode
+qmlpreview --output session.qtd myapp
+qmlpreview --replay session.qtd myapp
+\endcode
+
+The input is replayed at the positions it was recorded at. The replay only
+restores the state if the application shows the same user interface as when the
+input was recorded.
+
+\section3 Interactive Mode
+
+With the \c{--interactive} option, \c qmlpreview reads commands from the
+standard input while the application is running. The \c{<target>_qmlpreview}
+build targets created by \l{qt_add_qml_preview} start \c qmlpreview in this
+mode.
+
+\table
+\header
+    \li Command
+    \li Description
+\row
+    \li help, h
+    \li Show the list of available commands.
+\row
+    \li load, l [file]
+    \li Load the input events from a file and replay them. Uses the file given
+        with \c{--replay} if no file is provided.
+\row
+    \li output, o [file]
+    \li Save the recorded input events to a file. Uses the file given with
+        \c{--output} if no file is provided.
+\row
+    \li replay
+    \li Replay the input events recorded so far into the running application.
+\row
+    \li clear, c
+    \li Discard the input events recorded so far.
+\row
+    \li kill, k
+    \li Forcefully terminate the application.
+\row
+    \li restart, r
+    \li Restart the application and replay the recorded input events to
+        restore the state of the user interface.
+\row
+    \li quit, q
+    \li Save the recorded input events to the file given with \c{--output},
+        if any, and quit.
+\endtable
 
 */
