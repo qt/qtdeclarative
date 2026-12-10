@@ -396,6 +396,11 @@ struct Q_QML_EXPORT QObjectMethod : public QV4::FunctionObject
     void callInternalWithMetaTypes(
             QObject *thisObject, void **argv, const QMetaType *types, int argc) const;
 
+    // Calls the C++ method of thisObject, with arguments of exactly its parameter types
+    static void callResolvedMethod(
+            ExecutionEngine *engine, QObject *thisObject, const QQmlPropertyData *method,
+            void **argv);
+
     static std::pair<QObject *, int> extractQtMethod(const QV4::FunctionObject *function);
 
     static bool isExactMatch(
