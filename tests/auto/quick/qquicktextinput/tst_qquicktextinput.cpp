@@ -202,6 +202,8 @@ private slots:
     void baselineOffset_data();
     void baselineOffset();
     void testCtrlBackspaceClearsSelectedText();
+    void deleteWordWithSelection_data();
+    void deleteWordWithSelection();
     void ensureVisible();
     void padding();
 
@@ -7025,6 +7027,65 @@ void tst_qquicktextinput::testCtrlBackspaceClearsSelectedText()
     QTest::keySequence(&window, QKeySequence::DeleteStartOfWord);
 
     QCOMPARE(textInput->text(), QString(""));
+}
+
+void tst_qquicktextinput::deleteWordWithSelection_data()
+{
+    QTest::addColumn<QKeySequence::StandardKey>("key");
+    QTest::addColumn<int>("selectionStart");
+    QTest::addColumn<int>("selectionEnd");
+    QTest::addColumn<QString>("expectedText");
+    QTest::addColumn<int>("expectedCursorPosition");
+
+    // the text is "Hello world"
+    QTest::newRow("start of word, word selected")
+            << QKeySequence::DeleteStartOfWord << 6 << 11 << u"Hello "_s << 6;
+    QTest::newRow("start of word, start of word selected")
+            << QKeySequence::DeleteStartOfWord << 6 << 8 << u"Hello rld"_s << 6;
+    QTest::newRow("start of word, inside of word selected")
+            << QKeySequence::DeleteStartOfWord << 7 << 9 << u"Hello wld"_s << 7;
+    QTest::newRow("start of word, selection with space")
+            << QKeySequence::DeleteStartOfWord << 3 << 8 << u"Helrld"_s << 3;
+    QTest::newRow("end of word, word selected")
+            << QKeySequence::DeleteEndOfWord << 6 << 11 << u"Hello "_s << 6;
+    QTest::newRow("end of word, start of word selected")
+            << QKeySequence::DeleteEndOfWord << 6 << 8 << u"Hello rld"_s << 6;
+    QTest::newRow("end of word, inside of word selected")
+            << QKeySequence::DeleteEndOfWord << 7 << 9 << u"Hello wld"_s << 7;
+    QTest::newRow("end of word, selection with space")
+            << QKeySequence::DeleteEndOfWord << 3 << 8 << u"Helrld"_s << 3;
+}
+
+void tst_qquicktextinput::deleteWordWithSelection()
+{
+    QFETCH(QKeySequence::StandardKey, key);
+    QFETCH(int, selectionStart);
+    QFETCH(int, selectionEnd);
+    QFETCH(QString, expectedText);
+    QFETCH(int, expectedCursorPosition);
+
+    QQuickView window;
+    QVERIFY(QQuickTest::showView(window, testFileUrl("openInputPanel.qml")));
+
+    QQuickTextInput *textInput = qmlobject_cast<QQuickTextInput *>(window.rootObject());
+    QVERIFY(textInput != nullptr);
+
+    textInput->forceActiveFocus();
+    QVERIFY(textInput->hasActiveFocus());
+
+    const QString startText = textInput->text();
+    textInput->select(selectionStart, selectionEnd);
+    QCOMPARE(textInput->selectedText(),
+             startText.sliced(selectionStart, selectionEnd - selectionStart));
+
+    QTest::keySequence(&window, key);
+
+    QCOMPARE(textInput->text(), expectedText);
+    QVERIFY(textInput->selectedText().isEmpty());
+    QCOMPARE(textInput->cursorPosition(), expectedCursorPosition);
+
+    textInput->undo();
+    QCOMPARE(textInput->text(), startText);
 }
 
 void tst_qquicktextinput::ensureVisible()
