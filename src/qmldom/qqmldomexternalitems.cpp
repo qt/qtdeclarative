@@ -68,7 +68,7 @@ QCborValue pluginData(const QQmlDirParser::Plugin &pl, const QStringList &cNames
 JsFile::JsFile(
         const QString &filePath, const QString &code, const QDateTime &lastDataUpdateAt,
         int derivedFrom)
-    : ExternalOwningItem(filePath, lastDataUpdateAt, Paths::qmlFilePath(filePath), derivedFrom,
+    : ExternalOwningItem(filePath, lastDataUpdateAt, Paths::jsFilePath(filePath), derivedFrom,
                          code)
 {
     m_engine = std::make_shared<QQmlJS::Engine>();

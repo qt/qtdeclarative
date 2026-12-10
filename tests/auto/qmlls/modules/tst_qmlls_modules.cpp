@@ -965,8 +965,9 @@ void tst_qmlls_modules::documentFormatting_data()
     };
 
     // Filter to include files contain .formatted.
-    const auto formattedFilesInfo =
-            directory.entryInfoList(QStringList{ { "*.formatted.qml" } }, QDir::Files);
+    const auto formattedFilesInfo = directory.entryInfoList(
+            QStringList{ "*.formatted.qml"_L1, "*.formatted.js"_L1, "*.formatted.mjs"_L1 },
+            QDir::Files);
     for (const auto &formattedFileInfo : formattedFilesInfo) {
         const QFileInfo unformattedFileInfo(directory, formattedFileInfo.fileName().remove(".formatted"));
         const auto unformattedFilePath = unformattedFileInfo.canonicalFilePath();
@@ -1041,6 +1042,9 @@ void tst_qmlls_modules::documentFormatting()
                      "Not all cases have been covered yet (QTBUG-133315, QTBUG-123386)", Continue);
         QEXPECT_FAIL("noSuperfluousSpaceInsertions.fail_parameters.qml",
                      "Not all cases have been covered yet (QTBUG-133315, QTBUG-123386)", Continue);
+        QEXPECT_FAIL("noSuperfluousSpaceInsertions.fail_pragma.js",
+                     "Not all cases have been covered yet (QTBUG-133315)", Continue);
+        QEXPECT_FAIL("directivesWithComments.js", "see QTBUG-119770", Continue);
 
         QCOMPARE(textEdit.newText, file.readAll());
     };
@@ -1747,6 +1751,13 @@ void tst_qmlls_modules::rangeFormatting_data()
 #else
                 << u"formatting/WeirdNewlines.formatted2.qml"_s;
 #endif
+    }
+    {
+        QLspSpecification::Range selectedRange = { { 1, 0 }, { 2, 0 } };
+        QLspSpecification::Range expectedRange = { { 0, 0 }, { 6, 0 } };
+        QTest::addRow("javaScript")
+                << u"formatting/rangeFormatting.js"_s << selectedRange << expectedRange
+                << u"formatting/rangeFormatting.formatted.js"_s;
     }
 }
 
