@@ -4812,18 +4812,23 @@ void QQuickTextInputPrivate::deleteStartOfWord()
 /*!
     \internal
 
-    Deletes the portion of the word after the current cursor position.
+    Deletes the selected text, or if there is none, the portion of the word
+    after the current cursor position.
 */
 
 void QQuickTextInputPrivate::deleteEndOfWord()
 {
     int priorState = m_undoState;
-    Command cmd(SetSelection, m_cursor, u'\0', m_selstart, m_selend);
-    separate();
-    cursorWordForward(true);
-    // moveCursor (sometimes) calls separate() so we need to add the command after that so the
-    // cursor position and selection are restored in the same undo operation as the remove.
-    addCommand(cmd);
+
+    if (!separateSelection()) {
+        Command cmd(SetSelection, m_cursor, u'\0', m_selstart, m_selend);
+        separate();
+        cursorWordForward(true);
+        // moveCursor (sometimes) calls separate() so we need to add the command after that so the
+        // cursor position and selection are restored in the same undo operation as the remove.
+        addCommand(cmd);
+    }
+
     removeSelectedText();
     finishChange(priorState);
 }
