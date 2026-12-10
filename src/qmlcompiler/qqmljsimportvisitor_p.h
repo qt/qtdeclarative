@@ -300,6 +300,7 @@ protected:
 
     void breakInheritanceCycles(const QQmlJSScope::Ptr &scope);
     void checkDeprecation(const QQmlJSScope::ConstPtr &scope);
+    void checkFinalBaseType(const QQmlJSScope::ConstPtr &scope);
     virtual void checkGroupedAndAttachedScopes() { }
     void checkForComponentTypeWithProperties(const QQmlJSScope::ConstPtr &scope);
     bool rootScopeIsValid() const { return m_exportedRootScope->sourceLocation().isValid(); }

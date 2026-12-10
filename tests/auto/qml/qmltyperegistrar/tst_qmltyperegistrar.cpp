@@ -569,6 +569,27 @@ void tst_qmltyperegistrar::deduplicateCleanPaths()
     r.generatePluginTypes(pluginTypes.fileName());
 }
 
+void tst_qmltyperegistrar::finalTypeErrors()
+{
+    QmlTypeRegistrar r;
+    r.setModuleVersions(QTypeRevision::fromVersion(1, 1), {}, false);
+    r.setModuleNameAndNamespace(QStringLiteral("tstmodule"), QStringLiteral("tstnamespace"));
+
+    MetaTypesJsonProcessor processor(true);
+    QVERIFY(processor.processTypes({ ":/finalTypes.json" }));
+    processor.postProcessTypes();
+    processor.postProcessForeignTypes();
+    r.setTypes(processor.types(), processor.foreignTypes(), processor.opaqueTypes());
+
+    QTemporaryFile pluginTypes;
+    QVERIFY(pluginTypes.open());
+
+    QTest::ignoreMessage(QtCriticalMsg,
+                         "Error: finalTypes.h:: DerivedFromFinal derives from final type Final");
+    QTest::ignoreMessage(QtCriticalMsg, "Error: finalTypes.h:: Cannot extend final type Final");
+    QVERIFY(!r.generatePluginTypes(pluginTypes.fileName()));
+}
+
 void tst_qmltyperegistrar::enumWarnings()
 {
     QmlTypeRegistrar r;
@@ -884,6 +905,16 @@ void tst_qmltyperegistrar::anonymousStructuredValueType()
         isStructured: true
         Property { name: "i"; type: "int"; index: 0; lineNumber: 987; isFinal: true }
     })"));
+}
+
+void tst_qmltyperegistrar::finalMethods()
+{
+    QVERIFY(qmltypesData.contains(
+    R"(        name: "FinalMethods"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        isTypeFinal: true
+        exports: ["QmlTypeRegistrarTest/FinalMethods 1.0"])"));
 }
 
 void tst_qmltyperegistrar::anonymousAndUncreatable()

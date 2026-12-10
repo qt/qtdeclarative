@@ -127,6 +127,7 @@ qt_internal_add_resource(tst_qmltyperegistrar "resources"
         duplicatedExports.json
         missingTypes.json
         processTwice.json
+        finalTypes.json
         lowercaseEnum.json
         lowercaseNamespaceEnum.json
 )

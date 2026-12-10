@@ -25,6 +25,7 @@ QtObject {
     property bool isSingleton: false
     property bool isCreatable: accessSemantics === "reference" && name.length > 0
     property bool isStructured: false
+    property bool isTypeFinal: false
     property bool isComposite: false
     property bool isJavaScriptBuiltin: false
     property bool isSelfExtension: false

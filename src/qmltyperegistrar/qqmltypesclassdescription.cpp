@@ -158,6 +158,51 @@ void QmlTypesClassDescription::collectSuperClasses(
         superClass = superClassCandidate;
 }
 
+static bool isFinalType(const MetaType &classDef)
+{
+    for (const ClassInfo &info : classDef.classInfos()) {
+        if (info.name == S_FINAL_TYPE)
+            return info.value == S_TRUE;
+    }
+    return false;
+}
+
+static QAnyStringView finalBaseClass(
+        const MetaType &classDef, const QList<MetaType> &types, const QList<MetaType> &foreign)
+{
+    const QList<QAnyStringView> namespaces = MetaTypesJsonProcessor::namespaces(classDef);
+    for (const BaseType &superObject : classDef.superClasses()) {
+        if (superObject.access != Access::Public)
+            continue;
+        const FoundType found
+                = QmlTypesClassDescription::findType(types, foreign, superObject.name, namespaces);
+        if (!found || found.native.isEmpty())
+            continue;
+        if (isFinalType(found.native))
+            return found.native.qualifiedClassName();
+        if (const QAnyStringView base = finalBaseClass(found.native, types, foreign); !base.isEmpty())
+            return base;
+    }
+    return {};
+}
+
+void QmlTypesClassDescription::checkFinal(
+        const MetaType &resolved, const QList<MetaType> &types, const QList<MetaType> &foreign)
+{
+    // Compiled code calls the members of final types directly. Nothing may add to them.
+    if (const QAnyStringView base = finalBaseClass(resolved, types, foreign); !base.isEmpty()) {
+        error(file, lineNumber) << resolved.qualifiedClassName()
+                                << "derives from final type" << base;
+        hasErrors = true;
+    }
+
+    isFinal = isFinalType(resolved);
+    if (isFinal && (!nativeExtensionType.isEmpty() || !javaScriptExtensionType.isEmpty())) {
+        error(file, lineNumber) << "Cannot extend final type" << resolved.qualifiedClassName();
+        hasErrors = true;
+    }
+}
+
 void QmlTypesClassDescription::collectInterfaces(const MetaType &classDef)
 {
     for (const Interface &iface : classDef.ifaces())
@@ -411,8 +456,10 @@ void QmlTypesClassDescription::collect(
     if (mode != TopLevel)
         return;
 
-    if (!resolved.isEmpty())
+    if (!resolved.isEmpty()) {
         collectInterfaces(resolved);
+        checkFinal(resolved, types, foreign);
+    }
 
     if (!addedInRevision.isValid()) {
         addedInRevision = defaultRevision;

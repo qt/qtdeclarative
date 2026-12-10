@@ -115,6 +115,9 @@ void QmlTypesCreator::writeClassProperties(const QmlTypesClassDescription &colle
     if (collector.isStructured)
         m_qml.writeBooleanBinding(S_IS_STRUCTURED, true);
 
+    if (collector.isFinal)
+        m_qml.writeBooleanBinding(S_IS_TYPE_FINAL, true);
+
     if (collector.elementNames.isEmpty()) // e.g. if QML_ANONYMOUS
         return;
 
@@ -425,6 +428,7 @@ void QmlTypesCreator::writeComponents()
         QmlTypesClassDescription collector;
         collector.collect(component, m_ownTypes, m_foreignTypes,
                           QmlTypesClassDescription::TopLevel, m_version);
+        m_hasErrors |= collector.hasErrors;
 
         writeComponent(collector);
 
@@ -467,6 +471,9 @@ bool QmlTypesCreator::generate(const QString &outFileName)
     writeComponents();
 
     m_qml.writeEndObject();
+
+    if (m_hasErrors)
+        return false;
 
     QSaveFile file(outFileName);
     if (!file.open(QIODevice::WriteOnly)) {

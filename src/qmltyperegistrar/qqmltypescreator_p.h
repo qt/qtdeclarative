@@ -62,6 +62,7 @@ private:
     QByteArray m_module;
     QTypeRevision m_version = QTypeRevision::zero();
     bool m_generatingJSRoot = false;
+    bool m_hasErrors = false;
 };
 
 QT_END_NAMESPACE

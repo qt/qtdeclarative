@@ -36,6 +36,7 @@ private slots:
     void derivedGadgetMethod();
     void restrictRegistrationVersion();
     void rejectOverriddenFinal();
+    void finalType();
     void overriddenSignals();
     void duplicateIdsAndGeneralizedGroupedProperties();
 
@@ -123,6 +124,39 @@ private:
     DerivedGadget m_derived;
     QString m_baseString;
     QString m_derivedString;
+};
+
+class FinalType : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("__Final", "true")
+    Q_PROPERTY(int prop READ prop CONSTANT)
+
+public:
+    FinalType(QObject *parent = nullptr) : QObject(parent) {}
+    int prop() const { return 1; }
+    Q_INVOKABLE int method() const { return 2; }
+};
+
+class DerivedFromFinal : public FinalType
+{
+    Q_OBJECT
+    Q_PROPERTY(int prop READ prop CONSTANT)
+
+public:
+    DerivedFromFinal(QObject *parent = nullptr) : FinalType(parent) {}
+    int prop() const { return 3; }
+    Q_INVOKABLE int method() const { return 4; }
+};
+
+class FinalTypeExtension : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(int extra READ extra CONSTANT)
+
+public:
+    FinalTypeExtension(QObject *parent = nullptr) : QObject(parent) {}
+    int extra() const { return 5; }
 };
 
 class BaseObject : public QObject
@@ -741,6 +775,91 @@ void tst_qqmlpropertycache::rejectOverriddenFinal()
 
     // Cannot call the method overridding a final property
     QCOMPARE(o->property("c").toInt(), 0);
+}
+
+void tst_qqmlpropertycache::finalType()
+{
+    QVERIFY(qmlRegisterType<FinalType>("Test.FinalType", 1, 0, "FinalType") >= 0);
+
+    QTest::ignoreMessage(QtWarningMsg,
+                         "Cannot register DerivedFromFinal derived from final type FinalType");
+    QCOMPARE(qmlRegisterType<DerivedFromFinal>("Test.FinalType", 1, 0, "DerivedFromFinal"), -1);
+
+    QTest::ignoreMessage(QtWarningMsg, "Cannot extend final type FinalType");
+    QCOMPARE((qmlRegisterExtendedType<FinalType, FinalTypeExtension>(
+                     "Test.FinalType", 1, 0, "ExtendedFinalType")),
+             -1);
+
+    QQmlEngine engine;
+
+    QQmlComponent derived(&engine);
+    derived.setData("import QtQml\n"
+                    "import Test.FinalType\n"
+                    "QtObject { property QtObject o: FinalType { property int x } }",
+                    QUrl(QStringLiteral("derived.qml")));
+    QVERIFY(derived.isError());
+    QVERIFY2(derived.errorString().contains("Cannot derive from final type FinalType."),
+             qPrintable(derived.errorString()));
+
+    // A root without own members in a non-addressable document only instantiates the type
+    QQmlComponent root(&engine);
+    root.setData("import Test.FinalType\n"
+                 "FinalType {}",
+                 QUrl(QStringLiteral("finalRoot.qml")));
+    QVERIFY2(root.isReady(), qPrintable(root.errorString()));
+    std::unique_ptr<QObject> rootObject(root.create());
+    QVERIFY(qobject_cast<FinalType *>(rootObject.get()));
+
+    // Composite types, even without members of their own
+    QQmlComponent named(&engine);
+    named.setData("import Test.FinalType\n"
+                  "FinalType {}",
+                  QUrl(QStringLiteral("FinalRoot.qml")));
+    QVERIFY(named.isError());
+    QVERIFY2(named.errorString().contains("Cannot derive from final type FinalType."),
+             qPrintable(named.errorString()));
+
+    // Own module, as the broken singleton would break all imports of it
+    QVERIFY(qmlRegisterType(testFileUrl("FinalComposite.qml"), "Test.FinalComposite", 1, 0,
+                            "FinalComposite") >= 0);
+    QVERIFY(qmlRegisterSingletonType(testFileUrl("FinalSingleton.qml"), "Test.FinalComposite", 1,
+                                     0, "FinalSingleton") >= 0);
+    for (const char *usage : { "property QtObject o: FinalComposite {}",
+                               "property int p: FinalSingleton.prop" }) {
+        QQmlComponent composite(&engine);
+        composite.setData(QByteArray("import QtQml\n"
+                                     "import Test.FinalComposite\n"
+                                     "QtObject { ") + usage + " }",
+                          QUrl(QStringLiteral("composite.qml")));
+        QVERIFY2(composite.isError(), usage);
+        QVERIFY2(composite.errorString().contains("Cannot derive from final type FinalType."),
+                 qPrintable(composite.errorString()));
+    }
+
+    QQmlComponent c(&engine);
+    c.setData("import QtQml\n"
+              "import Test.FinalType\n"
+              "QtObject {\n"
+              "    property FinalType o: FinalType {}\n"
+              "    property int p: o.prop\n"
+              "    property int m: o.method()\n"
+              "}",
+              QUrl(QStringLiteral("final.qml")));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> o(c.create());
+    QVERIFY(o);
+    QCOMPARE(o->property("p").toInt(), 1);
+    QCOMPARE(o->property("m").toInt(), 2);
+
+    // Like compiled code, keep using the members of the final type
+    QTest::ignoreMessage(QtWarningMsg, "Final member method is overridden in class "
+                                       "DerivedFromFinal. The override won't be used.");
+    QTest::ignoreMessage(QtWarningMsg, "Final member prop is overridden in class "
+                                       "DerivedFromFinal. The override won't be used.");
+    DerivedFromFinal *unregistered = new DerivedFromFinal(o.get());
+    o->setProperty("o", QVariant::fromValue<FinalType *>(unregistered));
+    QCOMPARE(o->property("p").toInt(), 1);
+    QCOMPARE(o->property("m").toInt(), 2);
 }
 
 void tst_qqmlpropertycache::overriddenSignals()

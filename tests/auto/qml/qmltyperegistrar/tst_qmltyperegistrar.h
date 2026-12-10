@@ -990,6 +990,15 @@ private:
     int m_i;
 };
 
+class FinalMethods : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_CLASSINFO("__Final", "true")
+public:
+    Q_INVOKABLE void method() {}
+};
+
 class tst_qmltyperegistrar : public QObject
 {
     Q_OBJECT
@@ -1047,6 +1056,7 @@ private slots:
     void constructibleValueType();
     void structuredValueType();
     void anonymousStructuredValueType();
+    void finalMethods();
     void anonymousAndUncreatable();
     void omitInvisible();
     void typedEnum();
@@ -1063,6 +1073,7 @@ private slots:
 
     void consistencyWarnings();
     void deduplicateCleanPaths();
+    void finalTypeErrors();
     void enumWarnings();
 
     void lowercaseEnumWarning();

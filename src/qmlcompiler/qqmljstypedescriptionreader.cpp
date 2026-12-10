@@ -230,6 +230,8 @@ void QQmlJSTypeDescriptionReader::readComponent(UiObjectDefinition *ast)
                 scope->setCreatableFlag(readBoolBinding(script));
             } else if (name == QLatin1String("isStructured")) {
                 scope->setStructuredFlag(readBoolBinding(script));
+            } else if (name == QLatin1String("isTypeFinal")) {
+                scope->setIsTypeFinal(readBoolBinding(script));
             } else if (name == QLatin1String("isComposite")) {
                 scope->setIsComposite(readBoolBinding(script));
             } else if (name == QLatin1String("hasCustomParser")) {

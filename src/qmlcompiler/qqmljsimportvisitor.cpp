@@ -567,6 +567,7 @@ void QQmlJSImportVisitor::endVisit(UiProgram *)
     for (const auto &scope : std::as_const(m_objectBindingScopes)) {
         breakInheritanceCycles(scope);
         checkDeprecation(scope);
+        checkFinalBaseType(scope);
         checkForComponentTypeWithProperties(scope);
     }
 
@@ -575,6 +576,7 @@ void QQmlJSImportVisitor::endVisit(UiProgram *)
             continue; // We're going to check this one below.
         breakInheritanceCycles(scope);
         checkDeprecation(scope);
+        checkFinalBaseType(scope);
         checkForComponentTypeWithProperties(scope);
     }
 
@@ -582,6 +584,7 @@ void QQmlJSImportVisitor::endVisit(UiProgram *)
     for (const auto &scope : keys) {
         breakInheritanceCycles(scope);
         checkDeprecation(scope);
+        checkFinalBaseType(scope);
         checkForComponentTypeWithProperties(scope);
     }
 
@@ -1613,6 +1616,32 @@ void QQmlJSImportVisitor::breakInheritanceCycles(const QQmlJSScope::Ptr &origina
         }
 
         scope = newScope;
+    }
+}
+
+void QQmlJSImportVisitor::checkFinalBaseType(const QQmlJSScope::ConstPtr &scope)
+{
+    // Like the engine, reject any object that needs its own metaobject on top of a final type:
+    // the root of an addressable document, an inline component, or an object with own members.
+    const auto isAddressableRoot = [&]() {
+        if (scope != m_exportedRootScope)
+            return false;
+        const QString fileName = QFileInfo(m_logger->filePath()).fileName();
+        return !fileName.isEmpty() && fileName.front().isUpper();
+    };
+    if (!isAddressableRoot() && !scope->isInlineComponent()
+            && scope->ownProperties().isEmpty() && scope->ownMethods().isEmpty()
+            && scope->ownEnumerations().isEmpty()) {
+        return;
+    }
+
+    for (QQmlJSScope::ConstPtr base = scope->baseType(); base; base = base->baseType()) {
+        if (base->isFinalType()) {
+            m_logger->log(u"Cannot derive from final type %1."_s.arg(
+                                  QQmlJSUtils::getScopeName(base, QQmlSA::ScopeType::QMLScope)),
+                          qmlPropertyOverride, scope->sourceLocation());
+            return;
+        }
     }
 }
 

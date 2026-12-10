@@ -160,6 +160,10 @@ QQmlJSShadowCheck::Shadowability QQmlJSShadowCheck::checkShadowing(
     if (!baseType.containedType()->isReferenceType())
         return NotShadowable;
 
+    // Nothing can derive from final types. Their members can't be shadowed.
+    if (baseType.containedType()->isFinalType())
+        return NotShadowable;
+
     switch (baseType.variant()) {
     case QQmlJSRegisterContent::Singleton:
         // composite singletons can't have a create() function. The create() function

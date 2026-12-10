@@ -265,6 +265,16 @@ protected:
     QQmlPropertyCache::ConstPtr propertyCacheForObject(const CompiledObject *obj, const QQmlBindingInstantiationContext &context, QQmlError *error) const;
     QQmlError createMetaObject(int objectIndex, const CompiledObject *obj, const QQmlPropertyCache::ConstPtr &baseTypeCache);
 
+    // Compiled code calls the members of final types directly. Nothing may derive from them.
+    static QQmlError finalBaseTypeError(
+            const CompiledObject *obj, const QQmlPropertyCache::ConstPtr &baseTypeCache)
+    {
+        return qQmlCompileError(
+                obj->location,
+                QQmlPropertyCacheCreatorBase::tr("Cannot derive from final type %1.")
+                        .arg(QString::fromUtf8(baseTypeCache->className())));
+    }
+
     std::optional<QMetaType> metaTypeForParameter(const QV4::CompiledData::ParameterType &param,
                                                   QString *customTypeName = nullptr) const;
 
@@ -794,6 +804,9 @@ inline QQmlError QQmlPropertyCacheCreator<ObjectContainer>::createMetaObject(
         int objectIndex, const CompiledObject *obj,
         const QQmlPropertyCache::ConstPtr &baseTypeCache)
 {
+    if (baseTypeCache->isFinal())
+        return finalBaseTypeError(obj, baseTypeCache);
+
     const auto dynamicClassName = [this](int objectIndex, const auto &baseTypeCache) -> QByteArray {
         const auto isComponentRoot = objectIndex == 0 /*root object*/
                 || objectIndex == int(currentRoot) /*root object of IC*/;

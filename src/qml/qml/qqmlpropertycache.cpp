@@ -313,6 +313,7 @@ QQmlPropertyCache::Ptr QQmlPropertyCache::copy(const QQmlMetaObjectPointer &mo, 
     cache->allowedRevisionCache = allowedRevisionCache;
     cache->_defaultPropertyName = _defaultPropertyName;
     cache->_listPropertyAssignBehavior = _listPropertyAssignBehavior;
+    cache->_isFinal = _isFinal;
 
     return cache;
 }
@@ -402,6 +403,7 @@ QQmlPropertyCache::Ptr QQmlPropertyCache::rebased(const ConstPtr &parent) const
     cache->_dynamicClassName = _dynamicClassName;
     cache->_defaultPropertyName = _defaultPropertyName;
     cache->_listPropertyAssignBehavior = _listPropertyAssignBehavior;
+    cache->_isFinal = parent->_isFinal;
     return cache;
 }
 
@@ -474,7 +476,7 @@ void QQmlPropertyCache::appendSignal(const QString &name, QQmlPropertyData::Flag
     }
 
     QQmlPropertyData *old = findNamedProperty(name);
-    const auto overrideStatus = _handleOverride(data, old, OverrideSemantics::CheckMode::Minimal);
+    const auto overrideStatus = checkOverride(data, old, OverrideSemantics::CheckMode::Minimal);
     maybeLog(overrideStatus, name);
     // remove assert when checkMode is expanded and adjust handling correspondingly. For now it
     // verifies that some code-path work in the same way as before introduction of virtual and
@@ -517,7 +519,7 @@ void QQmlPropertyCache::appendMethod(const QString &name, QQmlPropertyData::Flag
     data.setCoreIndex(coreIndex);
     data.setFlags(flags);
     QQmlPropertyData *old = findNamedProperty(name);
-    const auto overrideStatus = _handleOverride(data, old, OverrideSemantics::CheckMode::Minimal);
+    const auto overrideStatus = checkOverride(data, old, OverrideSemantics::CheckMode::Minimal);
     maybeLog(overrideStatus, name);
     // remove assert when checkMode is expanded and adjust handling correspondingly. For now it
     // verifies that some code-path work in the same way as before introduction of virtual and
@@ -662,6 +664,9 @@ void QQmlPropertyCache::append(const QMetaObject *metaObject,
                     _jsFactoryMethodIndex -= metaObject->methodOffset();
             } else if (0 == qstrcmp(name, "QML.ListPropertyAssignBehavior")) {
                 _listPropertyAssignBehavior = mci.value();
+            } else if (0 == qstrcmp(name, "__Final")) {
+                if (0 == qstrcmp(mci.value(), "true"))
+                    _isFinal = true;
             }
         }
     }
@@ -716,7 +721,7 @@ void QQmlPropertyCache::append(const QMetaObject *metaObject,
         const auto doSetNamedProperty = [&](const auto &methodName) {
             QQmlPropertyData *old = nullptr;
             if (StringCache::mapped_type *it = stringCache.value(methodName)) {
-                const auto overrideStatus = _handleOverride(*data, (old = it->second),
+                const auto overrideStatus = checkOverride(*data, (old = it->second),
                                                             OverrideSemantics::CheckMode::Minimal);
                 maybeLog(overrideStatus, methodName);
                 // remove assert when checkMode is expanded and adjust handling correspondingly. For
@@ -783,7 +788,7 @@ void QQmlPropertyCache::append(const QMetaObject *metaObject,
 
         const auto doSetNamedProperty = [this](const auto &propName, int index, auto *propData) {
             QQmlPropertyData *existingPropData = findNamedProperty(propName);
-            const auto overrideStatus = _handleOverride(*propData, existingPropData,
+            const auto overrideStatus = checkOverride(*propData, existingPropData,
                                                         OverrideSemantics::CheckMode::Full);
             maybeLog(overrideStatus, propName);
             if (!OverrideSemantics::isValidOverride(overrideStatus)) {
@@ -956,6 +961,20 @@ const QQmlPropertyData *QQmlPropertyCache::findProperty(
     return nullptr;
 }
 
+OverrideSemantics::Status QQmlPropertyCache::checkOverride(
+        QQmlPropertyData &overridingProperty, QQmlPropertyData *existingProperty,
+        OverrideSemantics::CheckMode mode) const
+{
+    // Like qmlcachegen, treat all inherited members of final types as final.
+    if (existingProperty && _parent && _parent->_isFinal) {
+        const int start = existingProperty->isFunction() ? methodIndexCacheStart
+                                                          : propertyIndexCacheStart;
+        if (existingProperty->coreIndex() < start)
+            return OverrideSemantics::Status::OverridingFinal;
+    }
+    return _handleOverride(overridingProperty, existingProperty, mode);
+}
+
 // Note, this function is called when adding aliases, hence data.isEnum() can possibly be true
 QQmlPropertyCache::AppendResult QQmlPropertyCache::setPropertyAttr(
         const QString &name, QQmlPropertyData &&data, std::optional<int> insertIndex)
@@ -969,7 +988,7 @@ QQmlPropertyCache::AppendResult QQmlPropertyCache::setPropertyAttr(
     };
 
     QQmlPropertyData *old = findNamedProperty(name);
-    const auto overrideStatus = _handleOverride(data, old, OverrideSemantics::CheckMode::Full);
+    const auto overrideStatus = checkOverride(data, old, OverrideSemantics::CheckMode::Full);
     maybeLog(overrideStatus, name);
     if (!OverrideSemantics::isValidOverride(overrideStatus)) {
         // TODO QTBUG-141728
