@@ -466,6 +466,46 @@ static bool checkRegistration(
     return true;
 }
 
+static bool isFinalMetaObject(const QMetaObject *metaObject)
+{
+    for (int i = metaObject->classInfoOffset(), end = metaObject->classInfoCount(); i < end; ++i) {
+        const QMetaClassInfo info = metaObject->classInfo(i);
+        if (qstrcmp(info.name(), "__Final") == 0)
+            return qstrcmp(info.value(), "true") == 0;
+    }
+    return false;
+}
+
+// Compiled code calls the members of final types directly. Nothing may add to them.
+// NOTE: caller must hold a QMutexLocker on "data"
+static bool checkFinal(
+        QQmlMetaTypeData *data, const QMetaObject *metaObject,
+        const QMetaObject *extensionMetaObject)
+{
+    if (!metaObject)
+        return true;
+
+    for (const QMetaObject *base = metaObject->superClass(); base; base = base->superClass()) {
+        if (isFinalMetaObject(base)) {
+            data->recordTypeRegFailure(
+                    QCoreApplication::translate("qmlRegisterType",
+                                                "Cannot register %1 derived from final type %2")
+                            .arg(QLatin1StringView(metaObject->className()),
+                                 QLatin1StringView(base->className())));
+            return false;
+        }
+    }
+
+    if (extensionMetaObject && isFinalMetaObject(metaObject)) {
+        data->recordTypeRegFailure(
+                QCoreApplication::translate("qmlRegisterType", "Cannot extend final type %1")
+                        .arg(QLatin1StringView(metaObject->className())));
+        return false;
+    }
+
+    return true;
+}
+
 // NOTE: caller must hold a QMutexLocker on "data"
 static QQmlTypeModule *ensureTypeModule(
         const QHashedString &uri, QTypeRevision version, QQmlMetaTypeData *data)
@@ -522,7 +562,8 @@ QQmlType QQmlMetaType::registerType(const QQmlPrivate::RegisterType &type)
 
     QString elementName = QString::fromUtf8(type.elementName);
     if (!checkRegistration(QQmlType::CppType, data, type.uri, elementName, type.version,
-                           QMetaType(type.typeId).flags())) {
+                           QMetaType(type.typeId).flags())
+            || !checkFinal(data, type.metaObject, type.extensionMetaObject)) {
         return QQmlType();
     }
 
@@ -543,7 +584,8 @@ QQmlType QQmlMetaType::registerSingletonType(
 
     QString typeName = QString::fromUtf8(type.typeName);
     if (!checkRegistration(QQmlType::SingletonType, data, type.uri, typeName, type.version,
-                           QMetaType(type.typeId).flags())) {
+                           QMetaType(type.typeId).flags())
+            || !checkFinal(data, type.instanceMetaObject, type.extensionMetaObject)) {
         return QQmlType();
     }
 

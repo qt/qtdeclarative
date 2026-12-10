@@ -1,0 +1,48 @@
+[
+    {
+        "classes": [
+            {
+                "className": "QObject",
+                "object": true,
+                "qualifiedClassName": "QObject"
+            },
+            {
+                "classInfos": [
+                    { "name": "QML.Element", "value": "auto" },
+                    { "name": "__Final", "value": "true" }
+                ],
+                "className": "Final",
+                "object": true,
+                "qualifiedClassName": "Final",
+                "superClasses": [ { "access": "public", "name": "QObject" } ]
+            },
+            {
+                "classInfos": [
+                    { "name": "QML.Element", "value": "auto" }
+                ],
+                "className": "DerivedFromFinal",
+                "object": true,
+                "qualifiedClassName": "DerivedFromFinal",
+                "superClasses": [ { "access": "public", "name": "Final" } ]
+            },
+            {
+                "className": "Extension",
+                "object": true,
+                "qualifiedClassName": "Extension",
+                "superClasses": [ { "access": "public", "name": "QObject" } ]
+            },
+            {
+                "classInfos": [
+                    { "name": "QML.Element", "value": "ExtendedFinal" },
+                    { "name": "QML.Foreign", "value": "Final" },
+                    { "name": "QML.Extended", "value": "Extension" }
+                ],
+                "className": "ExtendedFinalForeign",
+                "gadget": true,
+                "qualifiedClassName": "ExtendedFinalForeign"
+            }
+        ],
+        "inputFile": "finalTypes.h",
+        "outputRevision": 68
+    }
+]

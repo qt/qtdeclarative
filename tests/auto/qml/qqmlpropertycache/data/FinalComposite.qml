@@ -1,0 +1,3 @@
+import Test.FinalType
+
+FinalType {}

@@ -3688,6 +3688,18 @@ void TestQmllint::compilerWarnings_data()
             << QStringLiteral("shadowable.qml")
             << ResultBuilder::singleExpected("with type NotSoSimple can be shadowed"_L1)
             << true;
+    QTest::newRow("shadowableMethod")
+            << QStringLiteral("shadowableMethod.qml")
+            << ResultBuilder::singleExpected("PlainMethodsType can be shadowed"_L1)
+            << true;
+    QTest::newRow("finalMethods")
+            << QStringLiteral("finalMethods.qml")
+            << ResultBuilder::cleanResult()
+            << true;
+    QTest::newRow("finalTypeRoot")
+            << QStringLiteral("finalTypeRoot.qml")
+            << ResultBuilder::cleanResult()
+            << true;
     QTest::newRow("tooFewParameters")
             << QStringLiteral("tooFewParams.qml")
             << ResultBuilder::singleExpected(
@@ -5716,6 +5728,30 @@ void TestQmllint::shadow_data()
             << u"component IC: Item { function f() {} }\n"
                u"IC { function f(a,b,c) {} }"_s
             << ResultBuilder::singleExpected("Method \"f\" already exists in base type \"IC\""_L1, 2, 15)
+            << defaultOptions;
+    QTest::newRow("finalTypeAsRoot")
+            << u"import FinalMethods\n"
+               u"FinalMethodsType {}"_s
+            << ResultBuilder::singleExpected(
+                       "Cannot derive from final type FinalMethodsType."_L1, 2, 1)
+            << defaultOptions;
+    QTest::newRow("finalTypeWithMethod")
+            << u"import QtQml\nimport FinalMethods\n"
+               u"QtObject { property QtObject o: FinalMethodsType { function plain() {} } }"_s
+            << ResultBuilder::singleExpected(
+                       "Cannot derive from final type FinalMethodsType."_L1, 3, 33)
+            << defaultOptions;
+    QTest::newRow("finalTypeWithProperty")
+            << u"import QtQml\nimport FinalMethods\n"
+               u"QtObject { property QtObject o: FinalMethodsType { property int plain } }"_s
+            << ResultBuilder::singleExpected(
+                       "Cannot derive from final type FinalMethodsType."_L1, 3, 33)
+            << defaultOptions;
+    QTest::newRow("finalTypeInComponent")
+            << u"import QtQml\nimport FinalMethods\n"
+               u"QtObject { component C: FinalMethodsType {} }"_s
+            << ResultBuilder::singleExpected(
+                       "Cannot derive from final type FinalMethodsType."_L1, 3, 25)
             << defaultOptions;
     QTest::newRow("shadowMethodWithProperty")
             << u"component IC: Item { function f() {} }\n"

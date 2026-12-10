@@ -73,6 +73,8 @@ struct QmlTypesClassDescription
     QTypeRevision removedInRevision;
     bool isCreatable = true;
     bool isStructured = false;
+    bool isFinal = false;
+    bool hasErrors = false;
     bool isSingleton = false;
     bool hasCustomParser = false;
     bool isRootClass = false;
@@ -114,6 +116,9 @@ private:
             const MetaType &classDef, const QList<MetaType> &types,
             const QList<MetaType> &foreign, CollectMode mode, QTypeRevision defaultRevision);
     void collectInterfaces(const MetaType &classDef);
+    void checkFinal(
+            const MetaType &resolved, const QList<MetaType> &types,
+            const QList<MetaType> &foreign);
 
     void handleRegisterEnumClassesUnscoped(const MetaType &classDef, QAnyStringView value);
 };

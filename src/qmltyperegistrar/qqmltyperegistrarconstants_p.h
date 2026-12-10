@@ -61,6 +61,7 @@ static constexpr QLatin1StringView S_IS_REQUIRED                  { "isRequired"
 static constexpr QLatin1StringView S_IS_SCOPED                    { "isScoped" };
 static constexpr QLatin1StringView S_IS_SINGLETON                 { "isSingleton" };
 static constexpr QLatin1StringView S_IS_STRUCTURED                { "isStructured" };
+static constexpr QLatin1StringView S_IS_TYPE_FINAL                { "isTypeFinal" };
 static constexpr QLatin1StringView S_IS_TYPE_CONSTANT             { "isTypeConstant" };
 static constexpr QLatin1StringView S_IS_SELF_EXTENSION            { "isSelfExtension" };
 static constexpr QLatin1StringView S_IS_TYPE_OPAQUE               { "isTypeOpaque" };
@@ -111,6 +112,7 @@ static constexpr QLatin1StringView S_DEFERRED_PROPERTY_NAMES      { "DeferredPro
 static constexpr QLatin1StringView S_ENUMS                        { "enums" };
 static constexpr QLatin1StringView S_FALSE                        { "false" };
 static constexpr QLatin1StringView S_FINAL                        { "final" };
+static constexpr QLatin1StringView S_FINAL_TYPE                   { "__Final" };
 static constexpr QLatin1StringView S_GADGET                       { "gadget" };
 static constexpr QLatin1StringView S_IMMEDIATE_PROPERTY_NAMES     { "ImmediatePropertyNames" };
 static constexpr QLatin1StringView S_INDEX                        { "index" };

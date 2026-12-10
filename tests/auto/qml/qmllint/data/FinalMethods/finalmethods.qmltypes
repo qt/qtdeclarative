@@ -1,0 +1,23 @@
+import QtQuick.tooling 1.2
+
+Module {
+    Component {
+        file: "finalmethods.h"
+        name: "FinalMethodsType"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        isTypeFinal: true
+        exports: ["FinalMethods/FinalMethodsType 1.0"]
+        exportMetaObjectRevisions: [256]
+        Method { name: "plain"; type: "int"; Parameter { name: "i"; type: "int" } }
+    }
+    Component {
+        file: "finalmethods.h"
+        name: "PlainMethodsType"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["FinalMethods/PlainMethodsType 1.0"]
+        exportMetaObjectRevisions: [256]
+        Method { name: "plain"; type: "int"; Parameter { name: "i"; type: "int" } }
+    }
+}

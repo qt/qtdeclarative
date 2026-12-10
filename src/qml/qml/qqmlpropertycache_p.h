@@ -297,6 +297,9 @@ public:
 
     bool isComposite() const { return _metaObject.isShared(); }
 
+    // This type or one of its bases is final. Nothing may add members to it.
+    bool isFinal() const { return _isFinal; }
+
 private:
     friend class QQmlEnginePrivate;
     friend class QQmlCompiler;
@@ -316,6 +319,10 @@ private:
     }
 
     inline QQmlPropertyCache::Ptr copy(const QQmlMetaObjectPointer &mo, int reserve) const;
+
+    OverrideSemantics::Status checkOverride(
+            QQmlPropertyData &overridingProperty, QQmlPropertyData *existingProperty,
+            OverrideSemantics::CheckMode mode) const;
 
     void append(const QMetaObject *, QTypeRevision typeVersion,
                 QQmlPropertyData::Flags propertyFlags = QQmlPropertyData::Flags(),
@@ -447,6 +454,7 @@ private:
     int methodIndexCacheStart = 0;
     int signalHandlerIndexCacheStart = 0;
     int _jsFactoryMethodIndex = -1;
+    bool _isFinal = false;
 };
 
 // Returns this property cache's metaObject.  May be null if it hasn't been created yet.

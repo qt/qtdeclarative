@@ -121,6 +121,7 @@ public:
         AssignedToUnknownProperty = 0x10000,
         IsSelfExtension = 0x20000,
         IsOpaque = 0x40000,
+        IsFinal = 0x80000,
     };
     Q_DECLARE_FLAGS(Flags, Flag)
 
@@ -349,6 +350,10 @@ public:
     //!\internal True iff type was registered only because it appears in a property
     bool isOpaqueType() const { return m_flags.testFlag(IsOpaque); }
     void setIsTypeOpaque(bool v) { m_flags.setFlag(IsOpaque, v); }
+
+    //!\internal True iff nothing may derive from or extend this C++ type
+    bool isFinalType() const { return m_flags.testFlag(IsFinal); }
+    void setIsTypeFinal(bool v) { m_flags.setFlag(IsFinal, v); }
 
     bool isScript() const { return m_flags.testFlag(Script); }
     void setIsScript(bool v) { m_flags.setFlag(Script, v); }
