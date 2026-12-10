@@ -483,6 +483,19 @@ static bool isSelfPaintingWidget(const QWidget *widget)
         ;
 }
 
+// Widgets whose embedded QLineEdit paints the text, while they receive the state events
+static bool hasEmbeddedLineEdit(const QWidget *widget)
+{
+    return false
+#if QT_CONFIG(spinbox)
+        || qobject_cast<const QAbstractSpinBox *>(widget)
+#endif
+#if QT_CONFIG(combobox)
+        || qobject_cast<const QComboBox *>(widget)
+#endif
+        ;
+}
+
 static QWidget *managedViewport(QWidget *widget)
 {
 #if QT_CONFIG(textedit)
@@ -2105,17 +2118,6 @@ void QStyleKitStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
             if (!r.isValid())
                 break;
 
-            // LineEdit draws its own text using the Text role so update that role in the palette
-            if (auto *le = qobject_cast<const QLineEdit *>(w)) {
-                if (const auto *txt = r.text(); txt && txt->isDefined(QQSK::Property::Color)) {
-                    QPalette stylePalette;
-                    stylePalette.setColor(QPalette::Text, txt->color());
-                    d->setStylePalette(const_cast<QLineEdit *>(le), stylePalette);
-                }
-                const_cast<QStyleKitStylePrivate *>(d)->setStyleFont(const_cast<QLineEdit *>(le),
-                                                                     r.font());
-            }
-
             const QObject *parent = w ? w->parent() : nullptr;
 #  if QT_CONFIG(spinbox)
             const bool isInSpinBox = qobject_cast<const QAbstractSpinBox *>(parent);
@@ -3270,16 +3272,6 @@ void QStyleKitStyle::drawComplexControl(ComplexControl cc, const QStyleOptionCom
                 QStyleOptionComboBox indicatorOpt(*combo);
                 indicatorOpt.rect = subControlRect(CC_ComboBox, opt, SC_ComboBoxArrow, w);
                 proxy()->drawPrimitive(PE_IndicatorArrowDown, &indicatorOpt, p, w);
-            }
-
-            // The editable combobox paints its own line edit using the QPalette::Text role
-            // for the text color, so update that color in the palette
-            if (auto *cb = qobject_cast<const QComboBox *>(w); cb && cb->isEditable()) {
-                if (const auto *txt = r.text(); txt && txt->isDefined(QQSK::Property::Color)) {
-                    QPalette stylePalette;
-                    stylePalette.setColor(QPalette::Text, txt->color());
-                    d->setStylePalette(cb->lineEdit(), stylePalette);
-                }
             }
             return;
         }
@@ -4502,7 +4494,7 @@ void QStyleKitStyle::polish(QWidget *widget)
     d->refreshStylePalette(widget);
     d->refreshStyleMinimumSize(widget);
 
-    bool needsEventFilter = isSelfPaintingWidget(widget);
+    bool needsEventFilter = isSelfPaintingWidget(widget) || hasEmbeddedLineEdit(widget);
 #if QT_CONFIG(menu)
     // Menus are transient: drop their sub-element tracking when they hide
     needsEventFilter = needsEventFilter || qobject_cast<QMenu *>(widget);
@@ -4532,7 +4524,7 @@ void QStyleKitStyle::unpolish(QWidget *widget)
     d->unsetStylePalette(widget);
     d->unsetStyleFont(widget);
     d->unsetStyleMinimumSize(widget);
-    bool hasEventFilter = isSelfPaintingWidget(widget);
+    bool hasEventFilter = isSelfPaintingWidget(widget) || hasEmbeddedLineEdit(widget);
 #if QT_CONFIG(menu)
     hasEventFilter = hasEventFilter || qobject_cast<QMenu *>(widget);
 #endif
@@ -4567,10 +4559,18 @@ bool QStyleKitStyle::eventFilter(QObject *obj, QEvent *event)
     case QEvent::FocusIn:
     case QEvent::FocusOut:
         if (auto *w = qobject_cast<QWidget *>(obj)) {
-            // for self-painting widgets, update the widget's own font/palette
-            if (isSelfPaintingWidget(w)) {
-                d->refreshStylePalette(w);
-                d->refreshStyleFont(w);
+            QWidget *target = isSelfPaintingWidget(w) ? w : nullptr;
+#if QT_CONFIG(lineedit)
+            if (!target && hasEmbeddedLineEdit(w))
+                target = w->findChild<QLineEdit *>(Qt::FindDirectChildrenOnly);
+#endif
+            // Optimization: To avoid installing event filters on each widget,
+            // only self-painting widgets (inc. embedded line edits) get the state
+            // font and palette written directly to the widget.
+            // Others get them when drawn, set to the QPainter
+            if (target) {
+                d->refreshStylePalette(target);
+                d->refreshStyleFont(target);
             }
         }
         break;
