@@ -48,6 +48,7 @@
 using namespace Qt::StringLiterals;
 
 Q_IMPORT_QML_PLUGIN(OtherModuleTestPlugin)
+Q_IMPORT_QML_PLUGIN(CompositeYepSingletonPlugin)
 
 DEFINE_BOOL_CONFIG_OPTION(qmlCheckTypes, QML_CHECK_TYPES)
 
@@ -510,6 +511,8 @@ private slots:
     void jsSelfImport();
 
     void singletonResultionImportOrder();
+    void compositeSingletonResolutionImportOrder_data();
+    void compositeSingletonResolutionImportOrder();
     void attachedTypeResultionImportOrder();
     void asCastTypeResolutionImportOrderAB();
     void asCastTypeResolutionImportOrderBA();
@@ -9816,6 +9819,42 @@ void tst_qqmllanguage::singletonResultionImportOrder()
     QScopedPointer<QObject> o(c.create());
     QVERIFY(o);
     QCOMPARE(o->property("s").toString(), "OtherModuleTest Singleton");
+}
+
+void tst_qqmllanguage::compositeSingletonResolutionImportOrder_data()
+{
+    QTest::addColumn<QString>("file");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("C++ then QML") << u"compositeSingletonResolutionImportOrderAB.qml"_s
+                                  << u"CompositeYepSingleton Singleton"_s;
+    QTest::newRow("QML then C++") << u"compositeSingletonResolutionImportOrderBA.qml"_s
+                                  << u"StaticTest Singleton"_s;
+    QTest::newRow("qualified, C++ then QML")
+            << u"compositeSingletonResolutionImportOrderQualifiedAB.qml"_s
+            << u"CompositeYepSingleton Singleton"_s;
+    QTest::newRow("qualified, QML then C++")
+            << u"compositeSingletonResolutionImportOrderQualifiedBA.qml"_s
+            << u"StaticTest Singleton"_s;
+    QTest::newRow("C++ non-singleton then QML")
+            << u"compositeSingletonResolutionImportOrderNonSingletonAB.qml"_s
+            << u"CompositeYepSingleton MyObject"_s;
+    QTest::newRow("QML then C++ non-singleton")
+            << u"compositeSingletonResolutionImportOrderNonSingletonBA.qml"_s
+            << u"StaticTest MyObject type"_s;
+}
+
+void tst_qqmllanguage::compositeSingletonResolutionImportOrder()
+{
+    QFETCH(QString, file);
+    QFETCH(QString, expected);
+
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl(file));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> o(c.create());
+    QVERIFY(o);
+    QCOMPARE(o->property("s").toString(), expected);
 }
 
 void tst_qqmllanguage::attachedTypeResultionImportOrder()

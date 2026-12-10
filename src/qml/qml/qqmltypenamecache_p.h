@@ -133,12 +133,11 @@ private:
     Result doQuery(Key name, QQmlTypeLoader *typeLoader) const
     {
         Result result = doQuery(m_namedImports, name);
+        if (!result.isValid())
+            result = doQuery(m_anonymousCompositeSingletons, name);
 
         if (!result.isValid())
             result = typeSearch(m_anonymousImports, name);
-
-        if (!result.isValid())
-            result = doQuery(m_anonymousCompositeSingletons, name);
 
         if (!result.isValid()) {
             // Look up anonymous types from the imports of this document
@@ -170,10 +169,9 @@ private:
             }
         }
 
-        Result result = typeSearch(importNamespace->modules, name);
-
+        Result result = doQuery(importNamespace->compositeSingletons, name);
         if (!result.isValid())
-            result = doQuery(importNamespace->compositeSingletons, name);
+            result = typeSearch(importNamespace->modules, name);
 
         if (!result.isValid()) {
             // Look up types from the imports of this document

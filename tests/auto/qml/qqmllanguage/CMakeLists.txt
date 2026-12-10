@@ -79,3 +79,7 @@ qt6_add_qml_module(tst_qqmllanguage
 add_subdirectory(OtherModuleTest)
 target_link_libraries(tst_qqmllanguage PUBLIC other_module)
 target_link_libraries(tst_qqmllanguage PUBLIC other_moduleplugin)
+
+add_subdirectory(CompositeSingletonModuleTest)
+target_link_libraries(tst_qqmllanguage PUBLIC composite_singleton_module)
+target_link_libraries(tst_qqmllanguage PUBLIC composite_singleton_moduleplugin)
