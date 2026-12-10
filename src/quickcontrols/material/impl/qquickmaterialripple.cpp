@@ -28,6 +28,7 @@ public:
     void exit();
     void updateCurrentTime(int time) override;
     void sync(QQuickItem *item) override;
+    bool isExiting() const { return m_phase == WaveExit; }
 
 private:
     void updateWaveNode();
@@ -421,26 +422,28 @@ QSGNode *QQuickMaterialRipple::updatePaintNode(QSGNode *oldNode, UpdatePaintNode
     }
     backgroundNode->sync(this);
 
-    // enter new waves
-    int i = m_waves;
-    QQuickMaterialRippleWaveNode *enterNode = static_cast<QQuickMaterialRippleWaveNode *>(backgroundNode->nextSibling());
-    while (i-- > 0) {
-        if (!enterNode) {
-            enterNode = new QQuickMaterialRippleWaveNode(this);
-            container->appendChildNode(enterNode);
-        }
-        enterNode->sync(this);
-        enterNode = static_cast<QQuickMaterialRippleWaveNode *>(enterNode->nextSibling());
+    QVarLengthArray<QQuickMaterialRippleWaveNode *, 4> activeWaves;
+
+    for (QSGNode *n = backgroundNode->nextSibling(); n; n = n->nextSibling()) {
+        auto *wave = static_cast<QQuickMaterialRippleWaveNode *>(n);
+        if (!wave->isExiting())
+            activeWaves.append(wave);
     }
 
-    // exit old waves
-    int j = container->childCount() - 1 - m_waves;
-    while (j-- > 0) {
-        QQuickMaterialRippleWaveNode *exitNode = static_cast<QQuickMaterialRippleWaveNode *>(backgroundNode->nextSibling());
-        if (exitNode) {
-            exitNode->exit();
-            exitNode->sync(this);
-        }
+    // update active waves
+    const qsizetype numExit = activeWaves.size() - m_waves;
+    for (qsizetype i = 0; i < activeWaves.size(); ++i) {
+        // exit old ones
+        if (i < numExit)
+            activeWaves[i]->exit();
+        activeWaves[i]->sync(this);
+    }
+
+    // enter new waves
+    for (qsizetype i = activeWaves.size(); i < m_waves; ++i) {
+        auto *wave = new QQuickMaterialRippleWaveNode(this);
+        container->appendChildNode(wave);
+        wave->sync(this);
     }
 
     return container;
