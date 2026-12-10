@@ -198,6 +198,12 @@ void QQmlBaseModule<RequestType>::updatedSnapshot(const QByteArray &url)
         }
     }
     for (auto it = toCompl.rbegin(), end = toCompl.rend(); it != end; ++it) {
+        // The DOM could not load the document, for example because its file type is unknown.
+        if (!doc.doc) {
+            (*it)->m_response.sendErrorResponse(
+                    0, "Cannot process " + url + ": the document could not be loaded.");
+            continue;
+        }
         process(std::move(*it));
     }
 }

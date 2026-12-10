@@ -198,6 +198,10 @@ QmlLintSuggestions::chooseVersionToDiagnoseHelper(const QByteArray &url,
 
     // try out an invalid version, if there is one
     if (isSnapshotNew(snapshot.docVersion, lastUpdate.version, policy)) {
+        // a document the DOM could not load has nothing to lint
+        if (!snapshot.doc)
+            return NoDocumentAvailable{};
+
         if (auto since = lastUpdate.invalidUpdatesSince) {
             // did we wait enough to get a valid document?
             if (std::chrono::steady_clock::now() - *since > maxInvalidTime) {

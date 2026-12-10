@@ -57,6 +57,8 @@ private slots:
     void findUsages();
     void documentFormatting_data();
     void documentFormatting();
+    void documentFormattingUnknownFileType();
+    void lintingUnknownFileType();
     void renameUsages_data();
     void renameUsages();
     void linting_data();

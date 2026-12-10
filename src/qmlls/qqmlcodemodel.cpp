@@ -595,6 +595,11 @@ void QQmlCodeModel::newDocForOpenFile(const QByteArray &url, int version, const 
         QMutexLocker l(&m_mutex);
         updateItemInSnapshot(m_currentEnv.path(p), m_validEnv.path(p), url, &m_openDocuments[url],
                              version, policy);
+    } else {
+        // Nothing could be loaded, for example for a file type the DOM does not know. Record the
+        // version anyway, so that requests waiting for it get an answer instead of waiting forever.
+        QMutexLocker l(&m_mutex);
+        updateItemInSnapshot(DomItem(), DomItem(), url, &m_openDocuments[url], version, policy);
     }
     if (codeModelLog().isDebugEnabled()) {
         qCDebug(codeModelLog) << "Finished update doc of " << url << "to version" << version;

@@ -1056,6 +1056,50 @@ void tst_qmlls_modules::documentFormatting()
     QTRY_VERIFY_WITH_TIMEOUT(*didFinish, 100000);
 }
 
+void tst_qmlls_modules::documentFormattingUnknownFileType()
+{
+    // A document the DOM cannot load must still get an answer.
+    ignoreDiagnostics();
+
+    const auto uri = openFile(u"formatting/unknownFileType.txt"_s);
+    QVERIFY(uri);
+
+    DocumentFormattingParams params;
+    params.textDocument.uri = *uri;
+
+    const auto answer = std::make_shared<std::optional<QByteArray>>();
+    m_protocol->requestDocumentFormatting(
+            params, [answer](auto &&) { *answer = "formatted"_ba; },
+            [answer](const ResponseError &error) { *answer = error.message; });
+
+    QTRY_VERIFY_WITH_TIMEOUT(answer->has_value(), 20000);
+    const QByteArray &message = **answer;
+    QVERIFY2(message.startsWith("Cannot process")
+                     && message.endsWith(
+                             "formatting/unknownFileType.txt: the document could not be loaded."),
+             message.constData());
+}
+
+void tst_qmlls_modules::lintingUnknownFileType()
+{
+    // A document the DOM cannot load has nothing to lint. An invalid QML document opened after it
+    // is linted only after the same delay, so once its diagnostics arrive, any for the first
+    // document would have arrived, too.
+    const auto received = std::make_shared<QList<QByteArray>>();
+    m_protocol->registerPublishDiagnosticsNotificationHandler(
+            [received](const QByteArray &, const PublishDiagnosticsParams &params) {
+                received->append(params.uri);
+            });
+
+    const auto unknownUri = openFile(u"formatting/unknownFileType.txt"_s);
+    QVERIFY(unknownUri);
+    const auto qmlUri = openFile(u"linting/InvalidSyntax.qml"_s);
+    QVERIFY(qmlUri);
+
+    QTRY_VERIFY_WITH_TIMEOUT(received->contains(*qmlUri), 6000);
+    QVERIFY(!received->contains(*unknownUri));
+}
+
 void tst_qmlls_modules::renameUsages_data()
 {
     QTest::addColumn<QString>("filePath");
