@@ -53,8 +53,8 @@ void QQmlDocumentFormatting::process(RequestPointerArgument request)
     if (auto envPtr = file.environment().ownerAs<DomEnvironment>())
         envPtr->clearReferenceCache();
 
-    auto qmlFile = file.ownerAs<QmlFile>();
-    if (!qmlFile || !qmlFile->isValid()) {
+    const auto fileOwner = getFileItemOwner(file);
+    if (!fileOwner || !fileOwner->isValid()) {
         file.iterateErrors(
                 [](const DomItem &, const ErrorMessage &msg) {
                     errorToQDebug(msg);
@@ -69,18 +69,18 @@ void QQmlDocumentFormatting::process(RequestPointerArgument request)
     // TODO: implement formatting options via LSP
     // For now, qmlformat's default options via m_formatOptions and read .qmlformat.ini
     QQmlFormatSettings settings(QLatin1String("qmlformat"));
-    settings.search(qmlFile->canonicalFilePath());
+    settings.search(fileOwner->canonicalFilePath());
 
     QQmlFormatOptions currentFormatOptions = m_formatOptions;
     currentFormatOptions.applySettings(settings);
 
     QLspSpecification::TextEdit formattedText;
     LineWriter lw([&formattedText](QStringView s) { formattedText.newText += s.toUtf8(); },
-                  QString(), currentFormatOptions.optionsForCode(qmlFile->code()));
-    OutWriter ow(qmlFile, lw);
+                  QString(), currentFormatOptions.optionsForCode(fileOwner->code()));
+    OutWriter ow(fileOwner, lw);
     file.writeOutForFile(ow, WriteOutCheck::None);
     ow.flush();
-    const auto &code = qmlFile->code();
+    const auto &code = fileOwner->code();
     const auto [endLine, endColumn] = QQmlLSUtils::textRowAndColumnFrom(code, code.length());
 
     Q_UNUSED(endColumn);

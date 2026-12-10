@@ -47,8 +47,13 @@ void QQmlRangeFormatting::process(RequestPointerArgument request)
     if (auto envPtr = file.environment().ownerAs<DomEnvironment>())
         envPtr->clearReferenceCache();
 
-    auto qmlFile = file.ownerAs<QmlFile>();
-    auto code = qmlFile->code();
+    const auto fileOwner = getFileItemOwner(file);
+    if (!fileOwner) {
+        request->m_response.sendErrorResponse(
+                0, u"Could not find the file %1."_s.arg(file.canonicalFilePath()).toUtf8());
+        return;
+    }
+    auto code = fileOwner->code();
 
     // Range requested to be formatted
     const auto selectedRange = request->m_parameters.range;
@@ -75,7 +80,7 @@ void QQmlRangeFormatting::process(RequestPointerArgument request)
     QTextStream out(&resultText);
     IndentingLineWriter lw([&out](QStringView writtenText) { out << writtenText.toUtf8(); },
                            QString(), options, partialStatus.currentStatus);
-    OutWriter ow(qmlFile, lw);
+    OutWriter ow(fileOwner, lw);
     ow.indentNextlines = true;
 
     // TODO: This is a workaround and will/should be handled by the actual formatter
