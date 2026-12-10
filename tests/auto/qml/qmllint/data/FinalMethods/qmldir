@@ -1,2 +1,3 @@
 module FinalMethods
 typeinfo finalmethods.qmltypes
+depends QtQuick

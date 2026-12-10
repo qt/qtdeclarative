@@ -316,6 +316,7 @@ private slots:
     void setLookupOriginalScope();
     void shadowedAsCasts();
     void shadowedMethod();
+    void finalMethods();
     void shadowedPrimitiveCmpEqNull();
     void shadowingSingleton();
     void sideEffectOnArgument();
@@ -6105,6 +6106,29 @@ void tst_QmlCppCodegen::shadowedMethod()
     QCOMPARE(o->property("athing"), QVariant::fromValue<bool>(false));
     QCOMPARE(o->property("bthing"), QVariant::fromValue(u"b"_s));
     QCOMPARE(o->property("cthing"), QVariant::fromValue(u"c"_s));
+}
+
+void tst_QmlCppCodegen::finalMethods()
+{
+    QQmlEngine e;
+    QQmlComponent c(&e, QUrl(u"qrc:/qt/qml/TestTypes/finalMethods.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> o(c.create());
+    QVERIFY(o);
+    QCOMPARE(o->property("plainResult"), QVariant::fromValue(6));
+    QCOMPARE(o->property("countResult"), QVariant::fromValue(7));
+    QCOMPARE(o->property("valueResult"), QVariant::fromValue(4));
+    QCOMPARE(o->property("colorResult"), QVariant::fromValue(u"#ff0000"_s));
+
+    // The accesses to the members of the final type are compiled
+    QFile generated(QStringLiteral(GENERATED_CPP_FOLDER)
+                    + u"/codegen_test_module_finalMethods_qml.cpp"_s);
+    QVERIFY(generated.open(QIODeviceBase::ReadOnly | QIODeviceBase::Text));
+    const QByteArray code = generated.readAll();
+    QVERIFY(code.contains("expression for plainResult"));
+    QVERIFY(code.contains("expression for countResult"));
+    QVERIFY(code.contains("expression for valueResult"));
+    QVERIFY(code.contains("expression for colorResult"));
 }
 
 void tst_QmlCppCodegen::shadowedPrimitiveCmpEqNull()
