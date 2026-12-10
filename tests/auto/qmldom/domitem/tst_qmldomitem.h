@@ -2454,6 +2454,8 @@ private slots:
         QCOMPARE(dom.internalKind(), DomType::JsFile);
         auto filePtr = dom.fileObject().ownerAs<JsFile>();
         QVERIFY(filePtr && filePtr->isValid());
+        QCOMPARE(dom.fileObject().canonicalPath().toString(),
+                 Paths::jsFilePath(filePtr->canonicalFilePath()).toString());
         auto exprAsString = dom.field(Fields::expression)
                                .field(Fields::code)
                                .value()
