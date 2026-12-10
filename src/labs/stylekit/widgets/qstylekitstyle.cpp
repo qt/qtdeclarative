@@ -2502,7 +2502,8 @@ void QStyleKitStyle::drawControl(ControlElement element, const QStyleOption *opt
 #ifndef QT_NO_FRAME
     case CE_ShapedFrame: {
 #  if QT_CONFIG(scrollarea)
-        if (qobject_cast<const QAbstractScrollArea *>(w))
+        if (qobject_cast<const QAbstractScrollArea *>(w)
+            && controlTypeForWidget(w) != QQStyleKitReader::TextArea)
             // ScrollView has no styling in Controls, keep consistent
             return;
 #  endif
@@ -3080,7 +3081,8 @@ QRect QStyleKitStyle::subElementRect(SubElement r, const QStyleOption *opt,
         }
 #endif
 #if QT_CONFIG(textedit)
-        if (qobject_cast<const QTextEdit *>(widget)) {
+        if (qobject_cast<const QTextEdit *>(widget)
+            || qobject_cast<const QPlainTextEdit *>(widget)) {
             const auto resolved = d->resolveLayout(QQStyleKitReader::ControlType::TextArea,
                                                    opt->state);
             if (!resolved.isValid())
