@@ -9,7 +9,10 @@ Module {
         isTypeFinal: true
         exports: ["FinalMethods/FinalMethodsType 1.0"]
         exportMetaObjectRevisions: [256]
+        Property { name: "count"; type: "int"; read: "count"; index: 0; isReadonly: true }
         Method { name: "plain"; type: "int"; Parameter { name: "i"; type: "int" } }
+        Method { name: "makeValue"; type: "FinalValue" }
+        Method { name: "colorName"; type: "QString"; Parameter { name: "color"; type: "QColor" } }
     }
     Component {
         file: "finalmethods.h"
@@ -19,5 +22,15 @@ Module {
         exports: ["FinalMethods/PlainMethodsType 1.0"]
         exportMetaObjectRevisions: [256]
         Method { name: "plain"; type: "int"; Parameter { name: "i"; type: "int" } }
+    }
+    Component {
+        file: "finalmethods.h"
+        name: "FinalValue"
+        accessSemantics: "value"
+        exports: ["FinalMethods/finalValue 1.0"]
+        isCreatable: false
+        exportMetaObjectRevisions: [256]
+        Property { name: "value"; type: "int"; read: "value"; index: 0; isReadonly: true; isFinal: true }
+        Method { name: "add"; Parameter { name: "i"; type: "int" } }
     }
 }

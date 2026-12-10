@@ -1224,6 +1224,12 @@ void QQmlJSCodeGenerator::generateWriteBack(int registerIndex)
             // If the value type or list was produced as a literal or as result
             // of an operation (like DefineArray ...), we don't have to write back.
             return;
+        case QQmlJSRegisterContent::MethodCall:
+            // C++ methods return value types and lists by value. Only JavaScript
+            // functions may return references.
+            if (!writeBack.isJavaScriptReturnValue())
+                return;
+            break;
         default:
             break;
         }
@@ -1451,6 +1457,10 @@ static bool canTypeBeAffectedBySideEffects(
         // References and namespaces can't be affected by side effects.
         return false;
     case QQmlSA::AccessSemantics::Value:
+        // C++ methods return value types by value. Nothing else can reach the copy.
+        if (baseType.isMethodCall() && !baseType.isJavaScriptReturnValue())
+            return false;
+
         // Value types can have inner objects, and we may have pre-created them where the
         // interpreter keeps them in JavaScript object form for longer.
         // TODO: We can probably improve here.
@@ -1732,7 +1742,7 @@ void QQmlJSCodeGenerator::generate_GetLookupHelper(int index)
                            m_state.accumulatorVariableIn);
         m_body += generateVariantMapGetLookup(converted, index);
     } else {
-        if (m_state.isRegisterAffectedBySideEffects(Accumulator))
+        if (isRegisterAffectedBySideEffects(Accumulator))
             REJECT(u"reading from a value that's potentially affected by side effects"_s
                    + sideEffectCause(Accumulator));
 
@@ -4601,6 +4611,15 @@ QString QQmlJSCodeGenerator::convertContained(QQmlJSRegisterContent from, QQmlJS
         const QQmlJSRegisterContent intermediate
                 = m_pool->storedIn(from, m_typeResolver->jsPrimitiveType());
         return conversion(intermediate, to, conversion(from, intermediate, variable));
+    }
+
+    // A generic QVariant, such as the result of Qt.rgba(), into a QVariant of a specific
+    // value type, such as QColor. The value type can't be named in the generated code.
+    if (containedFrom == m_typeResolver->varType() && from.isStoredIn(m_typeResolver->varType())
+            && to.isStoredIn(m_typeResolver->varType()) && containedTo->isValueType()) {
+        return u"[&]() { QVariant arg = %1; void *args[] = { &arg }; "
+                "return aotContext->constructValueType(%2, nullptr, -1, args); }()"_s
+                .arg(variable, metaType(containedTo));
     }
 
     REJECT<QString>(

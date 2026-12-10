@@ -2123,6 +2123,23 @@ QVariant AOTCompiledContext::constructValueType(
         QMetaType resultMetaType, const QMetaObject *resultMetaObject,
         int ctorIndex, void **args) const
 {
+    if (ctorIndex == -1) {
+        // Construct via JavaScript type coercion from the QVariant in args[0].
+        const QVariant *source = static_cast<const QVariant *>(args[0]);
+        if (source->metaType() == resultMetaType)
+            return *source;
+
+        // Like the interpreter, undefined gives a default-constructed value.
+        QVariant result(resultMetaType);
+        if (!source->isValid())
+            return result;
+
+        QV4::Scope scope(engine->handle());
+        QV4::ScopedValue value(scope, scope.engine->fromVariant(*source));
+        QV4::ExecutionEngine::metaTypeFromJS(value, resultMetaType, result.data());
+        return result;
+    }
+
     return QQmlValueTypeProvider::constructValueType(
             resultMetaType, resultMetaObject, ctorIndex, args);
 }

@@ -701,6 +701,7 @@ namespace QQmlPrivate
                 QtMsgType type, const QString &message,
                 const QLoggingCategory *loggingCategory) const;
 
+        // A ctorIndex of -1 constructs via coercion from the QVariant in args[0].
         QVariant constructValueType(
                 QMetaType resultMetaType, const QMetaObject *resultMetaObject,
                 int ctorIndex, void **args) const;

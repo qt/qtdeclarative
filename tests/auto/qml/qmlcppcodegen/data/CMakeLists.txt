@@ -21,6 +21,7 @@ set(cpp_sources
     enumproblems.h
     enumProperty.h
     enumShadowing.h
+    finalMethods.h
     getOptionalLookup.h
     gadgetwithenum.h
     invisible.h
@@ -218,6 +219,7 @@ set(qml_files
     failures.qml
     fallbacklookups.qml
     fallbackresettable.qml
+    finalMethods.qml
     finalUser.qml
     flagEnum.qml
     fromBoolValue.qml
