@@ -2183,8 +2183,15 @@ static bool callQObjectMethod(
     Q_ASSERT(!lookup->asVariant);
 
     Q_ALLOCA_INIT();
-    Q_ALLOCA_VAR(QMetaType, types, (argc + 1) * sizeof(QMetaType));
     if (const QQmlPropertyData *propertyData = lookup->qobjectMethodLookup.propertyData) {
+        // The arguments have the types of the resolved method, so we can call it directly
+        if (thisObject && !propertyData->isV4Function()) {
+            Q_ASSERT(argc == propertyData->metaMethod().parameterCount());
+            QV4::QObjectMethod::callResolvedMethod(engine, thisObject, propertyData, args);
+            return !engine->hasException;
+        }
+
+        Q_ALLOCA_VAR(QMetaType, types, (argc + 1) * sizeof(QMetaType));
         const QMetaMethod method = propertyData->metaMethod();
         Q_ASSERT(argc == method.parameterCount());
         types[0] = method.returnMetaType();

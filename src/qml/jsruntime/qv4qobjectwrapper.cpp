@@ -2763,6 +2763,32 @@ struct ToStringMetaMethod
     constexpr QMetaType parameterMetaType(int) const { return QMetaType(); }
 };
 
+// If the method returns a QObject* we need to track it on the JS heap (if it's destructible).
+static void adoptReturnedObject(
+        ExecutionEngine *engine, const QQmlPropertyData *method, const void *result)
+{
+    if (!result)
+        return;
+
+    QObject *qobjectPtr = nullptr;
+    const QMetaType resultType = method->propType();
+    if (resultType.flags() & QMetaType::PointerToQObject) {
+        qobjectPtr = *static_cast<QObject *const *>(result);
+    } else if (resultType == QMetaType::fromType<QVariant>()) {
+        const QVariant *variant = static_cast<const QVariant *>(result);
+        if (variant->metaType().flags() & QMetaType::PointerToQObject)
+            qobjectPtr = *static_cast<QObject *const *>(variant->constData());
+    }
+
+    if (qobjectPtr) {
+        QQmlData *ddata = QQmlData::get(qobjectPtr, true);
+        if (!ddata->explicitIndestructibleSet) {
+            ddata->indestructible = false;
+            QObjectWrapper::ensureWrapper(engine, qobjectPtr);
+        }
+    }
+}
+
 void QObjectMethod::callInternalWithMetaTypes(
         QObject *thisObject, void **argv, const QMetaType *types, int argc) const
 {
@@ -2848,31 +2874,18 @@ void QObjectMethod::callInternalWithMetaTypes(
                 if (valueWrapper && valueWrapper->isReference())
                     valueWrapper->writeBack();
             }
-
-            // If the method returns a QObject* we need to track it on the JS heap
-            // (if it's destructible).
-            QObject *qobjectPtr = nullptr;
-            const QMetaType resultType = method->propType();
-            if (argv[0]) {
-                if (resultType.flags() & QMetaType::PointerToQObject) {
-                    qobjectPtr = *static_cast<QObject **>(argv[0]);
-                } else if (resultType == QMetaType::fromType<QVariant>()) {
-                    const QVariant *result = static_cast<const QVariant *>(argv[0]);
-                    const QMetaType variantType = result->metaType();
-                    if (variantType.flags() & QMetaType::PointerToQObject)
-                        qobjectPtr = *static_cast<QObject *const *>(result->data());
-                }
-            }
-
-            if (qobjectPtr) {
-                QQmlData *ddata = QQmlData::get(qobjectPtr, true);
-                if (!ddata->explicitIndestructibleSet) {
-                    ddata->indestructible = false;
-                    QObjectWrapper::ensureWrapper(v4, qobjectPtr);
-                }
-            }
+            adoptReturnedObject(v4, method, argv[0]);
         });
     }
+}
+
+void QObjectMethod::callResolvedMethod(
+        ExecutionEngine *engine, QObject *thisObject, const QQmlPropertyData *method,
+        void **argv)
+{
+    Q_ASSERT(thisObject && !method->isV4Function());
+    QMetaObject::metacall(thisObject, QMetaObject::InvokeMetaMethod, method->coreIndex(), argv);
+    adoptReturnedObject(engine, method, argv[0]);
 }
 
 DEFINE_OBJECT_VTABLE(QObjectMethod);
