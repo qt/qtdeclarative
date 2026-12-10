@@ -1479,6 +1479,20 @@ QQSK::State QStyleKitStylePrivate::resolvedStateFor(QQStyleKitReader::ControlTyp
     if (type == QQStyleKitReader::ControlType::Popup)
         flags.setFlag(QQSK::StateFlag::Hovered, false);
 
+    // QLineEdit and QFrame set State_Sunken for a sunken frame, which is not a pressed state
+    switch (type) {
+    case QQStyleKitReader::TextField:
+    case QQStyleKitReader::TextArea:
+    case QQStyleKitReader::TextInput:
+    case QQStyleKitReader::Label:
+    case QQStyleKitReader::Frame:
+    case QQStyleKitReader::Pane:
+        flags.setFlag(QQSK::StateFlag::Pressed, false);
+        break;
+    default:
+        break;
+    }
+
     // QTabBar sets State_Selected (not State_On) on the current tab
     if (type == QQStyleKitReader::ControlType::TabButton) {
         flags.setFlag(QQSK::StateFlag::Checked, state & QStyle::State_Selected);
@@ -2086,12 +2100,8 @@ void QStyleKitStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt,
 #if QT_CONFIG(lineedit)
     case PE_PanelLineEdit:
         if (const auto *lineEdit = qstyleoption_cast<const QStyleOptionFrame *>(opt)) {
-            // LineEdit sets Sunken flag to indicate Sunken frame,
-            // but the style uses it to indicate pressed state, so ignore it
-            QStyleOption lineEditOpt(*lineEdit);
-            lineEditOpt.state &= ~QStyle::State_Sunken;
             const auto r = d->resolve(w, QQStyleKitReader::ControlType::TextField,
-                                      lineEditOpt.state);
+                                      lineEdit->state);
             if (!r.isValid())
                 break;
 
