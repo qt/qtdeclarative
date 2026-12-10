@@ -4566,10 +4566,11 @@ bool QStyleKitStyle::eventFilter(QObject *obj, QEvent *event)
     case QEvent::FocusIn:
     case QEvent::FocusOut:
         if (auto *w = qobject_cast<QWidget *>(obj)) {
-            if (d->customPaletteWidgets.contains(w))
+            // for self-painting widgets, update the widget's own font/palette
+            if (isSelfPaintingWidget(w)) {
                 d->refreshStylePalette(w);
-            if (d->customFontWidgets.contains(w))
                 d->refreshStyleFont(w);
+            }
         }
         break;
 #if QT_CONFIG(menu)
