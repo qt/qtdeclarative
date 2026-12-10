@@ -261,6 +261,10 @@ private slots:
     void textObjectBaselineVsBottomAlignment();
     void selectedTextColorOrderedList();
     void testSelectFunction();
+#if QT_CONFIG(shortcut)
+    void deleteStartOfLineMultiLine_data();
+    void deleteStartOfLineMultiLine();
+#endif
 
 private:
     void simulateKeys(QWindow *window, const QList<Key> &keys);
@@ -6004,6 +6008,18 @@ void tst_qquicktextedit::keySequence_data()
             << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfWord) << 7 << 7
             << 4 << (standard.at(0).mid(0, 4) + standard.at(0).mid(7)) << QString()
             << Qt::Key_Direction_L;
+    QTest::newRow("delete start of line")
+            << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfLine) << 7 << 7
+            << 0 << standard.at(0).mid(7) << QString()
+            << Qt::Key_Direction_L;
+    QTest::newRow("delete start of line (selection)")
+            << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfLine) << 12 << 15
+            << 12 << (standard.at(0).mid(0, 12) + standard.at(0).mid(15)) << QString()
+            << Qt::Key_Direction_L;
+    QTest::newRow("delete start of line (at start)")
+            << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfLine) << 0 << 0
+            << 0 << standard.at(0) << QString()
+            << Qt::Key_Direction_L;
 }
 
 void tst_qquicktextedit::keySequence()
@@ -7691,6 +7707,54 @@ void tst_qquicktextedit::testSelectFunction()
 }
 
 QT_END_NAMESPACE
+
+#if QT_CONFIG(shortcut)
+void tst_qquicktextedit::deleteStartOfLineMultiLine_data()
+{
+    QTest::addColumn<int>("selectionStart");
+    QTest::addColumn<int>("selectionEnd");
+    QTest::addColumn<QString>("expectedText");
+    QTest::addColumn<int>("expectedCursorPosition");
+
+    // "First line\n" is 11 characters, so the second line starts at 11
+    QTest::newRow("end of second line") << 22 << 22 << u"First line\n"_s << 11;
+    QTest::newRow("middle of second line") << 18 << 18 << u"First line\nline"_s << 11;
+    QTest::newRow("start of second line") << 11 << 11 << u"First line\nSecond line"_s << 11;
+    QTest::newRow("selection across lines") << 6 << 18 << u"First line"_s << 6;
+}
+
+void tst_qquicktextedit::deleteStartOfLineMultiLine()
+{
+    QFETCH(int, selectionStart);
+    QFETCH(int, selectionEnd);
+    QFETCH(QString, expectedText);
+    QFETCH(int, expectedCursorPosition);
+
+    const QKeySequence sequence(QKeySequence::DeleteStartOfLine);
+    if (sequence.isEmpty())
+        QSKIP("No key binding for DeleteStartOfLine on this platform");
+
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nTextEdit { focus: true }", QUrl());
+    std::unique_ptr<QQuickTextEdit> textEdit(qobject_cast<QQuickTextEdit *>(component.create()));
+    QVERIFY(textEdit);
+    textEdit->setText(u"First line\nSecond line"_s);
+
+    QQuickWindow window;
+    textEdit->setParentItem(window.contentItem());
+    window.show();
+    window.requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY_ACTIVE_FOCUS(textEdit.get());
+
+    textEdit->select(selectionStart, selectionEnd);
+    QTest::keySequence(&window, sequence);
+
+    QCOMPARE(textEdit->text(), expectedText);
+    QVERIFY(textEdit->selectedText().isEmpty());
+    QCOMPARE(textEdit->cursorPosition(), expectedCursorPosition);
+}
+#endif
 
 QTEST_MAIN(tst_qquicktextedit)
 

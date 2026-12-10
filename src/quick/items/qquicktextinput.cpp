@@ -4738,6 +4738,9 @@ void QQuickTextInputPrivate::processKeyEvent(QKeyEvent* event)
     else if (event == QKeySequence::DeleteStartOfWord) {
         if (!m_readOnly)
             deleteStartOfWord();
+    } else if (event == QKeySequence::DeleteStartOfLine) {
+        if (!m_readOnly)
+            deleteStartOfLine();
     } else if (event == QKeySequence::DeleteCompleteLine) {
         if (!m_readOnly) {
             selectAll();
@@ -4815,6 +4818,28 @@ void QQuickTextInputPrivate::deleteStartOfWord()
         Command cmd(SetSelection, m_cursor, u'\0', m_selstart, m_selend);
         separate();
         cursorWordBackward(true);
+        addCommand(cmd);
+    }
+
+    removeSelectedText();
+    finishChange(priorState);
+}
+
+/*!
+    \internal
+
+    Deletes the selected text, or if there is none, all text from the start
+    of the line to the current cursor position.
+*/
+
+void QQuickTextInputPrivate::deleteStartOfLine()
+{
+    const int priorState = m_undoState;
+
+    if (!separateSelection()) {
+        Command cmd(SetSelection, m_cursor, u'\0', m_selstart, m_selend);
+        separate();
+        home(true);
         addCommand(cmd);
     }
 

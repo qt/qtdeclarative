@@ -502,6 +502,7 @@ private:
 
     bool separateSelection();
     void deleteStartOfWord();
+    void deleteStartOfLine();
     void deleteEndOfWord();
     void deleteEndOfLine();
 

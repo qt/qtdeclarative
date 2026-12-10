@@ -920,6 +920,14 @@ void QQuickTextControlPrivate::keyPressEvent(QKeyEvent *e)
         if (cursor.position() != oldCursorPos)
             emit q->cursorPositionChanged();
     }
+    else if (e == QKeySequence::DeleteStartOfLine) {
+        const int oldCursorPos = cursor.position();
+        if (!cursor.hasSelection())
+            cursor.movePosition(QTextCursor::StartOfLine, QTextCursor::KeepAnchor);
+        cursor.removeSelectedText();
+        if (cursor.position() != oldCursorPos)
+            emit q->cursorPositionChanged();
+    }
     else if (e == QKeySequence::DeleteEndOfLine) {
         QTextBlock block = cursor.block();
         if (cursor.position() == block.position() + block.length() - 2)

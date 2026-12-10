@@ -5373,6 +5373,18 @@ void tst_qquicktextinput::keySequence_data()
             << standard.at(0) << QKeySequence(QKeySequence::DeleteCompleteLine) << 0 << 0
             << 0 << QString() << QString()
             << QQuickTextInput::Normal << Qt::Key_Direction_L;
+    QTest::newRow("delete start of line")
+            << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfLine) << 7 << 7
+            << 0 << standard.at(0).mid(7) << QString()
+            << QQuickTextInput::Normal << Qt::Key_Direction_L;
+    QTest::newRow("delete start of line (selection)")
+            << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfLine) << 12 << 15
+            << 12 << (standard.at(0).mid(0, 12) + standard.at(0).mid(15)) << QString()
+            << QQuickTextInput::Normal << Qt::Key_Direction_L;
+    QTest::newRow("delete start of line (at start)")
+            << standard.at(0) << QKeySequence(QKeySequence::DeleteStartOfLine) << 0 << 0
+            << 0 << standard.at(0) << QString()
+            << QQuickTextInput::Normal << Qt::Key_Direction_L;
 }
 
 void tst_qquicktextinput::keySequence()
@@ -5841,7 +5853,7 @@ void tst_qquicktextinput::undo_keypressevents_data()
         QStringList expectedString;
 
         keys << "hello world"
-             << (Qt::Key_Backspace | Qt::ControlModifier)
+             << QKeySequence::DeleteStartOfWord
              << QKeySequence::Undo
              << QKeySequence::Redo
              << "hello";
