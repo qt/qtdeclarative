@@ -3656,9 +3656,10 @@ void tst_qquicktextedit::readOnly()
     // Copy the selected text into the clipboard
     if (PlatformQuirks::isClipboardAvailable()) {
         if (auto *clipBoard = QGuiApplication::clipboard()) {
+            clipBoard->setText("clipboard unchanged");
             simulateKeys(&window, QKeySequence(QKeySequence::Copy));
             QCOMPARE(window.rootObject()->property("activateCopyShortcut").toBool(), true);
-            QCOMPARE(clipBoard->text(), "");
+            QCOMPARE(clipBoard->text(), "clipboard unchanged");
         }
     }
 #endif
