@@ -28,7 +28,7 @@ QT_BEGIN_NAMESPACE
     \inqmlmodule QtQuick.Controls
     \since 5.7
     \ingroup qtquickcontrols-delegates
-    \brief Swipable item delegate.
+    \brief Swipeable item delegate.
 
     SwipeDelegate presents a view item that can be swiped left or right to
     expose more options or information. It is used as a delegate in views such

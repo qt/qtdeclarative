@@ -509,7 +509,7 @@ void QQuickMultiEffect::setBlurMax(int blurMax)
     This property defines a multiplier for extending the blur radius.
 
     The value ranges from 0.0 (not multiplied) to inf. By default,
-    the property is set to \c 0.0. Incresing the multiplier extends the
+    the property is set to \c 0.0. Increasing the multiplier extends the
     blur radius, but decreases the blur quality. This is more performant
     option for a bigger blur radius than blurMax as it doesn't increase
     the amount of texture lookups.
@@ -740,7 +740,7 @@ void QQuickMultiEffect::setMaskSource(QQuickItem *item)
     This property defines a lower threshold value for the mask pixels.
     The mask pixels that have an alpha value below this property are used
     to completely mask away the corresponding pixels from the source item.
-    The mask pixels that have a higher alpha value are used to alphablend
+    The mask pixels that have a higher alpha value are used to alpha-blend
     the source item to the display.
 
     The value ranges from 0.0 (alpha value 0) to 1.0 (alpha value 255). By
@@ -787,7 +787,7 @@ void QQuickMultiEffect::setMaskSpreadAtMin(qreal spread)
     This property defines an upper threshold value for the mask pixels.
     The mask pixels that have an alpha value below this property are used
     to completely mask away the corresponding pixels from the source item.
-    The mask pixels that have a higher alpha value are used to alphablend
+    The mask pixels that have a higher alpha value are used to alpha-blend
     the source item to the display.
 
     The value ranges from 0.0 (alpha value 0) to 1.0 (alpha value 255). By

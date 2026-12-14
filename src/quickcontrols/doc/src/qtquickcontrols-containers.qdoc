@@ -78,9 +78,9 @@
     \section1 SwipeView Control
 
     \image qtquickcontrols-swipeview-wireframe.webp
-           {Swipe view diagram showing pages arranged in swipable strip}
+           {Swipe view diagram showing pages arranged in swipeable strip}
 
-    \l SwipeView organizes content pages into a swipable strip.
+    \l SwipeView organizes content pages into a swipeable strip.
 
     \section1 TabBar Control
 

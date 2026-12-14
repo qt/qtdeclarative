@@ -31,7 +31,7 @@ QT_BEGIN_NAMESPACE
 /*!
     \qmlproperty bool QtQuick.Particles::Age::advancePosition
 
-    advancePosition determines whether position, veclocity and acceleration are included in
+    advancePosition determines whether position, velocity and acceleration are included in
     the simulated aging done by the affector. If advancePosition is false,
     then the position, velocity and acceleration will remain the same and only
     other attributes (such as opacity) will advance in the simulation to where

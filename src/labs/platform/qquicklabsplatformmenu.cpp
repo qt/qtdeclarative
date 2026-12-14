@@ -282,8 +282,8 @@ QQmlListProperty<QQuickLabsPlatformMenuItem> QQuickLabsPlatformMenu::items()
     \readonly
     \qmlproperty MenuBar Qt.labs.platform::Menu::menuBar
 
-    This property holds the menubar that the menu belongs to, or \c null if the
-    menu is not in a menubar.
+    This property holds the menu bar that the menu belongs to, or \c null if the
+    menu is not in a menu bar.
 */
 QQuickLabsPlatformMenuBar *QQuickLabsPlatformMenu::menuBar() const
 {

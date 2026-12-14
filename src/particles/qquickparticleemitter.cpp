@@ -142,7 +142,7 @@ QT_BEGIN_NAMESPACE
 /*!
     \qmlproperty StochasticDirection QtQuick.Particles::Emitter::acceleration
 
-    The starting acceleraton of the particles emitted.
+    The starting acceleration of the particles emitted.
 */
 /*!
     \qmlproperty real QtQuick.Particles::Emitter::velocityFromMovement

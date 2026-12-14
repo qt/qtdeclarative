@@ -32,7 +32,7 @@ simulating larger time shifts they will simulate the whole shift each, which can
 results compared to smaller time shifts.
 
     Accurate simulation for large numbers of particles (hundreds) with multiple affectors may be
-possible on some hardware, but on less capable hardware you should expect small irregularties in the
+possible on some hardware, but on less capable hardware you should expect small irregularities in the
 simulation as simulates with worse granularity.
 */
 /*!

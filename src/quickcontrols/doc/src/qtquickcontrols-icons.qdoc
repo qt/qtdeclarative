@@ -64,8 +64,8 @@
 
     \section1 Icon Themes
 
-    Compliant icon themes must follow the freedesktop icon theme specification,
-    which can be obtained here: \l {http://standards.freedesktop.org/icon-theme-spec/icon-theme-spec-latest.html}.
+    Compliant icon themes must follow the
+    \l{https://specifications.freedesktop.org/icon-theme/latest/}{freedesktop.org Icon Theme specification}.
 
     Traditionally, only Linux and UNIX support icon themes on the platform level,
     but it is possible to bundle a compliant icon theme in an application to use

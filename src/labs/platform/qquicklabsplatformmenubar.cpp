@@ -20,13 +20,13 @@ QT_BEGIN_NAMESPACE
 //! \nativetype QQuickLabsPlatformMenuBar
     \inqmlmodule Qt.labs.platform
     \since 5.8
-    \brief A native menubar.
+    \brief A native menu bar.
 
-    The MenuBar type provides a QML API for native platform menubars.
+    The MenuBar type provides a QML API for native platform menu bars.
 
     \image {qtlabsplatform-menubar.png} {A native menubar}
 
-    A menubar consists of a list of drop-down menus.
+    A menu bar consists of a list of drop-down menus.
 
     \code
     MenuBar {
@@ -100,7 +100,7 @@ QPlatformMenuBar *QQuickLabsPlatformMenuBar::handle() const
     \qmlproperty list<QtObject> Qt.labs.platform::MenuBar::data
 
     This default property holds the list of all objects declared as children of
-    the menubar. The data property includes objects that are not \l Menu instances,
+    the menu bar. The data property includes objects that are not \l Menu instances,
     such as \l Timer and \l QtObject.
 
     \sa menus
@@ -113,7 +113,7 @@ QQmlListProperty<QObject> QQuickLabsPlatformMenuBar::data()
 /*!
     \qmlproperty list<Menu> Qt.labs.platform::MenuBar::menus
 
-    This property holds the list of menus in the menubar.
+    This property holds the list of menus in the menu bar.
 */
 QQmlListProperty<QQuickLabsPlatformMenu> QQuickLabsPlatformMenuBar::menus()
 {
@@ -123,7 +123,7 @@ QQmlListProperty<QQuickLabsPlatformMenu> QQuickLabsPlatformMenuBar::menus()
 /*!
     \qmlproperty Window Qt.labs.platform::MenuBar::window
 
-    This property holds the menubar's window.
+    This property holds the menu bar's window.
 
     Unless explicitly set, the window is automatically resolved by iterating
     the QML parent objects until a \l Window or an \l Item that has a window
@@ -149,7 +149,7 @@ void QQuickLabsPlatformMenuBar::setWindow(QWindow *window)
 /*!
     \qmlmethod void Qt.labs.platform::MenuBar::addMenu(Menu menu)
 
-    Adds a \a menu to end of the menubar.
+    Adds a \a menu to end of the menu bar.
 */
 void QQuickLabsPlatformMenuBar::addMenu(QQuickLabsPlatformMenu *menu)
 {
@@ -159,7 +159,7 @@ void QQuickLabsPlatformMenuBar::addMenu(QQuickLabsPlatformMenu *menu)
 /*!
     \qmlmethod void Qt.labs.platform::MenuBar::insertMenu(int index, Menu menu)
 
-    Inserts a \a menu at the specified \a index in the menubar.
+    Inserts a \a menu at the specified \a index in the menu bar.
 */
 void QQuickLabsPlatformMenuBar::insertMenu(int index, QQuickLabsPlatformMenu *menu)
 {
@@ -179,7 +179,7 @@ void QQuickLabsPlatformMenuBar::insertMenu(int index, QQuickLabsPlatformMenu *me
 /*!
     \qmlmethod void Qt.labs.platform::MenuBar::removeMenu(Menu menu)
 
-    Removes a \a menu from the menubar.
+    Removes a \a menu from the menu bar.
 */
 void QQuickLabsPlatformMenuBar::removeMenu(QQuickLabsPlatformMenu *menu)
 {
@@ -196,7 +196,7 @@ void QQuickLabsPlatformMenuBar::removeMenu(QQuickLabsPlatformMenu *menu)
 /*!
     \qmlmethod void Qt.labs.platform::MenuBar::clear()
 
-    Removes all menus from the menubar.
+    Removes all menus from the menu bar.
 */
 void QQuickLabsPlatformMenuBar::clear()
 {

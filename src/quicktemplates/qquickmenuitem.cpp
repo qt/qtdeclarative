@@ -69,7 +69,7 @@ QT_BEGIN_NAMESPACE
     inside the same Menu end up aligned with respect to the
     \l {AbstractButton::} {text}.
 
-    A \l Menu can consist of meny different MenuItems, some can be checkable,
+    A \l Menu can consist of many different MenuItems, some can be checkable,
     some can have an icon, and some will just contain text. And very often,
     a style wants to make sure that the text inside all of them ends up
     left-aligned (or right-aligned for \l {Control::} {mirrored} items).

@@ -85,7 +85,7 @@ QQuickCheckDelegate::QQuickCheckDelegate(QQuickItem *parent)
 
     This property determines whether the check delegate has three states.
 
-    In the animation below, the first checkdelegate is tri-state:
+    In the animation below, the first check delegate is tri-state:
 
     \image qtquickcontrols-checkdelegate-tristate.gif
            {Check delegate cycling through three states}

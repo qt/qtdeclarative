@@ -87,7 +87,7 @@ Q_STATIC_LOGGING_CATEGORY(lcQuickPopup, "qt.quick.controls.popup")
 
     The \l implicitWidth and \l implicitHeight of a popup are typically based
     on the implicit sizes of the background and the content item plus any insets
-    and paddings. These properties determine how large the popup will be when no
+    and padding. These properties determine how large the popup will be when no
     explicit \l width or \l height is specified.
 
     The geometry of the \l contentItem is determined by the padding. The following
@@ -131,7 +131,7 @@ Q_STATIC_LOGGING_CATEGORY(lcQuickPopup, "qt.quick.controls.popup")
     Whether a popup will be able to use the preferred type depends on the platform.
     \c Popup.Item is supported on all platforms, but \c Popup.Window and \c Popup.Native
     are normally only supported on desktop platforms. Additionally, if a popup is a
-    \l Menu inside a \l {Native menu bars}{native menubar}, the menu will be native as
+    \l Menu inside a \l {Native menu bars}{native menu bar}, the menu will be native as
     well. And if the menu is a sub-menu inside another menu, the parent (or root) menu
     will decide the type.
 

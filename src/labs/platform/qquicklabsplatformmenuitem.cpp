@@ -392,8 +392,8 @@ void QQuickLabsPlatformMenuItem::setChecked(bool checked)
     \value MenuItem.QuitRole The item should be placed where the Quit menu item is in the application menu.
 
     Specifying the role only has effect on items that are in the immediate
-    menus of a menubar, not in the submenus of those menus. For example, if
-    you have a "File" menu in your menubar and the "File" menu has a submenu,
+    menus of a menu bar, not in the submenus of those menus. For example, if
+    you have a "File" menu in your menu bar and the "File" menu has a submenu,
     specifying a role for the items in that submenu has no effect. They will
     never be moved to the application menu.
 */
