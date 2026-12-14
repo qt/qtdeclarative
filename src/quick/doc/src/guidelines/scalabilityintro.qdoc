@@ -105,6 +105,11 @@
     types. The properties for these QML types hold their layout direction and
     spacing between the cells.
 
+    For content that should wrap to the next row or column when it runs out
+    of space, such as a set of buttons or tags on a narrow screen, use the
+    \l Flow positioner. It places its children like words in a paragraph, so
+    the number of items per row follows the available width.
+
     You can use the \l{Qt Quick Layouts} QML types to attach additional properties to the
     items pushed to the layouts. For example, you can specify minimum, maximum,
     and preferred values for item height, width, and size.
