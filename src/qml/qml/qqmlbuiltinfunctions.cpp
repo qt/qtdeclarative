@@ -657,7 +657,9 @@ static QVariant colorVariantFromJSValue(const QJSValue &color, bool *ok)
     If the factor is 0 or negative, the return value is unspecified.
 
     The function converts the current RGB color to HSV, multiplies the value (V) component
-    by factor and converts the color back to RGB.
+    by factor and converts the color back to RGB. If the multiplied value exceeds the maximum,
+    the excess is subtracted from the saturation (S) component, so a large factor brightens
+    the color towards white rather than only clamping its value.
 
     If \a factor is not supplied, returns a color that is 50% lighter than \a baseColor (factor 1.5).
 
