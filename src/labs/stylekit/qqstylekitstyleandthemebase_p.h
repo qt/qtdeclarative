@@ -30,8 +30,8 @@ QT_WARNING_DISABLE_DEPRECATED
 class Q_LABSSTYLEKIT_EXPORT QQStyleKitStyleAndThemeBase : public QQStyleKitControls
 {
     Q_OBJECT
-    Q_PROPERTY(QQStyleKitFont *fonts READ fonts NOTIFY fontsChanged FINAL)
 #if QT_DEPRECATED_SINCE(6, 13)
+    Q_PROPERTY(QQStyleKitFont *fonts READ fonts NOTIFY fontsChanged FINAL)
     Q_PROPERTY(QQStyleKitPalette *palettes READ palettes NOTIFY palettesChanged FINAL)
 #endif
     QML_UNCREATABLE("This component is abstract, and cannot be instantiated")
@@ -40,8 +40,9 @@ class Q_LABSSTYLEKIT_EXPORT QQStyleKitStyleAndThemeBase : public QQStyleKitContr
 public:
     QQStyleKitStyleAndThemeBase(QObject *parent = nullptr);
 
-    QQStyleKitFont *fonts();
 #if QT_DEPRECATED_SINCE(6, 13)
+    QT_DEPRECATED_VERSION_X_6_13("Use the 'font' property of TextStyle instead.")
+    QQStyleKitFont *fonts();
     QT_DEPRECATED_VERSION_X_6_13("Set the colors directly on the controls instead, for example "
                                  "'button.text.color'.")
     QQStyleKitPalette *palettes();
@@ -50,8 +51,8 @@ public:
     void componentComplete() override;
 
 signals:
-    void fontsChanged();
 #if QT_DEPRECATED_SINCE(6, 13)
+    void fontsChanged();
     void palettesChanged();
 #endif
 
@@ -59,8 +60,8 @@ protected:
     QList<QQStyleKitVariation *> m_styleVariations;
 
 private:
-    QQStyleKitFont m_fonts;
 #if QT_DEPRECATED_SINCE(6, 13)
+    QQStyleKitFont m_fonts;
     QQStyleKitPalette m_palettes;
 #endif
 

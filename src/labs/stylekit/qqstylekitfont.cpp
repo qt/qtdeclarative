@@ -3,11 +3,28 @@
 
 #include "qqstylekitfont_p.h"
 
+#include <QtQml/qqmlinfo.h>
+
 QT_BEGIN_NAMESPACE
+
+#if QT_DEPRECATED_SINCE(6, 13)
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
 
 QQStyleKitFont::QQStyleKitFont(QObject *parent)
     : QObject(parent)
 {
+}
+
+void QQStyleKitFont::classBegin()
+{
+}
+
+void QQStyleKitFont::componentComplete()
+{
+    qmlWarning(this) << "StyleFont is deprecated and will be removed in a future release. "
+                        "Use the 'font' property of TextStyle instead.";
 }
 
 #define DEFINE_FONT_GETTER(scopeName, scopeEnum) \
@@ -84,6 +101,10 @@ QFont QQStyleKitFont::fontForScope(QQuickTheme::Scope scope) const
 {
     return m_fonts[int(scope)];
 }
+
+QT_WARNING_POP
+
+#endif // QT_DEPRECATED_SINCE(6, 13)
 
 QT_END_NAMESPACE
 #include "moc_qqstylekitfont_p.cpp"
