@@ -582,6 +582,16 @@ void QQuickShaderEffectSource::setSamples(int count)
 }
 
 /*!
+    \qmlsignal QtQuick::ShaderEffectSource::scheduledUpdateCompleted()
+
+    This signal is emitted when a re-rendering requested with
+    scheduleUpdate() has completed and the texture holds the updated
+    content.
+
+    \sa scheduleUpdate(), live
+*/
+
+/*!
     \qmlmethod void QtQuick::ShaderEffectSource::scheduleUpdate()
 
     Schedules a re-rendering of the texture for the next frame.
