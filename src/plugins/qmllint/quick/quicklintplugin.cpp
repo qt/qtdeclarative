@@ -941,7 +941,7 @@ void QmlLintQuickPlugin::registerPasses(QQmlSA::PassManager *manager,
             forbiddenChildProperty->addWarning(
                     "QtQuick.Layouts", "Layout", "height",
                     "Detected height on an item that is managed by a layout. This is undefined "
-                    u"behavior; use implictHeight or Layout.preferredHeight instead.");
+                    u"behavior; use implicitHeight or Layout.preferredHeight instead.");
         }
 
         manager->registerElementPass(std::move(forbiddenChildProperty));
