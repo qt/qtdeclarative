@@ -487,6 +487,8 @@ qreal QQuickImage::paintedHeight() const
     are used, then it will be scaled to match the optimal size for cropping/fitting),
     maintaining the image's aspect ratio.  The actual
     size of the image after scaling is available via \l Item::implicitWidth and \l Item::implicitHeight.
+    Unlike on other items, these two properties are read-only on Image: they always report
+    the size of the loaded image and cannot be assigned.
 
     If the source is an intrinsically scalable image (eg. SVG), this property
     determines the size of the loaded image regardless of intrinsic size.
