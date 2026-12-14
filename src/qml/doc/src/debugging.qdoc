@@ -36,6 +36,10 @@ available and how to use them.
             methods in C++, with a category of \c qml or \c js, depending on the
             type of file doing the logging.
 
+            Alternatively, a \l {QLoggingCategory}{logging category} can be
+            passed as the first argument to these functions. See
+            \l [QML] LoggingCategory for more details.
+
             See also \l {Debugging Techniques}.
     \row
         \keyword console assert
@@ -128,10 +132,6 @@ available and how to use them.
             additionally prints a stack trace of the JavaScript execution at
             the point where it is called.
 \endtable
-
-Alternatively, a \l {QLoggingCategory}{logging category} can be passed as the
-first argument to any of these \c {console} functions. See
-\l [QML] LoggingCategory for more details.
 
 \section1 Debugging module imports
 
