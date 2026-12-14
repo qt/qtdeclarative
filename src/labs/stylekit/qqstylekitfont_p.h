@@ -23,9 +23,13 @@
 
 QT_BEGIN_NAMESPACE
 
-class Q_LABSSTYLEKIT_EXPORT QQStyleKitFont : public QObject
+#if QT_DEPRECATED_SINCE(6, 13)
+
+class Q_LABSSTYLEKIT_EXPORT QT_DEPRECATED_VERSION_X_6_13("Use the 'font' property of TextStyle instead.")
+QQStyleKitFont : public QObject, public QQmlParserStatus
 {
     Q_OBJECT
+    Q_INTERFACES(QQmlParserStatus)
     Q_PROPERTY(QFont system READ system WRITE setSystem NOTIFY systemChanged FINAL)
     Q_PROPERTY(QFont button READ button WRITE setButton NOTIFY buttonChanged FINAL)
     Q_PROPERTY(QFont checkBox READ checkBox WRITE setCheckBox NOTIFY checkBoxChanged FINAL)
@@ -45,6 +49,10 @@ class Q_LABSSTYLEKIT_EXPORT QQStyleKitFont : public QObject
 
 public:
     QQStyleKitFont(QObject *parent = nullptr);
+
+    void classBegin() override;
+    void componentComplete() override;
+
     QFont system() const;
     void setSystem(const QFont &font);
 
@@ -90,6 +98,8 @@ public:
     QQStyleKitFont *fallbackFont() const;
     void setFallbackFont(QQStyleKitFont *fallback);
 
+    bool isAnySet() const { return m_setMask != 0; }
+
 signals:
     void systemChanged();
     void buttonChanged();
@@ -124,6 +134,8 @@ private:
 
     friend class QQStyleKitTheme;
 };
+
+#endif // QT_DEPRECATED_SINCE(6, 13)
 
 QT_END_NAMESPACE
 

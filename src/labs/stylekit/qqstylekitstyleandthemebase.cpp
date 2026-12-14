@@ -29,8 +29,11 @@ QQStyleKitStyleAndThemeBase::QQStyleKitStyleAndThemeBase(QObject *parent)
 {
 }
 
+#if QT_DEPRECATED_SINCE(6, 13)
 /*!
     \qmlproperty StyleFont AbstractStyle::fonts
+    \deprecated [6.13] Use the \l {TextStyle::font}{font} property of
+    \l TextStyle instead.
 
     Grouped property for configuring per-control \l [QML]{font}{fonts}.
     Fonts can be set for individual control types such as button,
@@ -51,7 +54,6 @@ QQStyleKitFont *QQStyleKitStyleAndThemeBase::fonts()
     return &m_fonts;
 }
 
-#if QT_DEPRECATED_SINCE(6, 13)
 /*!
     \qmlproperty StylePalette AbstractStyle::palettes
     \deprecated [6.13] Set the colors directly on the controls instead, for
@@ -84,6 +86,11 @@ void QQStyleKitStyleAndThemeBase::componentComplete()
     QQStyleKitControls::componentComplete();
 
 #if QT_DEPRECATED_SINCE(6, 13)
+    if (m_fonts.isAnySet()) {
+        qmlWarning(this) << "'fonts' is deprecated and will be removed in a future release. "
+                            "Use the 'font' property of TextStyle instead.";
+    }
+
     if (m_palettes.isAnySet()) {
         qmlWarning(this) << "'palettes' is deprecated and will be removed in a future release. "
                             "Set the colors directly on the controls instead, for example "

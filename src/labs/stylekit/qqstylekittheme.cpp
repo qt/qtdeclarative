@@ -198,6 +198,10 @@ void QQStyleKitTheme::updateThemePalettes()
 
 void QQStyleKitTheme::updateThemeFonts()
 {
+#if QT_DEPRECATED_SINCE(6, 13)
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+
     const QQStyleKitFont *fonts = this->fonts();
     if (!fonts)
         return;
@@ -239,6 +243,9 @@ void QQStyleKitTheme::updateThemeFonts()
         const QQuickTheme::Scope scope = static_cast<QQuickTheme::Scope>(i);
         m_effectiveFonts[i] = resolveFromFontChain(scope);
     }
+
+    QT_WARNING_POP
+#endif // QT_DEPRECATED_SINCE(6, 13)
 }
 
 void QQStyleKitTheme::componentComplete()

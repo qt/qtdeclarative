@@ -5,8 +5,6 @@ Style {
     // Force light theme to be used, so that the test is not dependent on the system theme
     themeName: "Light"
 
-    fonts.button: Qt.font({ pixelSize: 9, underline: true })
-
     control {
         text.font.family: "Inter"
         text.font.pixelSize: 11

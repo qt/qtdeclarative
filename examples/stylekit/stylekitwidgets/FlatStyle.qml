@@ -7,14 +7,12 @@ import Qt.labs.StyleKit
 Style {
     id: style
 
-    fonts {
-        system {
+    control {
+        text.font {
             family: "Helvetica"
             pointSize: 11
         }
-    }
 
-    control {
         leftPadding: 10
         topPadding: 4
         rightPadding: 10

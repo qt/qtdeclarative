@@ -238,11 +238,11 @@ void QQStyleKitStyle::setFallbackStyle(QQStyleKitStyle *fallbackStyle)
     QT_WARNING_DISABLE_DEPRECATED
     if (palettes())
         palettes()->setFallbackPalette(m_fallbackStyle ? m_fallbackStyle->palettes() : nullptr);
-    QT_WARNING_POP
-#endif
 
     if (fonts())
         fonts()->setFallbackFont(m_fallbackStyle ? m_fallbackStyle->fonts() : nullptr);
+    QT_WARNING_POP
+#endif
 
     reapplyStylesDependingOnThis();
     emit fallbackStyleChanged();
@@ -421,12 +421,11 @@ void QQStyleKitStyle::recreateTheme()
         m_theme->setParent(this);
     }
 
-    if (m_theme->fonts())
-        m_theme->fonts()->setFallbackFont(fonts());
-
 #if QT_DEPRECATED_SINCE(6, 13)
     QT_WARNING_PUSH
     QT_WARNING_DISABLE_DEPRECATED
+    if (m_theme->fonts())
+        m_theme->fonts()->setFallbackFont(fonts());
     if (m_theme->palettes())
         m_theme->palettes()->setFallbackPalette(palettes());
     QT_WARNING_POP

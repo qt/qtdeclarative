@@ -383,7 +383,7 @@ void tst_StyleKit::changeFallbackStyleInFallbackHierarchyUpdatesFont()
     constexpr int deepPixelSize = 33;
     QFont deepFont;
     deepFont.setPixelSize(deepPixelSize);
-    fallbackFallbackStyle.fonts()->setButton(deepFont);
+    fallbackFallbackStyle.button()->text()->setFont(deepFont);
 
     auto *attached = QQStyleKit::qmlAttachedProperties();
     QVERIFY(attached);
@@ -512,7 +512,7 @@ void tst_StyleKit::changeFallbackStyleWithNoReaders()
     constexpr int fallbackPixelSize = 33;
     QFont fallbackFont;
     fallbackFont.setPixelSize(fallbackPixelSize);
-    fallbackStyle.fonts()->setButton(fallbackFont);
+    fallbackStyle.button()->text()->setFont(fallbackFont);
 
     auto *attached = QQStyleKit::qmlAttachedProperties();
     QVERIFY(attached);
@@ -1280,7 +1280,7 @@ void tst_StyleKit::onlyLoadTheCurrentStyle()
 
     QFont font3;
     font3.setPointSize(39);
-    style3.fonts()->setButton(font3);
+    style3.button()->text()->setFont(font3);
 
     QQStyleKit::qmlAttachedProperties()->setStyle(&style2);
     QCOMPARE(QQStyleKitStyle::current(), &style2);
@@ -1338,8 +1338,8 @@ void tst_StyleKit::loadExplicitStyleEvenIfNotCurrent()
     currentFont.setPointSize(13);
     QFont explicitFont;
     explicitFont.setPointSize(26);
-    currentStyle.fonts()->setButton(currentFont);
-    explicitStyle.fonts()->setButton(explicitFont);
+    currentStyle.button()->text()->setFont(currentFont);
+    explicitStyle.button()->text()->setFont(explicitFont);
 
     QQStyleKit::qmlAttachedProperties()->setStyle(&currentStyle);
     currentStyle.componentComplete();
@@ -2537,12 +2537,6 @@ void tst_StyleKit::textFontPropagation()
     reader.setControlTypeAndState(QQStyleKitReader::ControlType::Button,
                                   QQSK::StateFlag::Hovered | QQSK::StateFlag::Pressed);
     QVERIFY(!reader.text()->font().bold());
-
-    // Style.fonts is the lowest style layer
-    reader.setControlTypeAndState(QQStyleKitReader::ControlType::Button, QQSK::StateFlag::Normal);
-    QVERIFY(reader.text()->font().underline());
-    QVERIFY(reader.global()->text()->font().underline());
-    QCOMPARE(reader.global()->text()->font().pixelSize(), 13);
 
     // Only the levels that apply to the type contribute
     reader.setControlTypeAndState(QQStyleKitReader::ControlType::RadioButton, QQSK::StateFlag::Normal);

@@ -7,19 +7,15 @@ import Qt.labs.StyleKit
 Style {
     id: style
 
-    fonts {
-        system {
-            family: "Courier New"
-            pointSize: 12
-        }
-        textField.bold: true
-        label.bold: true
-    }
-
     control {
         // 'control' is the fallback for all the controls. Any properties that are not
         // overridden by a specific control underneath will be read from here instead.
         padding: 8
+
+        text.font {
+            family: "Courier New"
+            pointSize: 12
+        }
 
         background {
             // Disable drop shadow on the background by default, and enable it per
@@ -273,6 +269,10 @@ Style {
             width: 200
         }
     }
+
+    textField.text.font.bold: true
+
+    label.text.font.bold: true
 
     // You can define one or more StyleVariations that can be enabled from the
     // application using the attached 'StyleVariation.variations' property.
