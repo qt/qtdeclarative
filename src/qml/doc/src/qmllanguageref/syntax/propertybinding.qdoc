@@ -217,7 +217,8 @@ Item {
 }
 \endqml
 
-\note The value of \c this is not defined outside of property bindings.
+\note In QML binding expressions, signal handlers, and declared functions,
+\c this refers to the scope object; elsewhere its value is undefined.
 See \l {JavaScript Environment Restrictions} for details.
 */
 
