@@ -26,8 +26,9 @@
 
     \snippet src_qmltest_qquicktest_snippet.cpp 1
 
-    \note The macro assumes that your test sources are in the current
-    directory, unless the \c QUICK_TEST_SOURCE_DIR environment variable is set.
+    \note By default, the macro looks for the QML test files in the current
+    working directory. To use a different directory, pass its path in
+    the \c QUICK_TEST_SOURCE_DIR preprocessor macro at compile time.
 
     \sa QUICK_TEST_MAIN_WITH_SETUP(), {Running Qt Quick Tests}
 
@@ -46,7 +47,8 @@
     additional setup code to execute before running the QML test.
 
     \note The macro assumes that your test sources are in the current
-    directory, unless the \c QUICK_TEST_SOURCE_DIR environment variable is set.
+    directory, unless the \c QUICK_TEST_SOURCE_DIR preprocessor macro is
+    defined.
 
     The following snippet demonstrates the use of this macro:
 
