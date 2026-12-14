@@ -483,7 +483,7 @@ void fillUniformArrayFromImage(float* array, const QImage& img, int size)
     \li a sprite-based animation
     \endlist
 
-    ImageParticles implictly share data on particles if multiple ImageParticles are painting
+    ImageParticles implicitly share data on particles if multiple ImageParticles are painting
     the same logical particle group. This is broken down along the four capabilities listed
     above. So if one ImageParticle defines data for rendering the particles in one of those
     capabilities, and the other does not, then both will draw the particles the same in that

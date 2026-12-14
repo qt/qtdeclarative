@@ -529,7 +529,8 @@ These databases are user-specific and QML-specific, but accessible to all QML ap
 They are stored in the \c Databases subdirectory
 of QQmlEngine::offlineStoragePath(), currently as SQLite databases.
 
-Database connections are automatically closed during Javascript garbage collection.
+Database connections are automatically closed during JavaScript garbage
+collection.
 
 The API can be used from JavaScript functions in your QML:
 

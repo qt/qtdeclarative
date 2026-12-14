@@ -254,7 +254,7 @@ precautionary measure, as not all combinations of OpenGL drivers and windowing
 systems have been tested.
 
 On macOS and OpenGL, the threaded render loop is not supported when building
-with XCode 10 (10.14 SDK) or later, since this opts in to layer-backed views on
+with Xcode 10 (10.14 SDK) or later, since this opts in to layer-backed views on
 macOS 10.14. You can build with Xcode 9 (10.13 SDK) to opt out of
 layer-backing, in which case the threaded render loop is available and used by
 default. There is no such restriction with Metal.

@@ -92,11 +92,12 @@ QT_BEGIN_NAMESPACE
 
     \list
     \li All window managers and independent tray implementations for X11 that implement the
-        \l{http://standards.freedesktop.org/systemtray-spec/systemtray-spec-0.2.html}
+        \l{https://specifications.freedesktop.org/systemtray/latest/}
         {freedesktop.org XEmbed system tray specification}.
     \li All desktop environments that implement the
-        \l{http://www.freedesktop.org/wiki/Specifications/StatusNotifierItem/StatusNotifierItem}
-        {freedesktop.org D-Bus StatusNotifierItem specification}, including recent versions of KDE and Unity.
+        \l{https://specifications.freedesktop.org/status-notifier-item/latest/}
+        {freedesktop.org D-Bus StatusNotifierItem specification}, including
+        recent versions of KDE and Unity.
     \li All supported versions of macOS. Note that the Growl notification system must be installed
         for showMessage() to display messages on OS X prior to 10.8 (Mountain Lion).
     \endlist

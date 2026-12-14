@@ -90,7 +90,7 @@ DEFINE_BOOL_CONFIG_OPTION(qmlParticlesDebug, QML_PARTICLES_DEBUG)
     paused.
 
     The simulation will automatically pause if it detects that there are no live particles
-    left, and unpause when new live particles are added.
+    left, and resume when new live particles are added.
 
     It can also be controlled with the pause() and resume() methods.
 */

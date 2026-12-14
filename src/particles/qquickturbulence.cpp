@@ -26,7 +26,7 @@ QT_BEGIN_NAMESPACE
     Turbulence requires a fixed size. Unlike other affectors, a 0x0 Turbulence element
     will affect no particles.
 
-    The source should be relatively smooth black and white noise, such as perlin noise.
+    The source should be relatively smooth black and white noise, such as Perlin noise.
 */
 /*!
     \qmlproperty real QtQuick.Particles::Turbulence::strength
@@ -42,7 +42,7 @@ QT_BEGIN_NAMESPACE
     so equal or larger sizes will give better results. Tweaking this image is the only way to tweak
     behavior such as where vortices are or how many exist.
 
-    The source should be a relatively smooth black and white noise image, such as perlin noise.
+    The source should be a relatively smooth black and white noise image, such as Perlin noise.
     A default image will be used if none is provided.
 */
 

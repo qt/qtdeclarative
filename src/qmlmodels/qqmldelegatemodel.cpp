@@ -3136,7 +3136,7 @@ void QQmlDelegateModelGroup::setDefaultInclude(bool include)
 /*!
     \qmlmethod var QtQml.Models::DelegateModelGroup::get(int index)
 
-    Returns a javascript object describing the item at \a index in the group.
+    Returns a JavaScript object describing the item at \a index in the group.
 
     The returned object contains the same information that is available to a delegate from the
     DelegateModel attached as well as the model for that item.  It has the properties:

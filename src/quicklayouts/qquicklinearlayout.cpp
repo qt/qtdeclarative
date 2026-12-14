@@ -631,7 +631,7 @@ void QQuickGridLayout::setFlow(QQuickGridLayout::Flow flow)
     \l{Layout.minimumWidth},
     \l{Layout.preferredWidth} and
     \l{Layout.maximumWidth} in this mode but might make
-    compromisses to fullfill the requirements of all items.
+    compromises to fulfill the requirements of all items.
 
     Default value is \c false.
 
@@ -661,7 +661,7 @@ void QQuickGridLayout::setUniformCellWidths(bool uniformCellWidths)
     uniform Height. The layout aims to respect
     \l{Layout.minimumHeight}, \l{Layout.preferredHeight} and
     \l{Layout.maximumHeight} in this mode but might make
-    compromises to fullfill the requirements of all items.
+    compromises to fulfill the requirements of all items.
 
     Default value is \c false.
 

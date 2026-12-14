@@ -127,7 +127,7 @@ void QQmlXmlListModelRole::setName(const QString &name)
     empty. In this case the attribute of the top level XML element of the query
     will be read.
 
-    For example, if you have the following xml document:
+    For example, if you have the following XML document:
 
     \code
     <documents>
@@ -152,11 +152,11 @@ void QQmlXmlListModelRole::setName(const QString &name)
     \endqml
 //! [empty-elementName-example]
 
-    The elementName property can actually contain a path to the nested xml
+    The elementName property can actually contain a path to the nested XML
     element. All the elements in the path must be joined with the \c {'/'}
     character.
 
-    For example, if you have the following xml document:
+    For example, if you have the following XML document:
     \code
     <documents>
         <document>
