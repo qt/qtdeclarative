@@ -779,9 +779,10 @@ void QQuickTextInput::setMaxLength(int ml)
     gets set and unset automatically, when you set the value yourself you must
     keep in mind that your value may be overwritten.
 
-    It can be set directly in script, for example if a KeyProxy might
-    forward keys to it and you desire it to look active when this happens
-    (but without actually giving it active focus).
+    It can be set directly in script, for example when another item forwards
+    key events to the TextInput with \l Keys::forwardTo and you want it to
+    look active when this happens (but without actually giving it active
+    focus).
 
     It should not be set directly on the item, like in the below QML,
     as the specified value will be overridden and lost on focus changes.

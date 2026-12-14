@@ -1384,7 +1384,8 @@ void QQuickTextEdit::moveCursorSelection(int pos, SelectionMode mode)
     If true the text edit shows a cursor.
 
     This property is set and unset when the text edit gets active focus, but it can also
-    be set directly (useful, for example, if a KeyProxy might forward keys to it).
+    be set directly. This is useful, for example, when another item forwards key events
+    to the text edit with \l Keys::forwardTo and it should look active while that happens.
 */
 bool QQuickTextEdit::isCursorVisible() const
 {
