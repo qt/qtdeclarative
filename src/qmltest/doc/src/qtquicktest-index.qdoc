@@ -227,9 +227,10 @@
             \li Since
         \row
             \li \c {void applicationAvailable()}
-            \li Called right after the QApplication object was instantiated.
-                Use this function to perform setup that does not require a
-                \l QQmlEngine instance.
+            \li Called right after the application object was instantiated.
+                Unless the application has already created one, this is a
+                \l QGuiApplication. Use this function to perform setup that
+                does not require a \l QQmlEngine instance.
             \li Qt 5.12
         \row
             \li \c {void qmlEngineAvailable(QQmlEngine *)}
