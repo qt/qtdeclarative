@@ -380,7 +380,7 @@ Style {
             }
             text {
                 color: "#cd19ed"
-                pointSize: 2781
+                font.pointSize: 2781
                 padding: 2791
                 leftPadding: 2801
                 rightPadding: 2811
@@ -388,7 +388,7 @@ Style {
                 bottomPadding: 2831
                 first {
                     color: "#d21912"
-                    pointSize: 2851
+                    font.pointSize: 2851
                     padding: 2861
                     leftPadding: 2871
                     rightPadding: 2881
@@ -397,7 +397,7 @@ Style {
                 }
                 second {
                     color: "#d71937"
-                    pointSize: 2921
+                    font.pointSize: 2921
                     padding: 2931
                     leftPadding: 2941
                     rightPadding: 2951
@@ -745,7 +745,7 @@ Style {
             }
             text {
                 color: "#cd32ed"
-                pointSize: 2782
+                font.pointSize: 2782
                 padding: 2792
                 leftPadding: 2802
                 rightPadding: 2812
@@ -753,7 +753,7 @@ Style {
                 bottomPadding: 2832
                 first {
                     color: "#d23212"
-                    pointSize: 2852
+                    font.pointSize: 2852
                     padding: 2862
                     leftPadding: 2872
                     rightPadding: 2882
@@ -762,7 +762,7 @@ Style {
                 }
                 second {
                     color: "#d73237"
-                    pointSize: 2922
+                    font.pointSize: 2922
                     padding: 2932
                     leftPadding: 2942
                     rightPadding: 2952
@@ -1089,7 +1089,7 @@ Style {
             }
             text {
                 color: "#cd4bed"
-                pointSize: 2783
+                font.pointSize: 2783
                 padding: 2793
                 leftPadding: 2803
                 rightPadding: 2813
@@ -1097,7 +1097,7 @@ Style {
                 bottomPadding: 2833
                 first {
                     color: "#d24b12"
-                    pointSize: 2853
+                    font.pointSize: 2853
                     padding: 2863
                     leftPadding: 2873
                     rightPadding: 2883
@@ -1106,7 +1106,7 @@ Style {
                 }
                 second {
                     color: "#d74b37"
-                    pointSize: 2923
+                    font.pointSize: 2923
                     padding: 2933
                     leftPadding: 2943
                     rightPadding: 2953
@@ -1403,7 +1403,7 @@ Style {
         }
         text {
             color: "#cd64ed"
-            pointSize: 2784
+            font.pointSize: 2784
             padding: 2794
             leftPadding: 2804
             rightPadding: 2814
@@ -1411,7 +1411,7 @@ Style {
             bottomPadding: 2834
             first {
                 color: "#d26412"
-                pointSize: 2854
+                font.pointSize: 2854
                 padding: 2864
                 leftPadding: 2874
                 rightPadding: 2884
@@ -1420,7 +1420,7 @@ Style {
             }
             second {
                 color: "#d76437"
-                pointSize: 2924
+                font.pointSize: 2924
                 padding: 2934
                 leftPadding: 2944
                 rightPadding: 2954
@@ -1685,7 +1685,7 @@ Style {
         }
         text {
             color: "#cd7ded"
-            pointSize: 2785
+            font.pointSize: 2785
             padding: 2795
             leftPadding: 2805
             rightPadding: 2815
@@ -1693,7 +1693,7 @@ Style {
             bottomPadding: 2835
             first {
                 color: "#d27d12"
-                pointSize: 2855
+                font.pointSize: 2855
                 padding: 2865
                 leftPadding: 2875
                 rightPadding: 2885
@@ -1702,7 +1702,7 @@ Style {
             }
             second {
                 color: "#d77d37"
-                pointSize: 2925
+                font.pointSize: 2925
                 padding: 2935
                 leftPadding: 2945
                 rightPadding: 2955
@@ -1936,7 +1936,7 @@ Style {
         }
         text {
             color: "#cd96ed"
-            pointSize: 2786
+            font.pointSize: 2786
             padding: 2796
             leftPadding: 2806
             rightPadding: 2816
@@ -1944,7 +1944,7 @@ Style {
             bottomPadding: 2836
             first {
                 color: "#d29612"
-                pointSize: 2856
+                font.pointSize: 2856
                 padding: 2866
                 leftPadding: 2876
                 rightPadding: 2886
@@ -1953,7 +1953,7 @@ Style {
             }
             second {
                 color: "#d79637"
-                pointSize: 2926
+                font.pointSize: 2926
                 padding: 2936
                 leftPadding: 2946
                 rightPadding: 2956
@@ -2137,7 +2137,7 @@ Style {
             }
             text {
                 color: "#cdafed" // final assignment
-                pointSize: 2787
+                font.pointSize: 2787
                 padding: 2797
                 leftPadding: 2807
                 rightPadding: 2817
@@ -2145,7 +2145,7 @@ Style {
                 bottomPadding: 2837
                 first {
                     color: "#d2af12" // final assignment
-                    pointSize: 2857
+                    font.pointSize: 2857
                     padding: 2867
                     leftPadding: 2877
                     rightPadding: 2887
@@ -2154,7 +2154,7 @@ Style {
                 }
                 second {
                     color: "#d7af37" // final assignment
-                    pointSize: 2927
+                    font.pointSize: 2927
                     padding: 2937
                     leftPadding: 2947
                     rightPadding: 2957
@@ -2286,14 +2286,14 @@ Style {
                 }
             }
             text {
-                pointSize: 2788 // final assignment
+                font.pointSize: 2788 // final assignment
                 padding: 2798
                 leftPadding: 2808
                 rightPadding: 2818
                 topPadding: 2828
                 bottomPadding: 2838
                 first {
-                    pointSize: 2858 // final assignment
+                    font.pointSize: 2858 // final assignment
                     padding: 2868
                     leftPadding: 2878
                     rightPadding: 2888
@@ -2301,7 +2301,7 @@ Style {
                     bottomPadding: 2908
                 }
                 second {
-                    pointSize: 2928 // final assignment
+                    font.pointSize: 2928 // final assignment
                     padding: 2938
                     leftPadding: 2948
                     rightPadding: 2958

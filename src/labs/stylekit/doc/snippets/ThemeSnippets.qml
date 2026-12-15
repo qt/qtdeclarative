@@ -50,7 +50,7 @@ ApplicationWindow {
             theme: Theme {
                 control {
                     text.color: "black"
-                    text.bold: true
+                    text.font.bold: true
                     background.color: "white"
                     background.border.color: "black"
                     background.border.width: 3

@@ -149,7 +149,7 @@ Style {
     groupBox {
         background.topMargin: 20
         background.height: 30
-        text.bold: true
+        text.font.bold: true
     }
 
     menu {
@@ -162,7 +162,7 @@ Style {
     }
 
     menuBarItem {
-        text.bold: true
+        text.font.bold: true
         background {
             height: 30
             width: 30
@@ -687,7 +687,7 @@ Style {
                     gradient: null
                 }
 
-                text.bold: true
+                text.font.bold: true
 
                 hovered {
                     background.border.width: 4
@@ -806,7 +806,7 @@ Style {
             itemDelegate {
                 background.border.width: 0
                 hovered.background.border.width: 2
-                hovered.text.bold: true
+                hovered.text.font.bold: true
             }
 
             scrollBar {
@@ -879,7 +879,7 @@ Style {
 
                 text {
                     color: "#1c261c"
-                    bold: true
+                    font.bold: true
                 }
 
                 hovered {

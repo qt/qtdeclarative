@@ -200,7 +200,7 @@ ApplicationWindow {
         //! [dayOfWeekRow]
         dayOfWeekRow {
             text {
-                bold: true
+                font.bold: true
                 alignment: Qt.AlignHCenter | Qt.AlignVCenter
             }
             background {
@@ -1094,7 +1094,7 @@ ApplicationWindow {
         //! [weekNumberColumn]
         weekNumberColumn {
             text {
-                bold: true
+                font.bold: true
                 alignment: Qt.AlignHCenter | Qt.AlignVCenter
             }
 

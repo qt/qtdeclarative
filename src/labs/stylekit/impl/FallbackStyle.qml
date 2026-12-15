@@ -187,7 +187,7 @@ BaseStyle {
 
     dayOfWeekRow {
         text {
-            bold: true
+            font.bold: true
             alignment: Qt.AlignHCenter | Qt.AlignVCenter
         }
         background {
@@ -901,7 +901,7 @@ BaseStyle {
 
     weekNumberColumn {
         text {
-            bold: true
+            font.bold: true
             alignment: Qt.AlignHCenter | Qt.AlignVCenter
         }
         background {

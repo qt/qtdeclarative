@@ -1865,7 +1865,7 @@ void tst_StyleKit::propagationThemeStyleFallbackStyle()
         const QQStyleKitTextProperties *d = reader.text();
         QVERIFY(d);
         QCOMPARE(d->color(), color(41, 7));
-        QCOMPARE(d->pointSize(), num(278, 8));
+        QCOMPARE(d->font().pointSizeF(), num(278, 8));
         QCOMPARE(d->padding(), num(279, 9));
         QCOMPARE(d->leftPadding(), num(280, 9));
         QCOMPARE(d->rightPadding(), num(281, 9));
@@ -1878,7 +1878,7 @@ void tst_StyleKit::propagationThemeStyleFallbackStyle()
         const QQStyleKitTextProperties *d = reader.text()->first();
         QVERIFY(d);
         QCOMPARE(d->color(), color(42, 7));
-        QCOMPARE(d->pointSize(), num(285, 8));
+        QCOMPARE(d->font().pointSizeF(), num(285, 8));
         QCOMPARE(d->padding(), num(286, 9));
         QCOMPARE(d->leftPadding(), num(287, 9));
         QCOMPARE(d->rightPadding(), num(288, 9));
@@ -1891,7 +1891,7 @@ void tst_StyleKit::propagationThemeStyleFallbackStyle()
         const QQStyleKitTextProperties *d = reader.text()->second();
         QVERIFY(d);
         QCOMPARE(d->color(), color(43, 7));
-        QCOMPARE(d->pointSize(), num(292, 8));
+        QCOMPARE(d->font().pointSizeF(), num(292, 8));
         QCOMPARE(d->padding(), num(293, 9));
         QCOMPARE(d->leftPadding(), num(294, 9));
         QCOMPARE(d->rightPadding(), num(295, 9));
@@ -2454,9 +2454,9 @@ void tst_StyleKit::controlProperties()
         QVERIFY(t);
         QCOMPARE(t->color(), QColor(209, 10 + c, 151));
         QCOMPARE(t->alignment(), alignmentAt(10 + stateIndex));
-        QCOMPARE(t->bold(), flip);
-        QCOMPARE(t->italic(), !flip);
-        QCOMPARE(t->pointSize(), n + 1101);
+        QCOMPARE(t->font().bold(), flip);
+        QCOMPARE(t->font().italic(), !flip);
+        QCOMPARE(t->font().pointSizeF(), n + 1101);
         QCOMPARE(t->padding(), n + 1102);
         QCOMPARE(t->leftPadding(), n + 1103);
         QCOMPARE(t->rightPadding(), n + 1104);
@@ -2470,9 +2470,9 @@ void tst_StyleKit::controlProperties()
         QVERIFY(t);
         QCOMPARE(t->color(), QColor(228, 10 + c, 188));
         QCOMPARE(t->alignment(), alignmentAt(11 + stateIndex));
-        QCOMPARE(t->bold(), !flip);
-        QCOMPARE(t->italic(), flip);
-        QCOMPARE(t->pointSize(), n + 1201);
+        QCOMPARE(t->font().bold(), !flip);
+        QCOMPARE(t->font().italic(), flip);
+        QCOMPARE(t->font().pointSizeF(), n + 1201);
         QCOMPARE(t->padding(), n + 1202);
         QCOMPARE(t->leftPadding(), n + 1203);
         QCOMPARE(t->rightPadding(), n + 1204);
@@ -2486,9 +2486,9 @@ void tst_StyleKit::controlProperties()
         QVERIFY(t);
         QCOMPARE(t->color(), QColor(247, 10 + c, 225));
         QCOMPARE(t->alignment(), alignmentAt(12 + stateIndex));
-        QCOMPARE(t->bold(), flip);
-        QCOMPARE(t->italic(), !flip);
-        QCOMPARE(t->pointSize(), n + 1301);
+        QCOMPARE(t->font().bold(), flip);
+        QCOMPARE(t->font().italic(), !flip);
+        QCOMPARE(t->font().pointSizeF(), n + 1301);
         QCOMPARE(t->padding(), n + 1302);
         QCOMPARE(t->leftPadding(), n + 1303);
         QCOMPARE(t->rightPadding(), n + 1304);
@@ -2515,10 +2515,6 @@ void tst_StyleKit::textFontPropagation()
     QCOMPARE(font.letterSpacing(), 2);
     QCOMPARE(font.capitalization(), QFont::AllUppercase);
 
-    // The deprecated properties read from the font
-    QVERIFY(!reader.text()->bold());
-    QVERIFY(reader.text()->italic());
-
     // Sub types fall back to text
     font = reader.text()->first()->font();
     QCOMPARE(font.pixelSize(), 17);
@@ -2533,7 +2529,7 @@ void tst_StyleKit::textFontPropagation()
     QCOMPARE(font.family(), u"Inter"_s);
     QCOMPARE(font.pixelSize(), 13);
 
-    // The more specific state wins, also when set with the deprecated property
+    // The more specific state wins
     reader.setControlTypeAndState(QQStyleKitReader::ControlType::Button,
                                   QQSK::StateFlag::Hovered | QQSK::StateFlag::Pressed);
     QVERIFY(!reader.text()->font().bold());
@@ -2553,13 +2549,12 @@ void tst_StyleKit::textFontPropagation()
 
     reader.setControlType(QQStyleKitReader::ControlType::CheckBox);
     QCOMPARE(reader.text()->font().pointSizeF(), 20);
-    QCOMPARE(reader.text()->pointSize(), 20);
 }
 
 void tst_StyleKit::textFontChanged()
 {
     // Changing a font in the style notifies the relevant StyleReaders, also when only the
-    // resolve mask changes, and also through the deprecated properties.
+    // resolve mask changes.
     QQStyleKitStyle style;
     style.componentComplete();
     QVERIFY(style.loaded());
@@ -2570,9 +2565,6 @@ void tst_StyleKit::textFontChanged()
     reader.setCompleted(true);
 
     QSignalSpy fontChangedSpy(reader.text(), &QQStyleKitTextProperties::fontChanged);
-    QSignalSpy boldChangedSpy(reader.text(), &QQStyleKitTextProperties::boldChanged);
-    QVERIFY(fontChangedSpy.isValid());
-    QVERIFY(boldChangedSpy.isValid());
 
     QFont family;
     family.setFamily(u"Inter"_s);
@@ -2593,11 +2585,12 @@ void tst_StyleKit::textFontChanged()
     QVERIFY(style.control()->text()->font().resolveMask() & QFont::WeightResolved);
     QVERIFY(reader.text()->font().resolveMask() & QFont::WeightResolved);
 
-    style.button()->text()->setBold(true);
-    QVERIFY(reader.text()->bold());
+    QFont bold;
+    bold.setBold(true);
+    style.button()->text()->setFont(bold);
+    QVERIFY(reader.text()->font().bold());
     QCOMPARE(reader.text()->font().family(), u"Inter"_s);
     QCOMPARE(fontChangedSpy.count(), 3);
-    QCOMPARE(boldChangedSpy.count(), 3);
 
     // The style keeps only what was set on that level
     QCOMPARE(style.button()->text()->font().resolveMask(), uint(QFont::WeightResolved));

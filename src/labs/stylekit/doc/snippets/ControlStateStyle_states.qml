@@ -38,7 +38,7 @@ ApplicationWindow {
                         scale: 0.95
                     }
                     text {
-                        bold: true
+                        font.bold: true
                     }
                 }
             }
