@@ -155,7 +155,9 @@ QColor QQuickColor::darker(const QColor &baseColor, double factor) const
  * Returns a color lighter than \a baseColor by the \a factor provided.
  *
  * The function converts the current RGB color to HSV, multiplies the value (V) component
- * by factor and converts the color back to RGB.
+ * by factor and converts the color back to RGB. If the multiplied value exceeds the maximum,
+ * the excess is subtracted from the saturation (S) component, so a large factor brightens
+ * the color towards white rather than only clamping its value.
  *
  * If the factor is greater than 1.0, this functions returns a lighter color. Setting factor to 1.5
  * returns a color that is 50% brighter. If the factor is less than 1.0, the return color is
