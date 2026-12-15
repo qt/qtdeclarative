@@ -1145,8 +1145,11 @@ ReturnedValue QObjectWrapper::virtualResolveLookupGetter(const Object *object, E
         QV4::ScopedValue result(scope, getProperty(
                 engine, This->d(), qobj, property, lookup->forCall ? NoFlag : AttachMethods));
         if (QObjectMethod *method = result->as<QObjectMethod>()) {
+            lookup->releasePropertyCache();
             lookup->qobjectMethodLookup.ic.set(engine, object->internalClass());
             lookup->qobjectMethodLookup.method.set(engine, method->d());
+            lookup->qobjectMethodLookup.propertyCache = nullptr;
+            lookup->qobjectMethodLookup.propertyData = nullptr;
             lookup->call = Lookup::Call::GetterQObjectMethodFallback;
         } else {
             lookup->qobjectFallbackLookup.metaObject = quintptr(qobj->metaObject()) + 1;
