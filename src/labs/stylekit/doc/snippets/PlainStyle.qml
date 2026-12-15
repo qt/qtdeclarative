@@ -34,8 +34,8 @@ Style {
             shadow.verticalOffset: 2
             shadow.horizontalOffset: 2
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-                GradientStop { position: 1.0; color: Qt.alpha("black", 0.2)}
+                GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+                GradientStop { position: 1.0; color: Color.transparent("black", 0.2)}
             }
         }
         pressed.background.scale: 0.95
@@ -67,7 +67,7 @@ Style {
 
     dark: Theme {
         applicationWindow {
-            background.color: Qt.darker("gray", 2.0)
+            background.color: Color.darker("gray", 2.0)
         }
         control {
             text.color: "white"
@@ -78,7 +78,7 @@ Style {
         button {
             background.color: "sandybrown"
             background.shadow.color: "black"
-            hovered.background.color: Qt.darker("sandybrown", 1.2)
+            hovered.background.color: Color.darker("sandybrown", 1.2)
         }
     }
 }
