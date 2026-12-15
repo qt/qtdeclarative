@@ -643,11 +643,15 @@ bool Lookup::setterTwoClasses(Lookup *lookup, ExecutionEngine *engine, Value &ob
         }
 
         if (lookup->call == Call::Setter0MemberData || lookup->call == Call::Setter0Inline) {
+            // Read the newly resolved class before overwriting it. The members overlap.
+            Heap::InternalClass *ic2 = lookup->objectLookup.ic;
+            const uint index2 = lookup->objectLookup.index;
+
             auto engine = ic->engine;
             lookup->objectLookupTwoClasses.ic.set(engine, ic);
-            lookup->objectLookupTwoClasses.ic2.set(engine, ic);
+            lookup->objectLookupTwoClasses.ic2.set(engine, ic2);
             lookup->objectLookupTwoClasses.offset = index;
-            lookup->objectLookupTwoClasses.offset2 = index;
+            lookup->objectLookupTwoClasses.offset2 = index2;
             lookup->call = Call::Setter0Setter0;
             return true;
         }
