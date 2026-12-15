@@ -20,8 +20,12 @@
 #include <QtLanguageServer/private/qlanguageserverspec_p.h>
 #include <QtQmlDom/private/qqmldomitem_p.h>
 
+#include <QtCore/qbytearray.h>
 #include <QtCore/qlist.h>
 #include <QtCore/qmap.h>
+
+#include <optional>
+#include <variant>
 
 QT_BEGIN_NAMESPACE
 
@@ -208,13 +212,60 @@ private:
     std::optional<HighlightsRange> m_range;
 };
 
+// Version of the state that highlights were computed from, Tag tells which state it is
+template <typename Tag>
+struct Version
+{
+    explicit Version(int v) : version(v) { }
+    int version;
+    friend bool operator==(Version a, Version b) { return a.version == b.version; }
+};
+
+struct DomVersionTag;
+struct TextVersionTag;
+// Version of the Dom snapshot that highlights were computed from
+using DomVersion = Version<DomVersionTag>;
+// Version of the text that highlights were computed from
+using TextVersion = Version<TextVersionTag>;
+
+using DocumentVersion = std::variant<std::monostate, DomVersion, TextVersion>;
+// The highlights of one document state
+struct VersionedHighlights
+{
+    // The highlights of a valid document only depend on its Dom, thus DomVersion
+    // Those of an invalid document only on its text, thus TextVersion
+    DocumentVersion version; // empty state: higlights never reused
+    HighlightsContainer highlights;
+};
+
 // Semantic tokens state of one open document
-struct SemanticTokensCache
+class SemanticTokensCache
 {
     quint64 m_resultId = 0;
-    QList<unsigned> m_encodedTokens = { };
-    std::optional<int> validHighlightsVersion = std::nullopt;
-    QmlHighlighting::HighlightsContainer validHighlights;
+    QList<unsigned> m_encodedTokens; // Encoded, every 5 int represents one token
+
+    // highlights of the last valid Dom, shifted to highlight the document while it is invalid
+    std::optional<VersionedHighlights> m_lastValid;
+    // highlights of the current document state, shared by full, delta and range requests
+    std::optional<VersionedHighlights> m_current;
+
+public:
+    const VersionedHighlights &recordLastValidVersionedHighlights(VersionedHighlights value)
+    {
+        return m_lastValid.emplace(std::move(value));
+    }
+    const std::optional<VersionedHighlights> &lastValidVersionedHighlights() const
+    {
+        return m_lastValid;
+    }
+    const VersionedHighlights &recordCurrentVersionedHighlights(VersionedHighlights value)
+    {
+        return m_current.emplace(std::move(value));
+    }
+    const std::optional<VersionedHighlights> &currentVersionedHighlights() const
+    {
+        return m_current;
+    }
     void recordEncodedTokens(const QList<unsigned> &tokens)
     {
         ++m_resultId;
