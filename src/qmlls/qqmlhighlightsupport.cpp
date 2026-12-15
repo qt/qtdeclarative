@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
+#include "qqmlcodemodel_p.h"
+#include "qqmlsemantictokens_p.h"
 #include <qqmlhighlightsupport_p.h>
 #include <qqmldiffer_p.h>
 
@@ -47,7 +49,7 @@ QList<QByteArray> extendedTokenTypesList()
 Returns the highlights of the last valid version of the document, computing them if the cached
 ones belong to another version.
 */
-static const HighlightsContainer &validHighlights(QmlLsp::RegisteredSemanticTokens &cached,
+static const HighlightsContainer &validHighlights(SemanticTokensCache &cached,
                                                   const QmlLsp::OpenDocumentSnapshot &snapshot)
 {
     if (cached.validHighlightsVersion != snapshot.validDocVersion) {
@@ -58,7 +60,7 @@ static const HighlightsContainer &validHighlights(QmlLsp::RegisteredSemanticToke
     return cached.validHighlights;
 }
 
-static QList<unsigned> generateHighlights(QmlLsp::RegisteredSemanticTokens &cached,
+static QList<unsigned> generateHighlights(SemanticTokensCache &cached,
                                           const QmlLsp::OpenDocument &doc,
                                           const std::optional<HighlightsRange> &range,
                                           HighlightingMode mode)
@@ -112,7 +114,7 @@ void SemanticTokenFullHandler::process(
     ResponseScopeGuard guard(result, request->m_response);
     const QByteArray uri = QQmlLSUtils::lspUriToQmlUrl(request->m_parameters.textDocument.uri);
     const auto doc = m_codeModelManager->openDocumentByUrl(uri);
-    auto &cached = m_codeModelManager->registeredTokens(uri);
+    auto &cached = m_codeModelManager->semanticTokensCache(uri);
     const auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
 
     if (encoded.isEmpty())
@@ -150,7 +152,7 @@ void SemanticTokenDeltaHandler::process(
     ResponseScopeGuard guard(result, request->m_response);
     const QByteArray uri = QQmlLSUtils::lspUriToQmlUrl(request->m_parameters.textDocument.uri);
     const auto doc = m_codeModelManager->openDocumentByUrl(uri);
-    auto &cached = m_codeModelManager->registeredTokens(uri);
+    auto &cached = m_codeModelManager->semanticTokensCache(uri);
     const auto encoded = generateHighlights(cached, doc, std::nullopt, m_mode);
 
     if (cached.resultIdString() != request->m_parameters.previousResultId) {
@@ -158,7 +160,7 @@ void SemanticTokenDeltaHandler::process(
         // The client does not have the tokens of our last result: send all tokens
         result = QLspSpecification::SemanticTokens{ cached.resultIdString(), encoded };
     } else {
-        auto edits = QmlHighlighting::Utils::computeDiff(cached.sentTokens, encoded);
+        auto edits = QmlHighlighting::Utils::computeDiff(cached.encodedTokens(), encoded);
         cached.recordEncodedTokens(encoded);
         result =
                 QLspSpecification::SemanticTokensDelta{ cached.resultIdString(), std::move(edits) };
@@ -198,7 +200,7 @@ void SemanticTokenRangeHandler::process(
     int startOffset =
             int(QQmlLSUtils::textOffsetFrom(code, range.start.line, range.start.character));
     int endOffset = int(QQmlLSUtils::textOffsetFrom(code, range.end.line, range.end.character));
-    auto &cached = m_codeModelManager->registeredTokens(uri);
+    auto &cached = m_codeModelManager->semanticTokensCache(uri);
     auto encodedTokens = generateHighlights(
             cached,
             doc,

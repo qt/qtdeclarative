@@ -69,7 +69,7 @@ public:
     const QFactoryLoader &pluginLoader() const { return m_pluginLoader; }
     QByteArray shortestRootUrlForFile(const QByteArray &fileUrl) const;
 
-    RegisteredSemanticTokens &registeredTokens(const QByteArray &);
+    QmlHighlighting::SemanticTokensCache &semanticTokensCache(const QByteArray &);
     void setDocumentationRootPath(const QString &path);
     HelpManager *helpManagerForUrl(const QByteArray &);
 

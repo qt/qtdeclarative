@@ -270,9 +270,10 @@ OpenDocument QQmlCodeModelManager::openDocumentByUrl(const QByteArray &url)
     return findCodeModelForFile(url)->openDocumentByUrl(url);
 }
 
-RegisteredSemanticTokens &QQmlCodeModelManager::registeredTokens(const QByteArray &url)
+QmlHighlighting::SemanticTokensCache &
+QQmlCodeModelManager::semanticTokensCache(const QByteArray &url)
 {
-    return findCodeModelForFile(url)->registeredTokens(url);
+    return findCodeModelForFile(url)->semanticTokensCache(url);
 }
 
 void QQmlCodeModelManager::closeOpenFile(const QByteArray &url)

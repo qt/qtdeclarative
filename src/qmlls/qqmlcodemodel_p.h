@@ -61,23 +61,6 @@ public:
     std::shared_ptr<Utils::TextDocument> textDocument;
 };
 
-// Semantic tokens state of one open document
-struct RegisteredSemanticTokens
-{
-    quint64 resultId = 0;
-    QList<unsigned> sentTokens;
-    std::optional<int> validHighlightsVersion;
-    QmlHighlighting::HighlightsContainer validHighlights;
-
-    void recordEncodedTokens(const QList<unsigned> &tokens)
-    {
-        ++resultId;
-        sentTokens = tokens;
-    }
-
-    QByteArray resultIdString() const { return QByteArray::number(resultId); }
-};
-
 struct ModuleSetting
 {
     auto asTuple() const { return std::make_tuple(sourceFolder, importPaths, resourceFiles); }
@@ -166,7 +149,7 @@ public:
     void disableCMakeCalls();
     void tryEnableCMakeCalls(QProcessScheduler *scheduler);
 
-    RegisteredSemanticTokens &registeredTokens(const QByteArray &url);
+    QmlHighlighting::SemanticTokensCache &semanticTokensCache(const QByteArray &url);
     QString documentationRootPath() const
     {
         QMutexLocker l(&m_mutex);
@@ -247,7 +230,8 @@ private:
     QHash<QString, QByteArray> m_path2url;
     QHash<QByteArray, OpenDocument> m_openDocuments;
     QFileSystemWatcher m_cppFileWatcher;
-    std::unordered_map<QByteArray, RegisteredSemanticTokens> m_tokens;  // per open document
+    std::unordered_map<QByteArray, QmlHighlighting::SemanticTokensCache>
+            m_cachedSemanticTokens; // per open document
     QString m_documentationRootPath;
     QSet<QString> m_ignoreForWatching;
     int m_nUpdateInProgress = 0;
