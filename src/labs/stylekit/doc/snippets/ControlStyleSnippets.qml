@@ -43,8 +43,8 @@ ApplicationWindow {
                 shadow.color: "gray"
                 color: "lightsteelblue"
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-                    GradientStop { position: 1.0; color: Qt.alpha("black", 0.2)}
+                    GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+                    GradientStop { position: 1.0; color: Color.transparent("black", 0.2)}
                 }
             }
             hovered {

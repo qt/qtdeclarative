@@ -16,12 +16,12 @@ ApplicationWindow {
         //! [color and gradient]
         button {
             background.gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha("black", 0.0)}
-                GradientStop { position: 1.0; color: Qt.alpha("black", 0.2)}
+                GradientStop { position: 0.0; color: Color.transparent("black", 0.0)}
+                GradientStop { position: 1.0; color: Color.transparent("black", 0.2)}
             }
             background.color: "lightsteelblue"
-            hovered.background.color: Qt.darker("lightsteelblue", 1.1)
-            pressed.background.color: Qt.darker("lightsteelblue", 1.2)
+            hovered.background.color: Color.darker("lightsteelblue", 1.1)
+            pressed.background.color: Color.darker("lightsteelblue", 1.2)
         }
         //! [color and gradient]
     }
