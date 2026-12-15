@@ -420,7 +420,7 @@ Style {
             itemDelegate {
                 background.border.width: 0
                 hovered.background.border.width: 2
-                hovered.text.bold: false
+                hovered.text.font.bold: true
             }
 
             scrollBar {
@@ -461,7 +461,7 @@ Style {
 
                 text {
                     color: "#1c261c"
-                    bold: true
+                    font.bold: true
                 }
 
                 disabled.text.color: "lightgray"

@@ -497,9 +497,9 @@ Style {
         text {
             color: "#d10a97"
             alignment: Qt.AlignHCenter | Qt.AlignTop
-            bold: false
-            italic: true
-            pointSize: 1101
+            font.bold: false
+            font.italic: true
+            font.pointSize: 1101
             padding: 1102
             leftPadding: 1103
             rightPadding: 1104
@@ -509,9 +509,9 @@ Style {
             first {
                 color: "#e40abc"
                 alignment: Qt.AlignJustify | Qt.AlignBottom
-                bold: true
-                italic: false
-                pointSize: 1201
+                font.bold: true
+                font.italic: false
+                font.pointSize: 1201
                 padding: 1202
                 leftPadding: 1203
                 rightPadding: 1204
@@ -522,9 +522,9 @@ Style {
             second {
                 color: "#f70ae1"
                 alignment: Qt.AlignLeft | Qt.AlignBaseline
-                bold: false
-                italic: true
-                pointSize: 1301
+                font.bold: false
+                font.italic: true
+                font.pointSize: 1301
                 padding: 1302
                 leftPadding: 1303
                 rightPadding: 1304
@@ -1025,9 +1025,9 @@ Style {
             text {
                 color: "#d10f97"
                 alignment: Qt.AlignJustify | Qt.AlignBottom
-                bold: true
-                italic: false
-                pointSize: 11101
+                font.bold: true
+                font.italic: false
+                font.pointSize: 11101
                 padding: 11102
                 leftPadding: 11103
                 rightPadding: 11104
@@ -1037,9 +1037,9 @@ Style {
                 first {
                     color: "#e40fbc"
                     alignment: Qt.AlignLeft | Qt.AlignBaseline
-                    bold: false
-                    italic: true
-                    pointSize: 11201
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 11201
                     padding: 11202
                     leftPadding: 11203
                     rightPadding: 11204
@@ -1050,9 +1050,9 @@ Style {
                 second {
                     color: "#f70fe1"
                     alignment: Qt.AlignRight | Qt.AlignTop
-                    bold: true
-                    italic: false
-                    pointSize: 11301
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 11301
                     padding: 11302
                     leftPadding: 11303
                     rightPadding: 11304
@@ -1554,9 +1554,9 @@ Style {
             text {
                 color: "#d11497"
                 alignment: Qt.AlignLeft | Qt.AlignBaseline
-                bold: false
-                italic: true
-                pointSize: 21101
+                font.bold: false
+                font.italic: true
+                font.pointSize: 21101
                 padding: 21102
                 leftPadding: 21103
                 rightPadding: 21104
@@ -1566,9 +1566,9 @@ Style {
                 first {
                     color: "#e414bc"
                     alignment: Qt.AlignRight | Qt.AlignTop
-                    bold: true
-                    italic: false
-                    pointSize: 21201
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 21201
                     padding: 21202
                     leftPadding: 21203
                     rightPadding: 21204
@@ -1579,9 +1579,9 @@ Style {
                 second {
                     color: "#f714e1"
                     alignment: Qt.AlignHCenter | Qt.AlignBottom
-                    bold: false
-                    italic: true
-                    pointSize: 21301
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 21301
                     padding: 21302
                     leftPadding: 21303
                     rightPadding: 21304
@@ -2083,9 +2083,9 @@ Style {
             text {
                 color: "#d11997"
                 alignment: Qt.AlignRight | Qt.AlignTop
-                bold: true
-                italic: false
-                pointSize: 31101
+                font.bold: true
+                font.italic: false
+                font.pointSize: 31101
                 padding: 31102
                 leftPadding: 31103
                 rightPadding: 31104
@@ -2095,9 +2095,9 @@ Style {
                 first {
                     color: "#e419bc"
                     alignment: Qt.AlignHCenter | Qt.AlignBottom
-                    bold: false
-                    italic: true
-                    pointSize: 31201
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 31201
                     padding: 31202
                     leftPadding: 31203
                     rightPadding: 31204
@@ -2108,9 +2108,9 @@ Style {
                 second {
                     color: "#f719e1"
                     alignment: Qt.AlignJustify | Qt.AlignVCenter
-                    bold: true
-                    italic: false
-                    pointSize: 31301
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 31301
                     padding: 31302
                     leftPadding: 31303
                     rightPadding: 31304
@@ -2612,9 +2612,9 @@ Style {
             text {
                 color: "#d11e97"
                 alignment: Qt.AlignHCenter | Qt.AlignBottom
-                bold: false
-                italic: true
-                pointSize: 41101
+                font.bold: false
+                font.italic: true
+                font.pointSize: 41101
                 padding: 41102
                 leftPadding: 41103
                 rightPadding: 41104
@@ -2624,9 +2624,9 @@ Style {
                 first {
                     color: "#e41ebc"
                     alignment: Qt.AlignJustify | Qt.AlignVCenter
-                    bold: true
-                    italic: false
-                    pointSize: 41201
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 41201
                     padding: 41202
                     leftPadding: 41203
                     rightPadding: 41204
@@ -2637,9 +2637,9 @@ Style {
                 second {
                     color: "#f71ee1"
                     alignment: Qt.AlignLeft | Qt.AlignTop
-                    bold: false
-                    italic: true
-                    pointSize: 41301
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 41301
                     padding: 41302
                     leftPadding: 41303
                     rightPadding: 41304
@@ -3141,9 +3141,9 @@ Style {
             text {
                 color: "#d12397"
                 alignment: Qt.AlignJustify | Qt.AlignVCenter
-                bold: true
-                italic: false
-                pointSize: 51101
+                font.bold: true
+                font.italic: false
+                font.pointSize: 51101
                 padding: 51102
                 leftPadding: 51103
                 rightPadding: 51104
@@ -3153,9 +3153,9 @@ Style {
                 first {
                     color: "#e423bc"
                     alignment: Qt.AlignLeft | Qt.AlignTop
-                    bold: false
-                    italic: true
-                    pointSize: 51201
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 51201
                     padding: 51202
                     leftPadding: 51203
                     rightPadding: 51204
@@ -3166,9 +3166,9 @@ Style {
                 second {
                     color: "#f723e1"
                     alignment: Qt.AlignRight | Qt.AlignBottom
-                    bold: true
-                    italic: false
-                    pointSize: 51301
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 51301
                     padding: 51302
                     leftPadding: 51303
                     rightPadding: 51304
@@ -3670,9 +3670,9 @@ Style {
             text {
                 color: "#d12897"
                 alignment: Qt.AlignLeft | Qt.AlignTop
-                bold: false
-                italic: true
-                pointSize: 61101
+                font.bold: false
+                font.italic: true
+                font.pointSize: 61101
                 padding: 61102
                 leftPadding: 61103
                 rightPadding: 61104
@@ -3682,9 +3682,9 @@ Style {
                 first {
                     color: "#e428bc"
                     alignment: Qt.AlignRight | Qt.AlignBottom
-                    bold: true
-                    italic: false
-                    pointSize: 61201
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 61201
                     padding: 61202
                     leftPadding: 61203
                     rightPadding: 61204
@@ -3695,9 +3695,9 @@ Style {
                 second {
                     color: "#f728e1"
                     alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                    bold: false
-                    italic: true
-                    pointSize: 61301
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 61301
                     padding: 61302
                     leftPadding: 61303
                     rightPadding: 61304
@@ -4199,9 +4199,9 @@ Style {
             text {
                 color: "#d12d97"
                 alignment: Qt.AlignRight | Qt.AlignBottom
-                bold: true
-                italic: false
-                pointSize: 71101
+                font.bold: true
+                font.italic: false
+                font.pointSize: 71101
                 padding: 71102
                 leftPadding: 71103
                 rightPadding: 71104
@@ -4211,9 +4211,9 @@ Style {
                 first {
                     color: "#e42dbc"
                     alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                    bold: false
-                    italic: true
-                    pointSize: 71201
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 71201
                     padding: 71202
                     leftPadding: 71203
                     rightPadding: 71204
@@ -4224,9 +4224,9 @@ Style {
                 second {
                     color: "#f72de1"
                     alignment: Qt.AlignJustify | Qt.AlignBaseline
-                    bold: true
-                    italic: false
-                    pointSize: 71301
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 71301
                     padding: 71302
                     leftPadding: 71303
                     rightPadding: 71304
@@ -4728,9 +4728,9 @@ Style {
             text {
                 color: "#d13297"
                 alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                bold: false
-                italic: true
-                pointSize: 81101
+                font.bold: false
+                font.italic: true
+                font.pointSize: 81101
                 padding: 81102
                 leftPadding: 81103
                 rightPadding: 81104
@@ -4740,9 +4740,9 @@ Style {
                 first {
                     color: "#e432bc"
                     alignment: Qt.AlignJustify | Qt.AlignBaseline
-                    bold: true
-                    italic: false
-                    pointSize: 81201
+                    font.bold: true
+                    font.italic: false
+                    font.pointSize: 81201
                     padding: 81202
                     leftPadding: 81203
                     rightPadding: 81204
@@ -4753,9 +4753,9 @@ Style {
                 second {
                     color: "#f732e1"
                     alignment: Qt.AlignLeft | Qt.AlignBottom
-                    bold: false
-                    italic: true
-                    pointSize: 81301
+                    font.bold: false
+                    font.italic: true
+                    font.pointSize: 81301
                     padding: 81302
                     leftPadding: 81303
                     rightPadding: 81304

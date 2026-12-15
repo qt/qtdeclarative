@@ -12,7 +12,7 @@ ApplicationWindow {
 
     StyleKit.style: Style {
         button.pressed.background.color: "magenta"
-        button.hovered.text.bold: true
+        button.hovered.text.font.bold: true
     }
     //! [custom control]
     // Main.qml

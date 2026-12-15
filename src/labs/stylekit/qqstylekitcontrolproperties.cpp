@@ -6,6 +6,8 @@
 #include "qqstylekitcontrolproperties_p.h"
 #include "qqstylekitpropertyresolver_p.h"
 
+#include <QtQml/qqmlinfo.h>
+
 QT_BEGIN_NAMESPACE
 
 // ************* ControlStyleProperties ****************
@@ -861,10 +863,7 @@ QT_BEGIN_NAMESPACE
     TextStyle provides properties for controlling the appearance of
     text labels within a control, such as
     \l color, \l alignment and \l padding,
-    and certain font-related properties such as
-    \l {TextStyle::}{bold},
-    \l {TextStyle::}{italic}, and
-    \l {TextStyle::pointSize}{font size}.
+    and the \l font.
 
     It is available as the \l {ControlStyleProperties::text}{text}
     grouped property on every \l ControlStateStyle.
@@ -883,11 +882,11 @@ QT_BEGIN_NAMESPACE
 
 /*!
     \qmlproperty bool TextStyle::bold
+    \deprecated [6.13] Use \l {TextStyle::font}{font.bold} instead.
 
     Whether the text should be rendered in bold. The default value
     is \c false.
 
-    \sa italic
 */
 
 /*!
@@ -921,17 +920,14 @@ QT_BEGIN_NAMESPACE
 
     Attributes that no style, theme, or variation sets are taken from the
     control's own font.
-
-    \sa bold, italic, pointSize
 */
 
 /*!
     \qmlproperty bool TextStyle::italic
+    \deprecated [6.13] Use \l {TextStyle::font}{font.italic} instead.
 
     Whether the text should be rendered in italic. The default value
     is \c false.
-
-    \sa bold
 */
 
 /*!
@@ -955,6 +951,7 @@ QT_BEGIN_NAMESPACE
 
 /*!
     \qmlproperty real TextStyle::pointSize
+    \deprecated [6.13] Use \l {TextStyle::font}{font.pointSize} instead.
 
     The point size of the text font.
 */
@@ -1964,11 +1961,19 @@ void QQStyleKitTextProperties::setFont(const QFont &font)
 {
     if (setStyleProperty(QQSK::Property::Font, font))
         handleStylePropertiesChanged<QQStyleKitTextProperties>(
-            &QQStyleKitTextProperties::fontChanged,
-            &QQStyleKitTextProperties::boldChanged,
+            &QQStyleKitTextProperties::fontChanged
+#if QT_DEPRECATED_SINCE(6, 13)
+            , &QQStyleKitTextProperties::boldChanged,
             &QQStyleKitTextProperties::italicChanged,
-            &QQStyleKitTextProperties::pointSizeChanged);
+            &QQStyleKitTextProperties::pointSizeChanged
+#endif
+            );
 }
+
+#if QT_DEPRECATED_SINCE(6, 13)
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
 
 bool QQStyleKitTextProperties::bold() const
 {
@@ -1977,6 +1982,8 @@ bool QQStyleKitTextProperties::bold() const
 
 void QQStyleKitTextProperties::setBold(bool bold)
 {
+    qmlWarning(this) << "'bold' is deprecated and will be removed in a future release. "
+                        "Use the 'font' property of TextStyle instead.";
     QFont f = font();
     f.setBold(bold);
     setFont(f);
@@ -1989,6 +1996,8 @@ bool QQStyleKitTextProperties::italic() const
 
 void QQStyleKitTextProperties::setItalic(bool italic)
 {
+    qmlWarning(this) << "'italic' is deprecated and will be removed in a future release. "
+                        "Use the 'font' property of TextStyle instead.";
     QFont f = font();
     f.setItalic(italic);
     setFont(f);
@@ -2001,10 +2010,16 @@ qreal QQStyleKitTextProperties::pointSize() const
 
 void QQStyleKitTextProperties::setPointSize(qreal pointSize)
 {
+    qmlWarning(this) << "'pointSize' is deprecated and will be removed in a future release. "
+                        "Use the 'font' property of TextStyle instead.";
     QFont f = font();
     f.setPointSizeF(pointSize);
     setFont(f);
 }
+
+QT_WARNING_POP
+
+#endif // QT_DEPRECATED_SINCE(6, 13)
 
 qreal QQStyleKitTextProperties::padding() const
 {
@@ -2079,9 +2094,11 @@ QQStyleKitTextProperties *QQStyleKitTextProperties::second() const
 void QQStyleKitTextProperties::emitFontChanged()
 {
     emit fontChanged();
+#if QT_DEPRECATED_SINCE(6, 13)
     emit boldChanged();
     emit italicChanged();
     emit pointSizeChanged();
+#endif
     if (m_first)
         m_first->emitFontChanged();
     if (m_second)

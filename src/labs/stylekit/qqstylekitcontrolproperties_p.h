@@ -516,9 +516,11 @@ class Q_LABSSTYLEKIT_EXPORT QQStyleKitTextProperties : public QQStyleKitProperty
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged FINAL)
     Q_PROPERTY(Qt::Alignment alignment READ alignment WRITE setAlignment NOTIFY alignmentChanged FINAL)
     Q_PROPERTY(QFont font READ font WRITE setFont NOTIFY fontChanged FINAL)
+#if QT_DEPRECATED_SINCE(6, 13)
     Q_PROPERTY(bool bold READ bold WRITE setBold NOTIFY boldChanged FINAL)
     Q_PROPERTY(bool italic READ italic WRITE setItalic NOTIFY italicChanged FINAL)
     Q_PROPERTY(qreal pointSize READ pointSize WRITE setPointSize NOTIFY pointSizeChanged FINAL)
+#endif
     Q_PROPERTY(qreal padding READ padding WRITE setPadding NOTIFY paddingChanged FINAL)
     Q_PROPERTY(qreal leftPadding READ leftPadding WRITE setLeftPadding NOTIFY leftPaddingChanged FINAL)
     Q_PROPERTY(qreal rightPadding READ rightPadding WRITE setRightPadding NOTIFY rightPaddingChanged FINAL)
@@ -544,6 +546,7 @@ public:
     QFont font() const;
     void setFont(const QFont &font);
 
+#if QT_DEPRECATED_SINCE(6, 13)
     bool bold() const;
     void setBold(bool bold);
 
@@ -552,6 +555,7 @@ public:
 
     qreal pointSize() const;
     void setPointSize(qreal pointSize);
+#endif
 
     qreal padding() const;
     void setPadding(qreal padding);
@@ -577,9 +581,11 @@ signals:
     void colorChanged();
     void alignmentChanged();
     void fontChanged();
+#if QT_DEPRECATED_SINCE(6, 13)
     void boldChanged();
     void italicChanged();
     void pointSizeChanged();
+#endif
     void paddingChanged();
     void leftPaddingChanged();
     void rightPaddingChanged();
