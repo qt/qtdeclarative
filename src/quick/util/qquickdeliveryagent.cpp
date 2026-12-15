@@ -1528,6 +1528,14 @@ bool QQuickDeliveryAgentPrivate::deliverTouchCancelEvent(QTouchEvent *event)
     lastMousePosition = {};
     lastMousePositionFromTouch = false;
 
+    // Any compressed touch update still waiting for the next frame belongs
+    // to the cancelled sequence, whose points QtGui has already discarded.
+    if (delayedTouch) {
+        qCDebug(lcTouchCmprs) << "discarding" << delayedTouch.get();
+        delayedTouch.reset();
+        compressedTouchCount = 0;
+    }
+
     return true;
 }
 
