@@ -15,52 +15,80 @@ QT_BEGIN_NAMESPACE
     \inqmlmodule QtQml.Models
     \since 6.10
     \preliminary
-    \brief Sorts data in a \l SortFilterProxyModel based on the evaluation of
-    the designated 'compare' method.
+    \brief Sorts data in a \l SortFilterProxyModel using a comparison
+    function that you define.
 
-    FunctionSorter allows user to define the designated 'compare' method and it
-    will be evaluated to sort the data. The method takes two arguments
-    (lhs and rhs) of the specified parameter type and the data can
-    be accessed as below for evaluation,
+    FunctionSorter sorts the rows of a SortFilterProxyModel by calling a
+    function named \c compare that you declare in the FunctionSorter. The
+    function receives the data of two rows and returns how they compare,
+    much like the comparison function you pass to JavaScript's
+    \c{Array.prototype.sort()}.
+
+    \section1 Defining the compare function
+
+    The \c compare function must meet these requirements:
+
+    \list
+        \li It takes exactly two parameters.
+        \li Both parameters have a type annotation, and both annotations
+            name the same type.
+        \li It has an \c{: int} return type annotation.
+    \endlist
+
+    The parameter type is usually an inline component that declares a
+    property for each role you want to compare. Before each call,
+    FunctionSorter sets every property whose name matches a role name in
+    the source model to that role's data for the row. Properties that don't
+    match a role keep their values.
+
+    Return a negative number if the first row sorts before the second, zero
+    if the rows are equivalent, and a positive number if the first row
+    sorts after the second. This defines ascending order. To reverse it,
+    set \l{Sorter::sortOrder}{sortOrder} to \c Qt.DescendingOrder.
+
+    When \c compare returns zero, the next enabled sorter, in
+    \l{Sorter::priority}{priority} order, decides the order of the two rows.
+    Rows that all sorters consider equivalent keep their order from the
+    source model.
+
+    The following example sorts the rows by the \c age role:
 
     \qml
     SortFilterProxyModel {
         sourceModel: model
         sorters: [
             FunctionSorter {
-                id: functionSorter
                 component RoleData: QtObject {
                     property real age
                 }
                 function compare(lhsData: RoleData, rhsData: RoleData) : int {
-                    return (lhsData.age < rhsData.age) ? -1 : ((lhsData === rhsData.age) ? 0 : 1)
+                    return (lhsData.age < rhsData.age) ? -1 : ((lhsData.age === rhsData.age) ? 0 : 1)
                 }
             }
         ]
     }
     \endqml
 
-    \warning Both parameters of the \c compare method must carry an explicit
-    type annotation, as \c lhsData and \c rhsData do in the example above, and
-    both annotations must resolve to the same type. The \c compare method written
-    the ordinary JavaScript way, without parameter type annotations, e.g.
-    \c{function compare(lhsData, rhsData) : int { ... }}, compiles without
-    any warning but fails with comparision. \l FunctionSorter relies on the annotated
-    type to know what kind of role-data object to instantiate and populate for
-    \c lhsData and \c rhsData; without it, there is nothing to instantiate.
+    When QML creates the FunctionSorter, it checks the \c compare function.
+    If the function doesn't meet the requirements, FunctionSorter prints a
+    warning and treats every pair of rows as equivalent, so other sorters
+    still apply. This includes a function written without type annotations,
+    such as \c{function compare(lhsData, rhsData)}. Without an annotated
+    type, FunctionSorter can't tell which object to create and fill with
+    role data.
 
-    \note The \c{sort} method is deprecated since Qt 6.12. Rename it to \c{compare}.
+    \section1 Updating the sort order
 
-    \note The \c compare function must have exactly two explicitly type-annotated
-    parameters of matching types and an explicit \c{: int} return type. If these
-    requirements are not met, the sorter emits a warning and returns early.
+    FunctionSorter doesn't track properties that \c compare reads from
+    outside its parameters. When such a property changes, call
+    \l{SortFilterProxyModel::invalidateSorter()}{invalidateSorter()} to
+    sort the data again.
 
-    \note The user needs to explicitly invoke
-    \l{SortFilterProxyModel::invalidateSorter} whenever any external qml
-    property used within the designated 'compare' method changes. This behaviour
-    is subject to change in the future, like implicit invalidation and thus the
-    user doesn't need to explicitly invoke
-    \l{SortFilterProxyModel::invalidateSorter}.
+    \section1 Migrating from sort
+
+    Before Qt 6.12, the comparison function was named \c sort. FunctionSorter
+    still accepts a function named \c sort, but prints a deprecation warning.
+    Rename the function to \c compare.
 */
 
 QQmlFunctionSorter::QQmlFunctionSorter(QObject *parent)
