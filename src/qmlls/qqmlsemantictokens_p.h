@@ -210,6 +210,23 @@ private:
     std::optional<HighlightsRange> m_range;
 };
 
+// Semantic tokens state of one open document
+struct SemanticTokensCache
+{
+    quint64 m_resultId = 0;
+    QList<unsigned> m_encodedTokens = { };
+    std::optional<int> validHighlightsVersion = std::nullopt;
+    QmlHighlighting::HighlightsContainer validHighlights;
+    void recordEncodedTokens(const QList<unsigned> &tokens)
+    {
+        ++m_resultId;
+        m_encodedTokens = tokens;
+    }
+
+    const QList<unsigned> &encodedTokens() const { return m_encodedTokens; }
+    QByteArray resultIdString() const { return QByteArray::number(m_resultId); }
+};
+
 } // namespace QmlHighlighting
 
 QT_END_NAMESPACE
