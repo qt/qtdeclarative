@@ -724,6 +724,9 @@ ReturnedValue QQmlContextWrapper::resolveQmlContextPropertyLookupGetter(Lookup *
             hasProperty = true;
             l->qmlContextGlobalLookup.getterTrampoline = l->call;
             l->call = Lookup::Call::ContextGetterInGlobalObject;
+        } else {
+            // Not found. This is still a context lookup, not a global one.
+            l->call = Lookup::Call::ContextGetterGeneric;
         }
     }
     if (!hasProperty)

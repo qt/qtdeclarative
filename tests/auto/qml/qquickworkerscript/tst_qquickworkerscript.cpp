@@ -37,6 +37,7 @@ private slots:
     void scriptError_onCall();
     void script_function();
     void script_var();
+    void script_undefinedGlobal();
     void stressDispose();
     void xmlHttpRequest();
     void remoteScript();
@@ -300,6 +301,21 @@ void tst_QQuickWorkerScript::script_var()
 
     const QMetaObject *mo = worker->metaObject();
     QCOMPARE(mo->property(mo->indexOfProperty("response")).read(worker.get()).toString(), value + " World");
+
+    qApp->processEvents();
+}
+
+void tst_QQuickWorkerScript::script_undefinedGlobal()
+{
+    QQmlComponent component(&m_engine, testFileUrl("worker_undefinedGlobal.qml"));
+    std::unique_ptr<QQuickWorkerScript> worker(qobject_cast<QQuickWorkerScript *>(component.create()));
+    QVERIFY(worker);
+
+    QVERIFY(QMetaObject::invokeMethod(worker.get(), "testSend", Q_ARG(QVariant, QVariant())));
+    waitForEchoMessage(worker.get());
+
+    const QMetaObject *mo = worker->metaObject();
+    QCOMPARE(mo->property(mo->indexOfProperty("response")).read(worker.get()).toInt(), 3);
 
     qApp->processEvents();
 }
