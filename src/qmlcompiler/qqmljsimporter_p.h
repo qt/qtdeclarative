@@ -355,7 +355,7 @@ private:
                        QHash<QString, QList<QQmlJSScope::Export>> *seenExports,
                        QQmlJSImporter::AvailableTypes *types);
     static QTypeRevision resolveImportVersion(const Import &import, QTypeRevision version);
-    void importDependencies(const Import &import, quint8 precedence, AvailableTypes *types,
+    bool importDependencies(const Import &import, quint8 precedence, AvailableTypes *types,
                             const QString &prefix, QTypeRevision resolvedVersion,
                             QTypeRevision searchVersion, bool isDependency);
     QQmlDirParser createQmldirParserForFile(const QString &filename, Import *import);
