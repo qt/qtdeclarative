@@ -288,7 +288,9 @@ void QQmlEnginePrivate::init()
         qRegisterMetaType<QQmlBinding*>();
 
         // Protect the module: We don't want any URL interceptor to mess with the builtins.
-        qmlProtectModule("QML", 1);
+        // Lock all versions, not only 1.x: Imports without a version must not search the file
+        // system for QML either.
+        QQmlMetaType::protectModule(QStringLiteral("QML"), QTypeRevision());
 
         QQmlData::init();
         baseModulesUninitialized = false;

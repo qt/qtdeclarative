@@ -840,12 +840,17 @@ bool QQmlMetaType::protectModule(const QString &uri, QTypeRevision version,
         }
     }
 
+    // Without a major version, or when asked for weak protection, this affects all versions.
+    const QQmlTypeModule::LockLevel level = weakProtectAllVersions
+            ? QQmlTypeModule::LockLevel::Weak
+            : QQmlTypeModule::LockLevel::Strong;
+
     const auto range = std::equal_range(
                 data->uriToModule.begin(), data->uriToModule.end(), uri,
                 std::less<ModuleUri>());
 
     for (auto it = range.first; it != range.second; ++it)
-        (*it)->setLockLevel(QQmlTypeModule::LockLevel::Weak);
+        (*it)->setLockLevel(level);
 
     return range.first != range.second;
 }
