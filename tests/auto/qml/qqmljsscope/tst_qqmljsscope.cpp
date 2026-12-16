@@ -136,6 +136,8 @@ private Q_SLOTS:
     void autoImportVersion();
     void autoImportImplicitDirectory();
     void autoImportMoreSpecificVersion();
+    void autoImportFromModuleWithoutVersions_data();
+    void autoImportFromModuleWithoutVersions();
     void weakPointers();
     void importDirectoryCreatesUnreachableScopes();
     void memberIndexesMatchMetaObject();
@@ -1360,6 +1362,97 @@ void tst_qqmljsscope::autoImportMoreSpecificVersion()
     const QQmlJSScope::ConstPtr thing = imported.type(u"Thing"_s).scope;
     QVERIFY(thing);
     QCOMPARE(thing->filePath(), importPath + u"/Target/Thing20.qml"_s);
+}
+
+void tst_qqmljsscope::autoImportFromModuleWithoutVersions_data()
+{
+    QTest::addColumn<QString>("module");
+    QTest::addColumn<QTypeRevision>("version");
+    QTest::addColumn<bool>("moduleFound");
+    QTest::addColumn<QString>("expectedFile");
+    QTest::addColumn<QString>("dependencyFailure");
+
+    const QTypeRevision none;
+    const QTypeRevision v2 = QTypeRevision::fromMajorVersion(2);
+    const QTypeRevision v20 = QTypeRevision::fromVersion(2, 0);
+    const QTypeRevision v3 = QTypeRevision::fromMajorVersion(3);
+
+    // No plugin, no components, but imports: The engine treats it as pure redirection and
+    // accepts any version.
+    QTest::addRow("redirect") << u"Redirect"_s << none << true << u"Target/Thing25.qml"_s
+                              << QString();
+    QTest::addRow("redirect 2") << u"Redirect"_s << v2 << true << u"Target/Thing25.qml"_s
+                                << QString();
+    QTest::addRow("redirect 2.0") << u"Redirect"_s << v20 << true << u"Target/Thing20.qml"_s
+                                  << QString();
+
+    // Like the engine, fail the import if an "auto" import cannot satisfy the version.
+    QTest::addRow("redirect 3") << u"Redirect"_s << v3 << false << QString()
+                                << u"Failed to import Target 3, which is imported by Redirect."_s;
+
+    // Default imports stand in for the imports a plugin registers at run time. If we follow
+    // them, their failure is the failure of the importing module, as in the engine.
+    QTest::addRow("default redirect 2.0")
+            << u"DefaultRedirect"_s << v20 << true << u"Target/Thing20.qml"_s << QString();
+    QTest::addRow("default redirect 3")
+            << u"DefaultRedirect"_s << v3 << false << QString()
+            << u"Failed to import Target 3, which is imported by DefaultRedirect."_s;
+
+    // A plugin, but neither "export" entries nor versioned types: The engine would check the
+    // versions registered by the plugin. Trust the import.
+    QTest::addRow("legacy plugin")
+            << u"LegacyPlugin"_s << none << true << u"Target/Thing25.qml"_s << QString();
+    QTest::addRow("legacy plugin 2")
+            << u"LegacyPlugin"_s << v2 << true << u"Target/Thing25.qml"_s << QString();
+    QTest::addRow("legacy plugin 2.0")
+            << u"LegacyPlugin"_s << v20 << true << u"Target/Thing20.qml"_s << QString();
+    QTest::addRow("legacy plugin 3")
+            << u"LegacyPlugin"_s << v3 << false << QString()
+            << u"Failed to import Target 3, which is imported by LegacyPlugin."_s;
+
+    // A plugin with "export" entries: Those are the versions the plugin registers.
+    QTest::addRow("plugin with versions 2")
+            << u"PluginWithVersions"_s << v2 << false << QString() << QString();
+
+    // Nothing at all: reject this.
+    QTest::addRow("empty") << u"Empty"_s << none << false << QString() << QString();
+}
+
+void tst_qqmljsscope::autoImportFromModuleWithoutVersions()
+{
+    QFETCH(const QString, module);
+    QFETCH(const QTypeRevision, version);
+    QFETCH(const bool, moduleFound);
+    QFETCH(const QString, expectedFile);
+    QFETCH(const QString, dependencyFailure);
+
+    const QString importPath = testFile(u"autoImportRedirect"_s);
+    QQmlJSImporter importer({ importPath }, nullptr, UseOptionalImports);
+    const auto imported = importer.importModule(module, quint8(QQmlJS::PrecedenceValues::Default),
+                                                QString(), version);
+
+    const QString failure = u"Failed to import "_s + module;
+    const bool failed = std::any_of(imported.warnings().begin(), imported.warnings().end(),
+                                    [&](const QQmlJS::DiagnosticMessage &warning) {
+                                        return warning.message.startsWith(failure);
+                                    });
+    QCOMPARE(failed, !moduleFound);
+
+    if (!dependencyFailure.isEmpty()) {
+        QVERIFY(std::any_of(imported.warnings().begin(), imported.warnings().end(),
+                            [&](const QQmlJS::DiagnosticMessage &warning) {
+                                return warning.message == dependencyFailure;
+                            }));
+    }
+
+    const QQmlJSScope::ConstPtr thing = imported.type(u"Thing"_s).scope;
+    if (expectedFile.isEmpty()) {
+        QVERIFY(!thing);
+        return;
+    }
+
+    QVERIFY(thing);
+    QCOMPARE(thing->filePath(), importPath + u'/' + expectedFile);
 }
 
 void tst_qqmljsscope::weakPointers()

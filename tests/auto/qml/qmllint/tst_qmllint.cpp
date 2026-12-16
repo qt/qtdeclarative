@@ -1548,10 +1548,7 @@ void TestQmllint::dirtyQmlCode_data()
             << defaultOptions;
     QTest::newRow("missingQmltypes")
             << QStringLiteral("missingQmltypes.qml")
-            << ResultBuilder::singleExpected(
-                   "Failed to import Fake5Compat.GraphicalEffects.private. "
-                   "Are your import paths set up properly?"_L1)
-            << defaultOptions;
+            << ResultBuilder::singleExpected("QML types file does not exist"_L1) << defaultOptions;
     QTest::newRow("missingRequiredAlias")
             << QStringLiteral("missingRequiredAlias.qml")
             << ResultBuilder::singleExpected("Component is missing required property foo from Item"_L1)
@@ -4920,9 +4917,7 @@ void TestQmllint::lintModule_data()
                .build();
     QTest::addRow("missingQmltypes")
             << u"Fake5Compat.GraphicalEffects.private"_s << QStringList() << QStringList()
-            << ResultBuilder::singleExpected(
-                   "Failed to import Fake5Compat.GraphicalEffects.private. "
-                   "Are your import paths set up properly?"_L1);
+            << ResultBuilder::singleExpected("QML types file does not exist"_L1);
     QTest::addRow("moduleWithQrc")
             << u"moduleWithQrc"_s
             << QStringList({ testFile("hidden") })

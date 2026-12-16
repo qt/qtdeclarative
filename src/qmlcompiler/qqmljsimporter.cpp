@@ -259,6 +259,10 @@ QQmlJSImporter::Import QQmlJSImporter::readQmldir(const QString &modulePath)
 
     result.isStaticModule = reader.isStaticModule();
     result.isSystemModule = reader.isSystemModule();
+    result.hasPlugins = !reader.plugins().isEmpty();
+    result.hasTypeInfo = !reader.typeInfos().isEmpty();
+    result.hasQmldirComponentsOrScripts =
+            !reader.components().isEmpty() || !reader.scripts().isEmpty();
     result.type = Import::Qmldir;
     result.imports.append(reader.imports());
     result.dependencies.append(reader.dependencies());
@@ -405,17 +409,20 @@ QQmlJSImporter::Import QQmlJSImporter::readDirectory(const QString &directory)
  * Like the engine, resolve an import version that lacks a minor version to the
  * latest version of the module that matches it.
  */
-QTypeRevision QQmlJSImporter::resolveImportVersion(const Import &import, QTypeRevision version)
+std::optional<QTypeRevision> QQmlJSImporter::resolveImportVersion(const Import &import,
+                                                                  QTypeRevision version)
 {
     // Can't import something that has only a minor version.
     Q_ASSERT(version.hasMajorVersion() || !version.hasMinorVersion());
 
     QTypeRevision resolved;
+    bool hasVersions = false;
     const auto resolve = [&](const auto &exports, const auto &getVersion) {
         for (const auto &exportEntry : exports) {
             const QTypeRevision exportVersion = getVersion(exportEntry);
             if (!exportVersion.hasMajorVersion())
                 continue;
+            hasVersions = true;
             if (version.hasMajorVersion() && exportVersion.majorVersion() != version.majorVersion())
                 continue;
 
@@ -447,7 +454,22 @@ QTypeRevision QQmlJSImporter::resolveImportVersion(const Import &import, QTypeRe
             return resolved;
     }
 
-    return resolved;
+    if (resolved.isValid())
+        return resolved;
+
+    // Nothing matches.
+    // a module that declares no components or scripts in its qmldir may still be importable.
+    if (import.type != Import::Qmldir || import.hasQmldirComponentsOrScripts)
+        return std::nullopt;
+
+    // Pure redirection: accept any version.
+    if (!import.hasPlugins && (!import.imports.isEmpty() || import.hasTypeInfo))
+        return version;
+
+    if (import.hasPlugins && !hasVersions)
+        return version;
+
+    return std::nullopt;
 }
 
 static QString moduleWithVersion(const QString &module, QTypeRevision version)
@@ -1053,9 +1075,8 @@ bool QQmlJSImporter::importHelper(const QString &module, AvailableTypes *types, 
         if (isFile) {
             doProcess(import, QTypeRevision());
             return getTypesFromCache(types, cacheKey, isDependency);
-        } else if (QTypeRevision resolvedVersion = resolveImportVersion(import, version);
-                   resolvedVersion.isValid()) {
-            doProcess(import, resolvedVersion);
+        } else if (const auto resolvedVersion = resolveImportVersion(import, version)) {
+            doProcess(import, *resolvedVersion);
             return getTypesFromCache(types, cacheKey, isDependency);
         }
     }
@@ -1102,8 +1123,12 @@ bool QQmlJSImporter::importHelper(const QString &module, AvailableTypes *types, 
                 return true;
             }
 
-            resolvedVersion = resolveImportVersion(import, version);
-            return resolvedVersion.isValid();
+            const auto resolved = resolveImportVersion(import, version);
+            if (!resolved)
+                return false;
+
+            resolvedVersion = *resolved;
+            return true;
         };
 
         // Take Import by value: doProcess() calls importDependencies(), which may

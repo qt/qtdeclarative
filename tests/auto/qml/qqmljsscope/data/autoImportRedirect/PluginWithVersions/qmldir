@@ -1,0 +1,5 @@
+module PluginWithVersions
+export 1.0
+plugin pluginwithversions
+typeinfo plugins.qmltypes
+import Target auto
