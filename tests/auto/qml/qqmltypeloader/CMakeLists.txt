@@ -24,6 +24,7 @@ qt_internal_add_test(tst_qqmltypeloader
         declarativetesttype.h
         tst_qqmltypeloader.cpp
     LIBRARIES
+        Qt::Gui
         Qt::Qml
         Qt::QmlPrivate
         Qt::Quick

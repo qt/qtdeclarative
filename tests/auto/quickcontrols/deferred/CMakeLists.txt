@@ -13,6 +13,7 @@ qt_internal_add_test(tst_qquickdeferred
     SOURCES
         tst_qquickdeferred.cpp
     LIBRARIES
+        Qt::Gui
         Qt::Qml
         Qt::QmlPrivate
         Qt::QuickTemplates2Private

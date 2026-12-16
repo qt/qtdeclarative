@@ -22,6 +22,7 @@ qt_internal_add_test(tst_qquicktableviewdelegate
         testmodel.h testmodel.cpp
         tst_qquicktableviewdelegate.cpp
     LIBRARIES
+        Qt::Gui
         Qt::QuickPrivate
         Qt::QuickTestUtilsPrivate
         Qt::QuickTemplates2Private
