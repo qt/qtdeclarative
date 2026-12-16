@@ -6,7 +6,12 @@
 #include <QtCore/qfile.h>
 #include <QtCore/qthread.h>
 
+#include <QtCore/qglobal.h>
+
 #include <cstdlib>
+#ifdef Q_OS_WIN
+#  include <stdlib.h>
+#endif
 
 int main(int argc, char *argv[])
 {
@@ -37,5 +42,12 @@ int main(int argc, char *argv[])
     }
 
     // _Exit() instead of return so that we don't have to unblock the input reader thread.
+#ifdef Q_OS_WIN
+    // Some MinGW toolchains using the legacy msvcrt.dll don't provide _Exit(); _exit() is
+    // available in every Windows CRT and has the same semantics.
+    // TODO: Remove this once every MinGW we support gets std::_Exit() right
+    ::_exit(exitCode);
+#else
     std::_Exit(exitCode);
+#endif
 }
