@@ -849,13 +849,37 @@ void BindingPatchContext::clearBindingsRecursive(QObject *object)
     QQueue<QObject *> queue;
     queue.enqueue(object);
 
+    // Objects of grouped properties are not necessarily QObject children of their owner (the
+    // anchors of an item, for example), so we reach them via the binding. They may also be
+    // children, though. So guard them with a duplicate tracker.
+    QDuplicateTracker<QObject *> seen;
+    Q_UNUSED(seen.hasSeen(object));
+
     while (!queue.isEmpty()) {
         QObject *next = queue.dequeue();
-        queue.append(next->children());
+        for (QObject *child : next->children()) {
+            if (!seen.hasSeen(child))
+                queue.enqueue(child);
+        }
 
         QQmlData *ddata = QQmlData::get(next);
         if (!ddata)
             continue;
+
+        if (const auto &cu = ddata->compilationUnit) {
+            const QV4::CompiledData::Object *compiled = cu->objectAt(ddata->cuObjectIndex);
+            for (auto binding = compiled->bindingsBegin(), end = compiled->bindingsEnd();
+                 binding != end; ++binding) {
+                if (binding->type() != QV4::CompiledData::Binding::Type_GroupedProperty)
+                    continue;
+
+                const QByteArray name = cu->stringAt(binding->propertyNameIndex).toUtf8();
+                if (QObject *group = next->property(name.constData()).value<QObject *>();
+                    group && !seen.hasSeen(group)) {
+                    queue.enqueue(group);
+                }
+            }
+        }
 
         while (ddata->bindings)
             QQmlPropertyPrivate::removeBinding(ddata->bindings);
