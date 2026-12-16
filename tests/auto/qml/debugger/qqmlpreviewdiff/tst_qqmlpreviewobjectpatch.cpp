@@ -330,6 +330,7 @@ private slots:
     void multipleCompositeInstances();
     void nestedCompositeAlias();
     void nestedCompositeConstantBindingAddRemoveReverts();
+    void groupedAliasToCompositeKeepsOwnBindings();
     void compositeSignalHandler();
     void compositeRepeater();
     void instanceBindingReadsAlias();
@@ -3472,6 +3473,53 @@ void tst_QQmlPreviewObjectPatch::nestedCompositeConstantBindingAddRemoveReverts(
     QVERIFY(btn);
     QCOMPARE(btn->property("col").toString(), QStringLiteral("grey"));
     QCOMPARE(btn->property("effective").toString(), QStringLiteral("grey-effect"));
+}
+
+// QTBUG-153321: The outer component binds a property of an object of a composite type through an
+// alias ("box.checked: true"). That object is recreated with the reloaded component. The bindings
+// its own type declares on it must not be restored onto the new object as if the outer component
+// had set them: they would be evaluated in the contexts of the retired object.
+void tst_QQmlPreviewObjectPatch::groupedAliasToCompositeKeepsOwnBindings()
+{
+    QQmlEngine localEngine;
+
+    QQmlComponent outerComp(&localEngine, testFileUrl("GroupedAliasOuter.qml"));
+    QVERIFY2(outerComp.isReady(), qPrintable(outerComp.errorString()));
+    std::unique_ptr<QObject> outer(outerComp.create());
+    QVERIFY(outer);
+
+    QQmlComponent oldRow(&localEngine, testFileUrl("GroupedAliasRowOld.qml"));
+    QVERIFY2(oldRow.isReady(), qPrintable(oldRow.errorString()));
+    QQmlComponent newRow(&localEngine, testFileUrl("GroupedAliasRowNew.qml"));
+    QVERIFY2(newRow.isReady(), qPrintable(newRow.errorString()));
+
+    const auto oldUnit = QQmlComponentPrivate::get(&oldRow)->compilationUnit();
+    const auto newUnit = QQmlComponentPrivate::get(&newRow)->compilationUnit();
+    QVERIFY(oldUnit && newUnit);
+
+    QObject *row = outer->property("row").value<QObject *>();
+    QVERIFY(row);
+    QCOMPARE(row->property("label").toString(), QStringLiteral("on"));
+
+    QTest::failOnWarning();
+    auto objects = objectsForCompilationUnit(&localEngine, oldUnit);
+    QVERIFY(!objects.empty());
+    QCOMPARE_NE(updateObjects(objects, oldUnit, newUnit), QQmlPreview::PatchResult::Failed);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    row = outer->property("row").value<QObject *>();
+    QVERIFY(row);
+    QCOMPARE(row->property("label").toString(), QStringLiteral("fixed"));
+    QObject *box = row->property("box").value<QObject *>();
+    QVERIFY(box);
+    QCOMPARE(box->property("checked").toBool(), true);
+    QCOMPARE(box->property("implicitWidth").toInt(), 4);
+    QCOMPARE(box->property("implicitHeight").toInt(), 5);
+
+    // The bindings of the new object are live.
+    box->setProperty("base", 10);
+    QCOMPARE(box->property("implicitWidth").toInt(), 11);
+    QCOMPARE(box->property("implicitHeight").toInt(), 12);
 }
 
 // Composite with signal handler referencing internal IDs.
