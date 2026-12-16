@@ -25,6 +25,8 @@
 
 #include <QtCore/qtyperevision.h>
 
+#include <optional>
+
 QT_BEGIN_NAMESPACE
 
 namespace QQmlJS {
@@ -284,6 +286,13 @@ private:
         QString name;
         bool isStaticModule = false;
         bool isSystemModule = false;
+
+        // Engine looks at these when deciding whethere without matching
+        // version can be imported.
+        bool hasPlugins = false;
+        bool hasTypeInfo = false;
+        bool hasQmldirComponentsOrScripts = false;
+
         Type type = Directory;
 
         QList<QQmlJSExportedScope> objects;
@@ -354,7 +363,8 @@ private:
                        const QString &cppName, quint8 precedence,
                        QHash<QString, QList<QQmlJSScope::Export>> *seenExports,
                        QQmlJSImporter::AvailableTypes *types);
-    static QTypeRevision resolveImportVersion(const Import &import, QTypeRevision version);
+    static std::optional<QTypeRevision> resolveImportVersion(const Import &import,
+                                                             QTypeRevision version);
     bool importDependencies(const Import &import, quint8 precedence, AvailableTypes *types,
                             const QString &prefix, QTypeRevision resolvedVersion,
                             QTypeRevision searchVersion, bool isDependency);
