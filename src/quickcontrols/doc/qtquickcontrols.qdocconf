@@ -24,17 +24,17 @@ qhp.QtQuickControls.subprojects.manual.type = manual
 
 qhp.QtQuickControls.subprojects.examples.title = Examples
 qhp.QtQuickControls.subprojects.examples.indexTitle = Qt Quick Controls Examples
-qhp.QtQuickControls.subprojects.examples.selectors = example
+qhp.QtQuickControls.subprojects.examples.selectors = example group:qtquickcontrols-examples
 qhp.QtQuickControls.subprojects.examples.sortPages = true
 
 qhp.QtQuickControls.subprojects.qmltypes.title = QML Types
 qhp.QtQuickControls.subprojects.qmltypes.indexTitle = Qt Quick Controls QML Types
-qhp.QtQuickControls.subprojects.qmltypes.selectors = qmlclass
+qhp.QtQuickControls.subprojects.qmltypes.selectors = qmltype
 qhp.QtQuickControls.subprojects.qmltypes.sortPages = true
 
 qhp.QtQuickControls.subprojects.classes.title = C++ Classes
 qhp.QtQuickControls.subprojects.classes.indexTitle = Qt Quick Controls C++ Classes
-qhp.QtQuickControls.subprojects.classes.selectors = class fake:headerfile
+qhp.QtQuickControls.subprojects.classes.selectors = class namespace headerfile
 qhp.QtQuickControls.subprojects.classes.sortPages = true
 
 depends = qtcore qtgui qtdoc qtqml qtqmlmodels qtquick qtquickdialogs qtsql qtwidgets qtlabsplatform qmake qtcmake qtvirtualkeyboard qtlabsstylekit

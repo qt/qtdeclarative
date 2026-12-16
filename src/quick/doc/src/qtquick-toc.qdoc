@@ -25,6 +25,10 @@
             \li \l {Concepts - Visual Coordinates in Qt Quick}{Visual Coordinates}
             \li \l {Concepts - Visual Parent in Qt Quick}{Visual Parent}
             \li \l {Qt Quick Scene Graph}{Scene Graph}
+                \list
+                    \li \l {Qt Quick Scene Graph Node classes}{Node Classes}
+                    \li \l {Qt Quick Scene Graph Material Classes}{Material Classes}
+                \endlist
             \li \l {Qt Quick Scene Graph Default Renderer}{Scene Graph Default Renderer}
             \li \l {Scene Graph Adaptations}
             \li \l {Qt Quick Software Adaptation}{Software rendering}
@@ -77,9 +81,21 @@
         \endlist
     \li \l {Important Concepts In Qt Quick - Convenience Types}{Convenience types}
     \li \l {svgtoqml}{SVG to QML converter}
+        \list
+            \li \l {qt_target_qml_from_svg}
+        \endlist
     \li \l {Qt Quick Shapes QML Types}{Qt Quick Shapes}
+        \list
+            \li \l {Qt Quick Shapes Design Helpers}{Design Helpers}
+        \endlist
     \li \l {Qt Quick Vector Image QML Types}{Qt Quick Vector Image}
+        \list
+            \li \l {Qt Quick Vector Image Helpers QML Types}{Helpers QML Types}
+        \endlist
     \li \l {Qt Quick Widgets}{Displaying QML views in Qt Widgets}
+        \list
+            \li \l {Qt Quick Widgets C++ Classes}
+        \endlist
     \li \l {C++ Extension Points Provided By Qt Quick}{C++ Extension Points}
     \li \l {Qt Quick Shared Image Provider}{Shared image provider}
     \li \l {Qt Quick for Android}
