@@ -280,6 +280,9 @@ private:
 
         // Whether a system module has been imported
         bool hasSystemModule = false;
+        // Whether QQmlJSImporter::importHelper() returned false on the first time it loaded the
+        // QML Module, so that further calls to importHelper() have the same return value.
+        bool wasFound = true;
     };
 
     struct Import {
@@ -359,7 +362,7 @@ private:
                        QHash<QString, QList<QQmlJSScope::Export>> *seenExports,
                        QQmlJSImporter::AvailableTypes *types);
     static QTypeRevision resolveImportVersion(const Import &import, QTypeRevision version);
-    void importDependencies(const Import &import, quint8 precedence, AvailableTypes *types,
+    bool importDependencies(const Import &import, quint8 precedence, AvailableTypes *types,
                             const QString &prefix, QTypeRevision resolvedVersion,
                             QTypeRevision searchVersion, bool isDependency);
     QQmlDirParser createQmldirParserForFile(const QString &filename, Import *import);
