@@ -18,6 +18,10 @@
     \note Be aware that the appearance of this style can change from one minor Qt version to the
     next, to better blend in with native applications on the platform.
 
+    The macOS style supports light and dark color schemes, and follows the
+    system color scheme by default. To override it, see
+    \l {Setting the Color Scheme}.
+
     \include style-screenshots.qdocinc {file} {macOS} {macos}
 
     To run an application with the macOS style, see
@@ -32,7 +36,7 @@
     \section2 Customization
 
     The goal of the macOS style is to for the controls look and feel as similar as possible to the
-    native controls in UIKit. The style will follow the theme and colors configured globally from
+    native controls in AppKit. The style will follow the theme and colors configured globally from
     System Preferences, and does not come with a separate customization API on top of that.
 
     \note The macOS style is not suitable for \l {Customizing Qt Quick Controls}{customizing}.

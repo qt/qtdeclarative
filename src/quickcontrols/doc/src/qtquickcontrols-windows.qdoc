@@ -15,6 +15,11 @@
     The Windows style is a style that looks native on Windows. The controls are drawn run-time using
     native libraries, and is therefore only available for applications running on Windows.
 
+    The Windows style supports only the light color scheme. It cannot render dark controls,
+    so it uses a light palette even when the \l {QStyleHints::colorScheme}{color scheme} is dark.
+    To use a dark color scheme on Windows, choose a style that supports it, such as the
+    \l {FluentWinUI3 Style}.
+
     \note Be aware that the appearance of this style can change from one minor Qt version to the
     next, to better blend in with native applications on the platform.
 
@@ -38,8 +43,7 @@
     \section2 Customization
 
     The goal of the Windows style is to for the controls look and feel as similar as possible to the
-    native controls on Windows. The style will follow the theme and colors configured globally from
-    Windows Settings, and does not come with a separate customization API on top of that.
+    native controls on Windows. It does not come with a separate customization API on top of that.
 
     \note The Windows style is not suitable for \l {Customizing Qt Quick Controls}{customizing}.
     The main reason is that it sometimes draw both the contents and the background

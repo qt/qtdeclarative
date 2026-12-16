@@ -33,6 +33,12 @@
     The Universal style has been designed to look good on all devices, from
     phones and tablets to PCs.
 
+    The Universal style supports light and dark themes, selected with the
+    \l {universal-theme-attached-prop}{Universal.theme} property rather than
+    \l {Application::styleHints}{Application.styleHints.colorScheme}.
+    By default, it uses the light theme. To follow the system color scheme,
+    set the theme to \c Universal.System.
+
     \include style-screenshots.qdocinc {file} {Universal} {universal}
 
     To run an application with the Universal style, see

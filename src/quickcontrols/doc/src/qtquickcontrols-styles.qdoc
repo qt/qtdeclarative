@@ -311,6 +311,37 @@
     See \l {Qt Quick Controls Configuration File} for more details about the
     configuration file.
 
+    \section1 Setting the Color Scheme
+
+    By default, the application uses the color scheme (light or dark) set by
+    the system, and updates when the system color scheme changes. Styles that
+    support both light and dark color schemes use the one that matches.
+
+    To override the color scheme for the whole application, set
+    \l{QStyleHints::colorScheme}{colorScheme} on
+    \l{Application::styleHints}{Application.styleHints}:
+
+    \qml
+    import QtQuick
+    import QtQuick.Controls
+
+    ApplicationWindow {
+        Component.onCompleted:
+            Application.styleHints.colorScheme = Qt.ColorScheme.Dark
+    }
+    \endqml
+
+    In C++, call \l QStyleHints::setColorScheme() instead.
+
+    To make the application follow the system color scheme again, reset the
+    property by setting it to \c undefined or \c Qt.ColorScheme.Unknown.
+
+    To adapt application-specific colors to the current color scheme, read
+    the \c colorScheme property or handle its change signal.
+
+    \note Overriding the color scheme is only a hint, and not all styles follow
+    it. For details, see the documentation of each style.
+
     \section1 Related Information
     \list
     \li \l {Basic Style}

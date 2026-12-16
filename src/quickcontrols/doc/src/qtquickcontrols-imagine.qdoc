@@ -26,6 +26,11 @@
            {Gallery of controls in Imagine style}
     \caption The Imagine style with the default images
 
+    The Imagine style does not follow the
+    \l {QStyleHints::colorScheme}{color scheme} by default. Its default images
+    are light. For a dark look, provide a set of dark images using
+    \l {imagine-path-attached-prop}{Imagine.path}.
+
     To run an application with the Imagine style, see
     \l {Using Styles in Qt Quick Controls}.
 

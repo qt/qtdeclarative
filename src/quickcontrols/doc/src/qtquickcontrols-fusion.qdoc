@@ -11,8 +11,9 @@
     look and feel. It implements the same design language as the
     \l {Qt Widget Gallery}{Fusion style for Qt Widgets}.
 
-    The Fusion style automatically switches dark and light themes according to
-    the system settings. For information on how to set custom theme colors,
+    The Fusion style supports light and dark color schemes, and follows the
+    system color scheme by default. To override it, see
+    \l {Setting the Color Scheme}. For information on how to set custom theme colors,
     refer to the \l {customize-fusion-style}{Customization} section.
 
     \include style-screenshots.qdocinc {file} {Fusion} {fusion}

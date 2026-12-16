@@ -203,6 +203,26 @@ QT_BEGIN_NAMESPACE
         }
     }
     \endcode
+
+    You can also use the \c styleHints object to read or override the
+    color scheme (light or dark) of a Qt Quick application. By default,
+    the \l {QStyleHints::colorScheme}{colorScheme} property follows the
+    system color scheme. To override it, set the property to
+    \c Qt.ColorScheme.Light or \c Qt.ColorScheme.Dark. To make the
+    application follow the system color scheme again, reset the property
+    or set it to \c Qt.ColorScheme.Unknown.
+
+    For example, to always use the dark color scheme:
+
+    \qml
+    import QtQuick
+
+    Window {
+        Component.onCompleted: Application.styleHints.colorScheme = Qt.ColorScheme.Dark
+    }
+    \endqml
+
+    \sa {Setting the Color Scheme}
  */
 
 /*!
