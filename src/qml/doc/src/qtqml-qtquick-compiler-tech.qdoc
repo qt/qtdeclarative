@@ -15,7 +15,7 @@ time, rather than at run time. This allows for:
     \li Faster evaluation of bindings and functions
 \endlist
 
-The Qt Quick Compiler consist of two components:
+The Qt Quick Compiler consists of two components:
 \list
     \li \l {QML type compiler}
     \li \l {QML script compiler}
@@ -27,7 +27,7 @@ you are doing something wrong.
 
 \section1 The QML type compiler
 
-The \l{QML type compiler}, \e(qmltc) compiles QML types to C++ classes. These C++
+The \l{QML type compiler} (\e qmltc) compiles QML types to C++ classes. These C++
 classes are then added to your application and can be instantiated from other
 C++ code. This way you can avoid much of the overhead of using \l{QQmlComponent}
 to create instances of your QML types. In order to benefit from \l qmltc, you
@@ -40,8 +40,8 @@ though.
 
 \section1 The QML script compiler
 
-The \l{QML script compiler}, (\e qmlsc and \e qmlcachegen) compiles bindings and
-functions to both, an efficient byte code and C++ functions. This process
+The \l{QML script compiler} (\e qmlsc and \e qmlcachegen) compiles bindings and
+functions to both an efficient byte code and C++ functions. This process
 automatically happens behind the scenes if you are using \l{qt_add_qml_module}
 to specify your QML modules. For more information about available options to
 control different aspects of QML compilation, see
