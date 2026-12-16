@@ -331,6 +331,7 @@ private slots:
     void nestedCompositeAlias();
     void nestedCompositeConstantBindingAddRemoveReverts();
     void groupedAliasToCompositeKeepsOwnBindings();
+    void anchorsOfRetiredChildDontReevaluate();
     void compositeSignalHandler();
     void compositeRepeater();
     void instanceBindingReadsAlias();
@@ -3520,6 +3521,37 @@ void tst_QQmlPreviewObjectPatch::groupedAliasToCompositeKeepsOwnBindings()
     box->setProperty("base", 10);
     QCOMPARE(box->property("implicitWidth").toInt(), 11);
     QCOMPARE(box->property("implicitHeight").toInt(), 12);
+}
+
+// QTBUG-153321: The anchors of an item are not a QObject child of it. Their bindings have to be
+// removed when the item is retired anyway. Otherwise, unparenting the item re-evaluates
+// "anchors.left: parent.left" with a null parent.
+void tst_QQmlPreviewObjectPatch::anchorsOfRetiredChildDontReevaluate()
+{
+    QQmlEngine localEngine;
+
+    QQmlComponent oldComp(&localEngine, testFileUrl("ReparentedAnchorsOld.qml"));
+    QVERIFY2(oldComp.isReady(), qPrintable(oldComp.errorString()));
+    std::unique_ptr<QObject> object(oldComp.create());
+    QVERIFY(object);
+
+    QQmlComponent newComp(&localEngine, testFileUrl("ReparentedAnchorsNew.qml"));
+    QVERIFY2(newComp.isReady(), qPrintable(newComp.errorString()));
+
+    const auto oldUnit = QQmlComponentPrivate::get(&oldComp)->compilationUnit();
+    const auto newUnit = QQmlComponentPrivate::get(&newComp)->compilationUnit();
+    QVERIFY(oldUnit && newUnit);
+
+    QTest::failOnWarning();
+    auto objects = objectsForCompilationUnit(&localEngine, oldUnit);
+    QVERIFY(!objects.empty());
+    QCOMPARE_NE(updateObjects(objects, oldUnit, newUnit), QQmlPreview::PatchResult::Failed);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    QCOMPARE(object->property("label").toString(), QStringLiteral("fixed"));
+    auto *separator = object->findChild<QQuickItem *>(QStringLiteral("separator"));
+    QVERIFY(separator);
+    QCOMPARE(separator->width(), 100);
 }
 
 // Composite with signal handler referencing internal IDs.
