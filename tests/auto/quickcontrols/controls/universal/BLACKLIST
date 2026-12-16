@@ -46,3 +46,13 @@ android
 wayland
 [ToolTip::test_makeVisibleWhileExitTransitionRunning]
 wayland
+
+# VxWorks: TabBar vertical layout is off by <1px in the target fonts
+[TabBar::test_layout:vertical,spacing:0]
+vxworks
+
+[TabBar::test_layout:vertical,spacing:1]
+vxworks
+
+[TabBar::test_layout:vertical,spacing:10]
+vxworks

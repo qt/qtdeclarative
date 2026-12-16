@@ -12,6 +12,7 @@ qt_internal_add_test(tst_sslconfiguration_qml
     SOURCES
         tst_sslconfiguration_qml.cpp
     LIBRARIES
+        Qt::Gui
         Qt::Qml
         Qt::QuickTestUtilsPrivate
         Qt::QmlNetwork

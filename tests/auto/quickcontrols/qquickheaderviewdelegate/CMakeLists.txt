@@ -21,6 +21,7 @@ qt_internal_add_test(tst_qquickheaderviewdelegate
     SOURCES
         tst_qquickheaderviewdelegate.cpp
     LIBRARIES
+        Qt::Gui
         Qt::QuickPrivate
         Qt::QuickTestUtilsPrivate
         Qt::QuickTemplates2Private

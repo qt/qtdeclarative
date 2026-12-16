@@ -37,7 +37,7 @@ set(qmltc_module_libs
 
 qt_internal_add_test(tst_qmltc_diskcache
     SOURCES ${test_sources}
-    LIBRARIES ${qmltc_module_libs}
+    LIBRARIES ${qmltc_module_libs} Qt::Gui
 )
 target_compile_definitions(tst_qmltc_diskcache PRIVATE
     QMLTC_TESTS_DISABLE_CACHE=0
@@ -47,7 +47,7 @@ target_compile_definitions(tst_qmltc_diskcache PRIVATE
 
 qt_internal_add_test(tst_qmltc_nodiskcache
     SOURCES ${test_sources}
-    LIBRARIES ${qmltc_module_libs}
+    LIBRARIES ${qmltc_module_libs} Qt::Gui
 )
 target_compile_definitions(tst_qmltc_nodiskcache PRIVATE
     QMLTC_TESTS_DISABLE_CACHE=1

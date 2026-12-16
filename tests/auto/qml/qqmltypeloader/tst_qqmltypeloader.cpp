@@ -24,6 +24,7 @@
 #include <QtQuick/qquickview.h>
 
 #include <QtCore/qfileinfo.h>
+#include <QtCore/qlibraryinfo.h>
 #include <QtCore/qmutex.h>
 #include <QtCore/qrandom.h>
 #include <QtCore/qtimer.h>
@@ -100,6 +101,8 @@ void tst_QQMLTypeLoader::testLoadComplete()
 #ifdef Q_OS_ANDROID
     QSKIP("Loading dynamic plugins does not work on Android");
 #endif
+    if (!QLibraryInfo::isSharedBuild())
+        QSKIP("Loads a QML module plugin at runtime, which needs a shared build");
     std::unique_ptr<QQuickView> window = std::make_unique<QQuickView>();
     window->engine()->addImportPath(QT_TESTCASE_BUILDDIR);
     qDebug() << window->engine()->importPathList();
@@ -470,6 +473,8 @@ void tst_QQMLTypeLoader::importAndDestroy()
 #if defined Q_OS_ANDROID || defined Q_OS_IOS
     QSKIP("Data directory is not in the host file system on Android and iOS");
 #endif
+    if (!QLibraryInfo::isSharedBuild())
+        QSKIP("Loads a QML module plugin at runtime, which needs a shared build");
     qmlClearTypeRegistrations();
 
     QQmlEngine engine;
@@ -517,6 +522,8 @@ void tst_QQMLTypeLoader::intercept()
 #ifdef Q_OS_ANDROID
     QSKIP("Loading dynamic plugins does not work on Android");
 #endif
+    if (!QLibraryInfo::isSharedBuild())
+        QSKIP("Loads the Slow QML module plugin at runtime, which needs a shared build");
     qmlClearTypeRegistrations();
 
     QQmlEngine engine;
@@ -875,7 +882,7 @@ void tst_QQMLTypeLoader::signalHandlersAreCompatible()
     // make sure that units really come from different places (the machinery
     // could in theory be smart enough to figure the qmlcachegen cached
     // version), fairly questionable check but better than nothing
-#if defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+#if defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY) || defined(Q_OS_VXWORKS)
     QSKIP("Test data is embedded as qrc resources on this platform");
 #endif
     QVERIFY(unitFromCachegen->url() != unitFromTypeCompiler->url());
