@@ -26,13 +26,12 @@ qhp.QtQuick.subprojects.manual.type = manual
 
 qhp.QtQuick.subprojects.qmltypes.title = QML Types
 qhp.QtQuick.subprojects.qmltypes.indexTitle = Qt Quick QML Types
-qhp.QtQuick.subprojects.qmltypes.selectors = qmlclass
+qhp.QtQuick.subprojects.qmltypes.selectors = qmltype
 qhp.QtQuick.subprojects.qmltypes.sortPages = true
 
-qhp.QtQuick.subprojects.classes.title = Classes
 qhp.QtQuick.subprojects.classes.title = C++ Classes
 qhp.QtQuick.subprojects.classes.indexTitle = Qt Quick C++ Classes
-qhp.QtQuick.subprojects.classes.selectors = class doc:headerfile
+qhp.QtQuick.subprojects.classes.selectors = class namespace headerfile
 qhp.QtQuick.subprojects.classes.sortPages = true
 
 qhp.QtQuick.subprojects.examples.title = Examples

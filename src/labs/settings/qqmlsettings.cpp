@@ -19,6 +19,7 @@ QT_BEGIN_NAMESPACE
     \qmlmodule Qt.labs.settings 1.0
     \title Qt Labs Settings QML Types
     \ingroup qmlmodules
+    \meta {toc}{nonessential}
     \deprecated [6.5] Use \l [QML] {QtCore::}{Settings} from Qt Qml Core instead.
     \brief Provides persistent platform-independent application settings.
 

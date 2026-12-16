@@ -22,7 +22,7 @@ qhp.QtQml.subprojects.manual.type = manual
 
 qhp.QtQml.subprojects.qmltypes.title = QML Types
 qhp.QtQml.subprojects.qmltypes.indexTitle = Qt Qml QML Types
-qhp.QtQml.subprojects.qmltypes.selectors = qmlclass
+qhp.QtQml.subprojects.qmltypes.selectors = qmltype
 qhp.QtQml.subprojects.qmltypes.sortPages = true
 
 qhp.QtQml.subprojects.classes.title = C++ Classes

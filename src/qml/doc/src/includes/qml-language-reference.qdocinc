@@ -29,6 +29,7 @@
         \li \l{qtqml-typesystem-valuetypes.html}{QML Value Types}
         \li \l{qtqml-typesystem-enumerations.html}{QML Enumerations}
         \li \l{qtqml-typesystem-sequencetypes.html}{QML Sequence Types}
+        \li \l{qtqml-typesystem-references.html}{QML Value Type and Sequence References}
         \li \l{qml-singleton.html}{Singletons in QML}
         \li \l{qtqml-typesystem-attachedtypes.html}{QML Attached Types}
         \li \l{qtqml-typesystem-namespaces.html}{QML Namespaces}
@@ -47,6 +48,8 @@
             \li \l{qtqml-cppintegration-definetypes.html}{Registering Types}
             \li \l{qtqml-cppintegration-exposecppattributes.html}{Exposing Attributes of C++ Types to QML}
             \li \l{qtqml-cppintegration-exposecppstate.html}{Exposing State from C++ to QML}
+            \li \l{qtqml-tutorials-extending-qml-example.html}{Writing QML Extensions with C++}
+            \li \l{qtqml-tutorials-extending-qml-advanced-example.html}{Writing advanced QML Extensions with C++}
             \endlist
         \li \l{qtqml-modules-cmake-integration.html}{Tying it all together with CMake}
         \li \l{qt6-modernize-qml-modules.html}{Modernizing QML modules}
