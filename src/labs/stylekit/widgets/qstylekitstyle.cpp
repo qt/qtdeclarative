@@ -459,7 +459,9 @@ static QQStyleKitReader::ControlType itemViewControlType(const QStyleOption *opt
 static QWidget *paintTarget(const QWidget *widget)
 {
 #if QT_CONFIG(scrollarea)
-    if (const auto *area = qobject_cast<const QAbstractScrollArea *>(widget))
+    // TextAreas need to update the frame too
+    if (const auto *area = qobject_cast<const QAbstractScrollArea *>(widget);
+        area && controlTypeForWidget(widget) != QQStyleKitReader::TextArea)
         return area->viewport();
 #endif
     return const_cast<QWidget *>(widget);
