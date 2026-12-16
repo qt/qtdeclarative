@@ -45,7 +45,7 @@ class Q_QUICKCONTROLS2IMPL_EXPORT QQuickIconLabel : public QQuickItem
     Q_PROPERTY(bool mnemonicEnabled READ isMnemonicEnabled WRITE setMnemonicEnabled
         FINAL REVISION(6, 13))
     Q_PROPERTY(QQuickText::TextFormat textFormat READ textFormat WRITE setTextFormat
-        FINAL REVISION(6, 13))
+        FINAL REVISION(6, 8))
     QML_NAMED_ELEMENT(IconLabel)
     QML_ADDED_IN_VERSION(2, 3)
 
