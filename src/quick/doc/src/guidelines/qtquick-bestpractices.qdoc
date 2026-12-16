@@ -386,16 +386,18 @@ ToolButton {
 }
 \endqml
 
-\section1 Do not customize native styles
+\section1 Avoid customizing platform-specific styles
 
-Native styles (Windows and macOS styles) don't support customization.
-Ensure you don't customize a native style.
+Styles designed for a specific platform, such as the \l {iOS Style},
+\l {macOS Style}, \l {Windows Style} and \l {FluentWinUI3 Style}, follow that
+platform's look and feel, so customizing them is generally not recommended.
+The macOS and Windows styles don't support customization at all.
 
 \qml *
 // Wrong approach:
 import QtQuick.Controls.Windows
 
-// Don't customize a native style
+// The Windows style doesn't support customization
 Button {
     background: Rectangle { /\1...\1/ }
 }

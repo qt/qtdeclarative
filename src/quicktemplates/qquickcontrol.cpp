@@ -634,7 +634,7 @@ void QQuickControlPrivate::warnIfCustomizationNotSupported(QObject *control, QQu
 
     qmlWarning(item ? item : control).nospace() << "The current style does not support customization of this control "
         << "(property: " << propertyName << " item: " << item << "). "
-        "Please customize a non-native style (such as Basic, Fusion, Material, etc). For more information, see: "
+        "Please use a style that supports customization (such as Basic, Fusion, Material, etc). For more information, see: "
         "https://doc.qt.io/qt-6/qtquickcontrols2-customize.html#customization-reference";
 }
 
