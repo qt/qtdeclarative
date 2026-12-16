@@ -1093,10 +1093,14 @@ QTypeRevision QQmlMetaType::latestModuleVersion(const QString &uri)
 }
 
 /*
-    Returns true if a module \a uri of this version is installed and locked;
+    Returns true if a module \a uri of this version is installed and locked. If \a version has no
+    major version, the latest installed version of the module is checked.
 */
 bool QQmlMetaType::isStronglyLockedModule(const QString &uri, QTypeRevision version)
 {
+    if (!version.hasMajorVersion())
+        version = latestModuleVersion(uri);
+
     QQmlMetaTypeDataPtr data;
 
     if (QQmlTypeModule* qqtm = data->findTypeModule(uri, version))

@@ -85,6 +85,7 @@ private slots:
     void autoImportImplicitDirectory();
     void autoImportMoreSpecificVersion_data();
     void autoImportMoreSpecificVersion();
+    void builtinQmlNotShadowed();
 
 private:
     QQmlModuleRegistration noimportRegistration;
@@ -786,6 +787,21 @@ void tst_QQmlImport::autoImportMoreSpecificVersion()
         QCOMPARE(thing->objectName(), objectName);
     }
 
+}
+
+void tst_QQmlImport::builtinQmlNotShadowed()
+{
+    // QtQml imports QML without a version. The builtin QML module is protected. The engine must
+    // not look for another one in the import paths.
+    QQmlEngine engine;
+    engine.addImportPath(testFile("shadowedBuiltins/imports"));
+    QQmlComponent component(&engine);
+    component.setData("import QtQml\nQtObject { property string result: \"loaded\" }",
+                      testFileUrl("shadowedBuiltins/main.qml"));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QScopedPointer<QObject> o(component.create());
+    QVERIFY(!o.isNull());
+    QCOMPARE(o->property("result").toString(), u"loaded"_s);
 }
 
 QTEST_MAIN(tst_QQmlImport)
