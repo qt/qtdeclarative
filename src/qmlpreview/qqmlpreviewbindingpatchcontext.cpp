@@ -84,6 +84,26 @@ static bool rebuildReachesUnitViaContext(const QQmlRefPointer<QV4::ExecutableCom
     return false;
 }
 
+// Whether f is one of the bindings that the QML type of target (or one of its QML base types)
+// declares on target itself. Those are part of the object, not something set from outside.
+static bool isBindingOfTargetType(const QV4::Function *f, QObject *target)
+{
+    const QQmlData *ddata = QQmlData::get(target);
+    if (!ddata || !ddata->hasVMEMetaObject)
+        return false;
+
+    for (const QQmlVMEMetaObject *vmeMeta =
+                 static_cast<QQmlVMEMetaObject *>(QObjectPrivate::get(target)->metaObject);
+         vmeMeta; vmeMeta = vmeMeta->parentVMEMetaObject()) {
+        if (const auto cu = vmeMeta->compilationUnit();
+            cu && functionBelongsToObject(f, cu, vmeMeta->qmlObjectId())) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // Classifies a single binding's JavaScript function: does it belong to one of the compilation
 // units participating in the rebuild (internal, will be recreated), or to some other component
 // (external, must be preserved)? A null function is treated as external.
@@ -92,6 +112,12 @@ static bool isExternalFunction(const QV4::Function *f,
 {
     if (!f)
         return true;
+
+    // The target may be one of the objects the rebuild replaces, such as an object that a grouped
+    // property of the rebuilt object refers to. Its own bindings are then recreated with it.
+    // Restoring them would evaluate them in the contexts of the retired object.
+    if (isBindingOfTargetType(f, target))
+        return false;
 
     for (const auto &internalUnit : internalUnits) {
         if (functionBelongsToObject(f, internalUnit.oldCu, internalUnit.objectIndex)
