@@ -1,0 +1,4 @@
+module LegacyPlugin
+plugin legacyplugin
+typeinfo plugins.qmltypes
+import Target auto

@@ -1,0 +1,3 @@
+module DefaultRedirect
+typeinfo redirect.qmltypes
+default import Target auto
