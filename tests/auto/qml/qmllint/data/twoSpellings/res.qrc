@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/M">
+    <file>qmldir</file>
+    <file>sub/Foo.qml</file>
+  </qresource>
+</RCC>

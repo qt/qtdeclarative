@@ -10,6 +10,7 @@
 #include <private/qqmltoolingsettings_p.h>
 #include <private/qqmltoolingutils_p.h>
 
+#include <QtCore/private/qduplicatetracker_p.h>
 #include <QtCore/qdebug.h>
 #include <QtCore/qfile.h>
 #include <QtCore/qfileinfo.h>
@@ -419,7 +420,21 @@ All warnings can be set to four levels of severity:
         auto positionalArguments = parser.positionalArguments();
         auto begin = positionalArguments.begin(), end = positionalArguments.end();
         std::sort(begin, end);
-        positionalArguments.erase(std::unique(begin, end), end);
+        // Different spellings of the same file would otherwise be linted as separate files that
+        // share one scope. Existing files are identified by their canonical path. For files that
+        // don't exist, we can only compare the cleaned absolute paths.
+        QDuplicateTracker<QString> seen;
+        positionalArguments.erase(
+                std::remove_if(begin, end,
+                               [&seen](const QString &argument) {
+                                   const QFileInfo info(argument);
+                                   const QString canonical = info.canonicalFilePath();
+                                   return seen.hasSeen(
+                                           canonical.isEmpty()
+                                                   ? QDir::cleanPath(info.absoluteFilePath())
+                                                   : canonical);
+                               }),
+                end);
         return positionalArguments;
     }();
 

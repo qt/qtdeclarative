@@ -616,6 +616,20 @@ bool QQmlJSLinter::prepareFileForBatchLinting(const QString &dirtyFilename,
         return false;
     }
 
+    // Different spellings of a file can map to the same scope. Resetting the factory again would
+    // redirect the scope to the other entry, and linting this entry would then leave its visitor
+    // empty.
+    const auto sharing =
+            std::find_if(m_lintInfo.cbegin(), m_lintInfo.cend(), [&](const auto &other) {
+                return other.first != filenameFromUser && other.second.handle == lintInfo.handle;
+            });
+    if (sharing != m_lintInfo.cend()) {
+        qWarning().noquote() << "Not linting" << filenameFromUser << "separately:"
+                             << "it is the same file as" << sharing->first;
+        m_lintInfo.erase(filenameFromUser);
+        return false;
+    }
+
     resetFactory(lintInfo.handle, &m_importer,
                  [this, filenameFromUser](QQmlJSImporter *, const QString &,
                                           const QSharedPointer<QQmlJSScope> &) {
