@@ -314,7 +314,7 @@ ApplicationWindow {
                                 scheme = Qt.Light
                                 break;
                         }
-                        Qt.styleHints.colorScheme = scheme
+                        Application.styleHints.colorScheme = scheme
                     }
                 }
             }

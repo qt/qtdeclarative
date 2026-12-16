@@ -18,6 +18,10 @@
     It is built into the module's resources, so by default it is shipped with
     any application that depends on the Qt Quick Controls module
 
+    The Basic style supports light and dark color schemes, and follows the
+    system color scheme by default. To override it, see
+    \l {Setting the Color Scheme}.
+
     \note The Basic style is used as a fallback for other styles. If a style
     does not implement a certain control, the Basic style implementation of
     that control is selected.
