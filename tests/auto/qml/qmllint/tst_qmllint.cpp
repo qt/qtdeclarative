@@ -227,6 +227,8 @@ private Q_SLOTS:
     void cycles();
 
     void jsFileInBatch();
+    void sameFileTwoSpellings();
+    void sameFileTwoSpellingsInBatch();
 
     void testUnknownCausesFail();
 
@@ -3941,6 +3943,44 @@ void TestQmllint::jsFileInBatch() {
         QQmlJSLinter::Result result = m_linter.lintFileInBatch(testFile(filename));
         checkResult(result.json["warnings"].toArray(), ResultBuilder::cleanResult());
     }
+}
+
+void TestQmllint::sameFileTwoSpellings()
+{
+    // The working directory is the file's folder, so the argument "Foo.qml" is a relative
+    // spelling of the absolute path that follows. Both map to the same module build path.
+    const QString absolute = testFile("twoSpellings/sub/Foo.qml");
+    runQmllint("twoSpellings/sub/Foo.qml", true,
+               { "--resource", testFile("twoSpellings/res.qrc"), absolute }, true, true, false);
+    runQmllint("twoSpellings/sub/Foo.qml", true,
+               { "--resource", testFile("twoSpellings/res.qrc"), absolute }, true, true, true);
+}
+
+void TestQmllint::sameFileTwoSpellingsInBatch()
+{
+    // qmllint deduplicates its arguments, so only other users of the batch API can hand the same
+    // file to the linter twice.
+    const QString absolute = testFile("twoSpellings/sub/Foo.qml");
+    const QString relative = QDir::current().relativeFilePath(absolute);
+    QVERIFY(relative != absolute);
+
+    QQmlJSLinter::LintOptions options;
+    options.setFlag(QQmlJSLinter::Silent);
+    options.setFlag(QQmlJSLinter::GenerateJson);
+    const QStringList resources { testFile("twoSpellings/res.qrc") };
+
+    QVERIFY(m_linter.prepareFileForBatchLinting(absolute, nullptr, options, m_defaultImportPaths,
+                                                { }, resources, m_categories, -1));
+
+    QTest::ignoreMessage(QtWarningMsg,
+                         QRegularExpression("Not linting .* separately: it is the same file as "
+                                            ".*Foo\\.qml"));
+    QVERIFY(!m_linter.prepareFileForBatchLinting(relative, nullptr, options, m_defaultImportPaths,
+                                                 { }, resources, m_categories, -1));
+
+    // The first entry is unaffected
+    QQmlJSLinter::Result result = m_linter.lintFileInBatch(absolute);
+    checkResult(result.json["warnings"].toArray(), ResultBuilder::cleanResult());
 }
 
 QString TestQmllint::runQmllint(const QString &fileToLint,
