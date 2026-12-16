@@ -36,6 +36,12 @@
     {Google Material Design Guidelines}. It allows for a unified experience
     across platforms and device sizes.
 
+    The Material style supports light and dark themes, selected with the
+    \l {material-theme-attached-prop}{Material.theme} property rather than
+    \l {Application::styleHints}{Application.styleHints.colorScheme}.
+    By default, it uses the light theme. To follow the system color scheme,
+    set the theme to \c Material.System.
+
     \include style-screenshots.qdocinc {file} {Material} {material}
 
     To run an application with the Material style, see

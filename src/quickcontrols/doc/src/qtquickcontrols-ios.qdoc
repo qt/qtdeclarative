@@ -26,6 +26,10 @@
     and iOS and should look the same on both platforms, besides minor differences that may occur
     due to differences in available system fonts and font rendering engines.
 
+    The iOS style supports light and dark color schemes, and follows the
+    system color scheme by default. To override it, see
+    \l {Setting the Color Scheme}.
+
     \include style-screenshots.qdocinc {file} {iOS} {ios}
 
     To run an application with the iOS style, see

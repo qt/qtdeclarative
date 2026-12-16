@@ -17,6 +17,9 @@
     The FluentWinUI3 style draws inspiration from the Fluent UI design and the WinUI3 framework.
     It utilizes image assets for most of the visual elements while at the same time adhering
     to the global theme colors configured on Windows systems and the \l {fluentwinui3-palette}{palette}.
+    This includes support for light and dark color schemes as well as High Contrast themes,
+    selected according to the system settings. See \l {Setting the Color Scheme} for how to
+    override the color scheme.
 
     The FluentWinUI3 style is not a native style and can be run on all supported platforms,
     looking more or less identical everywhere. Minor differences may occur due to differences
