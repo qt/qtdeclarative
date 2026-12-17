@@ -24,6 +24,7 @@ using namespace Qt::StringLiterals;
 static QString sanitizeString(const QString &input)
 {
     QString s = input;
+    s.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
     s.replace(QLatin1Char('"'), QLatin1String("\\\""));
     return s;
 }
