@@ -542,6 +542,9 @@ private slots:
 
     void aliasToLargeRevision();
     void aliasToPropertyOfAlias();
+    void aliasDeclarationOrder();
+    void aliasShadowingInheritedProperty();
+    void aliasesBetweenObjects();
     void aliasToGroupedProperty();
     void aliasesAndDefaultProperty();
     void removeBindingFromAliasToObject();
@@ -10302,6 +10305,100 @@ void tst_qqmllanguage::aliasToPropertyOfAlias()
 
     QCOMPARE(o->property("bar").toString(), "bar"_L1);
 
+}
+
+void tst_qqmllanguage::aliasDeclarationOrder()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("aliasDeclarationOrder.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> root(c.create());
+    QVERIFY(!root.isNull());
+    QObject *o = root->property("aliases").value<QObject *>();
+    QVERIFY(o);
+
+    // The meta-object of the inline component
+    const QMetaObject *mo = o->metaObject();
+    while (mo && mo->indexOfProperty("plain") < mo->propertyOffset())
+        mo = mo->superClass();
+    QVERIFY(mo);
+
+    // Aliases follow the regular properties in declaration order, also when they target aliases
+    // declared after them. So do their change signals.
+    QStringList properties;
+    for (int i = mo->propertyOffset(); i < mo->propertyCount(); ++i) {
+        const QMetaProperty property = mo->property(i);
+        properties.append(QString::fromUtf8(property.name()));
+        QCOMPARE(property.notifySignal().name(), QByteArray(property.name()) + "Changed");
+    }
+    QCOMPARE(properties,
+             QStringList({ u"plain"_s, u"holder"_s, u"first"_s, u"content"_s, u"outside"_s,
+                           u"second"_s, u"third"_s }));
+
+    o->setObjectName(u"name"_s);
+    QCOMPARE(o->property("first").toString(), u"name"_s);
+    QSignalSpy firstChanged(o, SIGNAL(firstChanged()));
+    QVERIFY(o->setProperty("first", u"other"_s));
+    QCOMPARE(o->objectName(), u"other"_s);
+    QCOMPARE(firstChanged.size(), 1);
+
+    QObject *holder = o->property("holder").value<QObject *>();
+    QVERIFY(holder);
+    QQmlListReference items(holder, "items");
+    QCOMPARE(items.count(), 1);
+    QCOMPARE(items.at(0)->objectName(), u"child"_s);
+}
+
+void tst_qqmllanguage::aliasShadowingInheritedProperty()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("aliasShadowingInheritedProperty.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> root(c.create());
+    QVERIFY(!root.isNull());
+
+    QObject *derived = root->property("derived").value<QObject *>();
+    QVERIFY(derived);
+    QObject *other = root->property("other").value<QObject *>();
+    QVERIFY(other);
+    QObject *holder = derived->property("holder").value<QObject *>();
+    QVERIFY(holder);
+
+    // Aliases to "value" target the alias, not the property of the base type it shadows.
+    QCOMPARE(derived->property("value").toInt(), 2);
+    QCOMPARE(derived->property("foo").toInt(), 2);
+    QCOMPARE(other->property("foo").toInt(), 2);
+
+    QVERIFY(derived->setProperty("foo", 3));
+    QCOMPARE(holder->property("v").toInt(), 3);
+    QVERIFY(other->setProperty("foo", 4));
+    QCOMPARE(holder->property("v").toInt(), 4);
+}
+
+void tst_qqmllanguage::aliasesBetweenObjects()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, testFileUrl("aliasesBetweenObjects.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    QScopedPointer<QObject> root(c.create());
+    QVERIFY(!root.isNull());
+
+    QObject *a = root->property("a").value<QObject *>();
+    QVERIFY(a);
+    QObject *b = root->property("b").value<QObject *>();
+    QVERIFY(b);
+    QObject *holder = a->property("holder").value<QObject *>();
+    QVERIFY(holder);
+
+    for (const char *name : { "first", "second", "third" })
+        QCOMPARE(a->property(name).toInt(), 2);
+    QCOMPARE(b->property("value").toInt(), 2);
+    QCOMPARE(b->property("plain").toInt(), 2);
+
+    QVERIFY(a->setProperty("first", 3));
+    QCOMPARE(holder->property("v").toInt(), 3);
+    QVERIFY(a->setProperty("third", 4));
+    QCOMPARE(holder->property("v").toInt(), 4);
 }
 
 void tst_qqmllanguage::aliasToGroupedProperty()

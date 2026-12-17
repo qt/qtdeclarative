@@ -418,9 +418,9 @@ QQmlPropertyCache::Ptr QQmlPropertyCache::copyAndReserve(
 }
 
 QQmlPropertyCache::AppendResult
-QQmlPropertyCache::appendAlias(const QString &name, QQmlPropertyData::Flags flags, int coreIndex,
-                               QMetaType propType, QTypeRevision version, int notifyIndex,
-                               int encodedTargetIndex, int targetObjectId)
+QQmlPropertyCache::setAlias(const QString &name, QQmlPropertyData::Flags flags, int coreIndex,
+                            QMetaType propType, QTypeRevision version, int notifyIndex,
+                            int encodedTargetIndex, int targetObjectId)
 {
     QQmlPropertyData data;
     data.setPropType(propType);
@@ -432,7 +432,7 @@ QQmlPropertyCache::appendAlias(const QString &name, QQmlPropertyData::Flags flag
     data.setAliasTargetObjectId(targetObjectId);
     data.setTypeVersion(version);
 
-    return appendPropertyAttr(name, std::move(data));
+    return setPropertyAttr(name, std::move(data), coreIndex - propertyIndexCacheStart);
 }
 
 QQmlPropertyCache::AppendResult
@@ -449,7 +449,7 @@ QQmlPropertyCache::appendComponentWrapper(int coreIndex, int wrappedObjectIndex)
     // NB: We're not actually using the default property as default property. We only
     //     need some property to hold the wrapped object index.
     _defaultPropertyName = QStringLiteral(".qt_component_wrapper__");
-    return appendPropertyAttr(_defaultPropertyName, std::move(data));
+    return setPropertyAttr(_defaultPropertyName, std::move(data));
 }
 
 void QQmlPropertyCache::appendSignal(const QString &name, QQmlPropertyData::Flags flags,
@@ -957,21 +957,29 @@ const QQmlPropertyData *QQmlPropertyCache::findProperty(
 }
 
 // Note, this function is called when adding aliases, hence data.isEnum() can possibly be true
-QQmlPropertyCache::AppendResult QQmlPropertyCache::appendPropertyAttr(const QString &name,
-                                                                      QQmlPropertyData &&data)
+QQmlPropertyCache::AppendResult QQmlPropertyCache::setPropertyAttr(
+        const QString &name, QQmlPropertyData &&data, std::optional<int> insertIndex)
 {
+    Q_ASSERT(!insertIndex || (*insertIndex >= 0 && *insertIndex < propertyIndexCache.size()));
+    const auto insertData = [&](const QQmlPropertyData &data) {
+        if (insertIndex)
+            propertyIndexCache[*insertIndex] = data;
+        else
+            propertyIndexCache.append(data);
+    };
+
     QQmlPropertyData *old = findNamedProperty(name);
     const auto overrideStatus = _handleOverride(data, old, OverrideSemantics::CheckMode::Full);
     maybeLog(overrideStatus, name);
     if (!OverrideSemantics::isValidOverride(overrideStatus)) {
         // TODO QTBUG-141728
         // Insert the overridden member once more, to keep the counts in sync
-        propertyIndexCache.append(old ? *old : data);
+        insertData(old ? *old : data);
         return q23::make_unexpected(overrideStatus);
     }
 
-    const int index = propertyIndexCache.size();
-    propertyIndexCache.append(std::move(data));
+    const int index = insertIndex.value_or(propertyIndexCache.size());
+    insertData(data);
 
     setNamedProperty(name, index + propertyOffset(), propertyIndexCache.data() + index);
     return {};

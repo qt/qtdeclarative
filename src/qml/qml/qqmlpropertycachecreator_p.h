@@ -600,12 +600,16 @@ QQmlPropertyCacheCreator<ObjectContainer>::tryDeriveCacheFrom(
             cache->_defaultPropertyName = propertyName;
 
         const auto &appendResult =
-                cache->appendPropertyAttr(propertyName, std::move(propertyDataOrError).value());
+                cache->setPropertyAttr(propertyName, std::move(propertyDataOrError).value());
         if (!appendResult) {
             return q23::make_unexpected(
                     qQmlCompileError(p->location, explain(appendResult.error())));
         }
     }
+
+    // The aliases follow, in the order of the alias table. They are resolved later, and
+    // possibly in a different order. Add their slots now.
+    cache->propertyIndexCache.resize(cache->propertyIndexCache.size() + obj->aliasCount());
     return cache;
 };
 
@@ -1113,18 +1117,17 @@ inline QQmlError QQmlPropertyCacheAliasCreator<ObjectContainer>::appendAliasToPr
     const QQmlPropertyCache::Ptr propertyCache = propertyCaches->ownAt(objectIndex);
     Q_ASSERT(propertyCache);
 
-    const int effectiveSignalIndex
-            = propertyCache->signalHandlerIndexCacheStart + propertyCache->propertyIndexCache.size();
-    const int effectivePropertyIndex
-            = propertyCache->propertyIndexCacheStart + propertyCache->propertyIndexCache.size();
+    // Aliases follow the regular properties, in the order of the alias table.
+    const int slot = int(object.propertyCount()) + aliasIndex;
+    const int effectiveSignalIndex = propertyCache->signalHandlerIndexCacheStart + slot;
+    const int effectivePropertyIndex = propertyCache->propertyIndexCacheStart + slot;
 
     if (object.hasAliasAsDefaultProperty() && aliasIndex == object.indexOfDefaultPropertyOrAlias)
         propertyCache->_defaultPropertyName = propertyName;
 
-    const auto &appendResult =
-            propertyCache->appendAlias(propertyName, propertyFlags, effectivePropertyIndex, type,
-                                       version, effectiveSignalIndex, encodedMetaPropertyIndex,
-                                       resolvedTargetObjectId);
+    const auto &appendResult = propertyCache->setAlias(
+            propertyName, propertyFlags, effectivePropertyIndex, type, version,
+            effectiveSignalIndex, encodedMetaPropertyIndex, resolvedTargetObjectId);
     if (!appendResult) {
         return qQmlCompileError(
                 alias.location(), QQmlPropertyCacheCreatorBase::explain(appendResult.error()));

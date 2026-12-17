@@ -55,7 +55,7 @@ QT_BEGIN_NAMESPACE
 // benefit that if another patch changes the version too, it will result in a merge conflict, and
 // not get removed silently.
 // Also update the comparison functions in qqmlpreviewdiff.cpp when you change the data structures.
-#define QV4_DATA_STRUCTURE_VERSION 0x56 // Move dependency checksum into runtime data
+#define QV4_DATA_STRUCTURE_VERSION 0x57 // Keep aliases in declaration order
 
 class QIODevice;
 class QQmlTypeNameCache;

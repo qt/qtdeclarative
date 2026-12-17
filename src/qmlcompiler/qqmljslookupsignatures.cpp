@@ -134,67 +134,6 @@ bool QQmlJSLookupSignaturesRecorder::isUnnamedCompositeType(const QQmlJSScope::C
     return type->isComposite() && !type->isFileRootComponent() && !type->isInlineComponent();
 }
 
-// On the MetaObject, the aliases are in the order the IR builder gives them, see
-// QmlIR::Object::sortAliasDependencies(): aliases targeting other objects come first and keep
-// their document order. Aliases targeting the object itself through its id follow, each after
-// the alias it targets. Alias cycles are errors, and keep the document order then.
-static QList<QQmlJSMetaProperty> ownAliasesInMetaObjectOrder(const QQmlJSScope::ConstPtr &type)
-{
-    QList<QQmlJSMetaProperty> aliases;
-    const auto &ps = type->ownProperties();
-    for (const QQmlJSMetaProperty &p : ps) {
-        if (p.isAlias())
-            aliases.append(p);
-    }
-    std::sort(aliases.begin(), aliases.end(),
-              [](const auto &a, const auto &b) { return a.index() < b.index(); });
-
-    QList<QQmlJSMetaProperty> ordered;
-    QList<QQmlJSMetaProperty> nodes;
-    const QString id = type->id();
-    for (const QQmlJSMetaProperty &alias : std::as_const(aliases)) {
-        if (!id.isEmpty() && alias.aliasExpression().section(u'.', 0, 0) == id)
-            nodes.append(alias);
-        else
-            ordered.append(alias);
-    }
-
-    QList<qsizetype> edges(nodes.size(), -1);
-    for (qsizetype i = 0, end = nodes.size(); i < end; ++i) {
-        const QString targetName = nodes[i].aliasExpression().section(u'.', 1, 1);
-        if (targetName.isEmpty())
-            continue;
-        for (qsizetype j = 0; j < end; ++j) {
-            if (j != i && nodes[j].propertyName() == targetName) {
-                edges[i] = j;
-                break;
-            }
-        }
-    }
-
-    QList<bool> emitted(nodes.size(), false);
-    for (qsizetype i = 0, end = nodes.size(); i < end; ++i) {
-        if (emitted[i])
-            continue;
-
-        QList<qsizetype> chain;
-        for (qsizetype j = edges[i]; j != -1 && !emitted[j]; j = edges[j]) {
-            if (chain.contains(j))
-                return aliases;
-            chain.append(j);
-        }
-
-        for (qsizetype k = chain.size() - 1; k >= 0; --k) {
-            ordered.append(nodes[chain[k]]);
-            emitted[chain[k]] = true;
-        }
-        ordered.append(nodes[i]);
-        emitted[i] = true;
-    }
-
-    return ordered;
-}
-
 // On the MetaObject, regular properties come before aliases
 static int ownRegularPropertyCount(const QQmlJSScope::ConstPtr &type)
 {
@@ -209,19 +148,27 @@ QQmlJSLookupSignaturesRecorder::ownAliasIndexes(const QQmlJSScope::ConstPtr &typ
     if (const auto it = m_aliasIndexCache->constFind(type); it != m_aliasIndexCache->cend())
         return *it;
 
+    // On the MetaObject, the aliases follow the regular properties, in document order.
+    QList<QQmlJSMetaProperty> aliases;
+    const auto &ps = type->ownProperties();
+    for (const QQmlJSMetaProperty &p : ps) {
+        if (p.isAlias())
+            aliases.append(p);
+    }
+    std::sort(aliases.begin(), aliases.end(),
+              [](const auto &a, const auto &b) { return a.index() < b.index(); });
+
     AliasIndexes indexes;
     int index = ownRegularPropertyCount(type);
-    const QList<QQmlJSMetaProperty> aliases = ownAliasesInMetaObjectOrder(type);
-    for (const QQmlJSMetaProperty &alias : aliases)
+    for (const QQmlJSMetaProperty &alias : std::as_const(aliases))
         indexes.insert(alias.propertyName(), index++);
 
     m_aliasIndexCache->insert(type, indexes);
     return indexes;
 }
 
-// On the MetaObject, the change signals of regular properties come first, in document order. The
-// change signals of aliases follow, in the order of the aliases. The declared signals come last,
-// in document order.
+// On the MetaObject, the change signals of regular properties come first, followed by the change
+// signals of aliases, and then the declared signals. Each group is in document order.
 static std::pair<int, int>
 signalMetaObjectOrderKey(const QQmlJSScope::ConstPtr &type,
                          const QQmlJSLookupSignaturesRecorder::AliasIndexes &aliasIndexes,

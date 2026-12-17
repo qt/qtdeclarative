@@ -64,7 +64,6 @@ private:
     enum AliasTargetResult {
         TargetResolved,
         TargetInvalid,
-        TargetInOtherObject,
         TargetIsPendingAlias
     };
 
@@ -79,7 +78,7 @@ private:
             QStringView property, QStringView subProperty, QMetaType targetPropertyType,
             QQmlPropertyIndex *propIdx) const;
     [[nodiscard]] AliasTargetResult resolveAliasTarget(
-            const QV4::CompiledData::Alias *alias, int objectIndex, int targetObjectIndex,
+            const QV4::CompiledData::Alias *alias, int targetObjectIndex,
             QQmlPropertyIndex *propIdx, QQmlError *error) const;
     [[nodiscard]] AliasResolutionResult resolveAliasesInObject(
             int objectIndex, QQmlPropertyCacheAliasCreator<ObjectContainer> *aliasCacheCreator,
@@ -615,8 +614,8 @@ QQmlError QQmlComponentAndAliasResolver<ObjectContainer>::resolveSubProperty(
 template<typename ObjectContainer>
 typename QQmlComponentAndAliasResolver<ObjectContainer>::AliasTargetResult
 QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasTarget(
-        const QV4::CompiledData::Alias *alias, int objectIndex, int targetObjectIndex,
-        QQmlPropertyIndex *propIdx, QQmlError *error) const
+        const QV4::CompiledData::Alias *alias, int targetObjectIndex, QQmlPropertyIndex *propIdx,
+        QQmlError *error) const
 {
     const QString aliasPropertyValue = stringAt(alias->propertyNameIndex());
     const QStringView aliasProperty(aliasPropertyValue);
@@ -645,28 +644,21 @@ QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasTarget(
     if (!targetCache)
         return invalidTarget();
 
-    const QQmlPropertyResolver resolver(targetCache);
-    const QQmlPropertyData *targetProperty = resolver.property(
-            property.toString(), nullptr, QQmlPropertyResolver::IgnoreRevision);
-
     const CompiledObject *targetObject = m_compiler->objectAt(targetObjectIndex);
 
     // The target may be an alias on the target object that has not been resolved yet.
-    // Resolve that one first and try this one again later.
-    if (!targetProperty) {
-        const auto targetAlias = std::find_if(
-                targetObject->aliasesBegin(), targetObject->aliasesEnd(),
-                [&](const auto &t) { return stringAt(t.nameIndex()) == property; });
-        if (targetAlias != targetObject->aliasesEnd()) {
-            // Don't continue yet; respect the order of objects.
-            if (targetObjectIndex != objectIndex)
-                return TargetInOtherObject;
+    // Resolve that one first and try this one again later. Check this before looking
+    // at the property cache: the alias shadows any inherited property of the same name,
+    // but it is only in the cache once it has been resolved.
+    const auto targetAlias = std::find_if(
+            targetObject->aliasesBegin(), targetObject->aliasesEnd(),
+            [&](const auto &t) { return stringAt(t.nameIndex()) == property; });
+    if (targetAlias != targetObject->aliasesEnd() && !resolvedAliases.contains(targetAlias))
+        return TargetIsPendingAlias;
 
-            // A resolved alias is in the property cache under its name. We would have found it.
-            Q_ASSERT(!resolvedAliases.contains(targetAlias));
-            return TargetIsPendingAlias;
-        }
-    }
+    const QQmlPropertyResolver resolver(targetCache);
+    const QQmlPropertyData *targetProperty = resolver.property(
+            property.toString(), nullptr, QQmlPropertyResolver::IgnoreRevision);
 
     if (!targetProperty || targetProperty->coreIndex() > 0x0000FFFF)
         return invalidTarget();
@@ -695,7 +687,7 @@ QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasesInObject(
 
     int aliasIndex = 0;
     int numSkippedAliases = 0;
-    bool hasUnresolvedLocalAliases = false;
+    bool hasPendingAliases = false;
 
     for (auto alias = obj->aliasesBegin(), end = obj->aliasesEnd(); alias != end;
          ++alias, ++aliasIndex) {
@@ -716,17 +708,15 @@ QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasesInObject(
 
         QQmlPropertyIndex propIdx;
         const AliasTargetResult target
-                = resolveAliasTarget(alias, objectIndex, targetObjectIndex, &propIdx, error);
+                = resolveAliasTarget(alias, targetObjectIndex, &propIdx, error);
         if (target == TargetInvalid)
             break;
 
-        if (target == TargetInOtherObject)
-            return aliasIndex == numSkippedAliases ? NoAliasResolved : SomeAliasesResolved;
-
         if (target == TargetIsPendingAlias) {
-            // Target is in the same object but not resolved yet. Try again later.
+            // Target is an alias that is not resolved yet. Try again later. Each alias has its
+            // own slot in the property cache, so the order of resolution doesn't matter.
             ++numSkippedAliases;
-            hasUnresolvedLocalAliases = true;
+            hasPendingAliases = true;
             continue;
         }
 
@@ -741,7 +731,7 @@ QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasesInObject(
     if (numSkippedAliases == aliasIndex)
         return NoAliasResolved;
 
-    if (aliasIndex == obj->aliasCount() && !hasUnresolvedLocalAliases)
+    if (aliasIndex == obj->aliasCount() && !hasPendingAliases)
         return AllAliasesResolved;
 
     return SomeAliasesResolved;

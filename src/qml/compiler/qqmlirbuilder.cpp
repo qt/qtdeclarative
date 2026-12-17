@@ -62,40 +62,20 @@ void Object::simplifyRequiredProperties() {
 /*!
     \internal
 
-    Reorders the alias data within the linked list of this object so that
-    aliases targeting other aliases on the same object come after their
-    targets. This ensures that dependencies are resolved and appended to
-    the property cache first, which is necessary because the runtime
-    assumes that the property cache position matches the alias table index.
-
-    Only considers same-object dependencies (where the alias's idIndex
-    resolves to idNameIndex). Cross-object dependencies are handled by
-    the multi-pass resolution in QQmlCOmponentAndAliasResolver.
+    Reports cycles among the aliases of this object that target other aliases
+    on the same object. Only considers same-object dependencies (where the
+    alias's idIndex resolves to idNameIndex). Other cycles are reported by
+    QQmlComponentAndAliasResolver.
 */
-void Object::sortAliasDependencies(const Document *doc, QList<QQmlJS::DiagnosticMessage> *errors)
+void Object::checkAliasCycles(const Document *doc, QList<QQmlJS::DiagnosticMessage> *errors) const
 {
-    using AliasArray = QVarLengthArray<Alias *, 8>;
-
-    AliasArray ordered;
-    ordered.reserve(aliasCount());
-
-    // if the default property is an alias, we need to later update the default property index
-    Alias *defaultPropertyAlias = nullptr;
-    qsizetype aliasCounter = 0;
-
-    // Collect aliases as nodes in a graph. Non-local ones are already ordered.
-    AliasArray nodes;
-    for (Alias *a = firstAlias(); a; ++aliasCounter, a = a->next) {
-        if (defaultPropertyIsAlias && aliasCounter == indexOfDefaultPropertyOrAlias) {
-            defaultPropertyAlias = a;
-        }
+    QVarLengthArray<const Alias *, 8> nodes;
+    for (const Alias *a = firstAlias(); a; a = a->next) {
         if (a->idIndex() == idNameIndex && idNameIndex != 0)
             nodes.append(a);
-        else
-            ordered.append(a);
     }
 
-    // Nothing to sort here.
+    // Nothing to check here.
     if (nodes.isEmpty())
         return;
 
@@ -116,15 +96,16 @@ void Object::sortAliasDependencies(const Document *doc, QList<QQmlJS::Diagnostic
         }
     }
 
-    // Simple DFS-based topological sort
+    // Follow the dependency chain of each alias. A chain without cycle ends at
+    // an alias that does not target another alias here, or at one that was
+    // checked before.
+    QVarLengthArray<bool, 8> checked(nodes.size(), false);
     for (qsizetype i = 0, end = nodes.size(); i < end; ++i) {
-        // Skip already inserted nodes
-        if (nodes[i] == nullptr)
+        if (checked[i])
             continue;
 
-        // Follow the dependency chain to find the root.
         QVarLengthArray<qsizetype, 8> chain;
-        for (qsizetype j = edges[i]; j != -1 && nodes[j]; j = edges[j]) {
+        for (qsizetype j = edges[i]; j != -1 && !checked[j]; j = edges[j]) {
             if (!chain.contains(j)) {
                 chain.append(j);
                 continue;
@@ -148,21 +129,9 @@ void Object::sortAliasDependencies(const Document *doc, QList<QQmlJS::Diagnostic
             return;
         }
 
-        // Emit in reverse (dependency first)
-        for (qsizetype k = chain.size() - 1; k >= 0; --k)
-            ordered.append(std::exchange(nodes[chain[k]], nullptr));
-        ordered.append(std::exchange(nodes[i], nullptr));
-    }
-
-    // Apply the sorted order to the alias list.
-    setFirstAlias(ordered[0]);
-
-    for (qsizetype i = 0, end = ordered.size() - 1; i < end; ++i)
-        ordered[i]->next = ordered[i + 1];
-    ordered.last()->next = nullptr;
-    if (defaultPropertyAlias) {
-        auto it = std::find(ordered.constBegin(), ordered.constEnd(), defaultPropertyAlias);
-        indexOfDefaultPropertyOrAlias = std::distance(ordered.constBegin(), it);
+        for (qsizetype k : chain)
+            checked[k] = true;
+        checked[i] = true;
     }
 }
 
@@ -585,10 +554,7 @@ bool IRBuilder::generateFromQml(Document *output,
     for (Object *object: std::as_const(output->objects)) {
         object->simplifyRequiredProperties();
 
-        // Reorder aliases so that same-object dependencies come before their
-        // dependents. This later ensures the property cache ordering matches
-        // the alias table, which the runtime relies on.
-        object->sortAliasDependencies(output, &errors);
+        object->checkAliasCycles(output, &errors);
     }
 
     return errors.isEmpty();

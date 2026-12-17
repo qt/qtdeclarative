@@ -888,7 +888,7 @@ void tst_qqmlpropertycache::appendPropertyAttr_logging()
     if (!warningPattern.isEmpty())
         QTest::ignoreMessage(level, QRegularExpression(warningPattern.toLatin1()));
 
-    newPropertyCache(fakeOverrideHandler)->appendPropertyAttr("p", QQmlPropertyData());
+    newPropertyCache(fakeOverrideHandler)->setPropertyAttr("p", QQmlPropertyData());
 }
 
 void tst_qqmlpropertycache::appendPropertyAttr_InvalidOverride_data()
@@ -914,7 +914,7 @@ void tst_qqmlpropertycache::appendPropertyAttr_InvalidOverride()
     QQmlPropertyCache::Ptr cache = newPropertyCache(fakeOverrideHandler);
     QCOMPARE(cache->propertyCount(), 0);
 
-    const auto res = cache->appendPropertyAttr("p", QQmlPropertyData());
+    const auto res = cache->setPropertyAttr("p", QQmlPropertyData());
 
     QVERIFY(!res);
     QCOMPARE(res.error(), overrideStatus);
@@ -955,7 +955,7 @@ void tst_qqmlpropertycache::appendPropertyAttr_ValidOverride()
         // set just to verify upon query that it's the same data
         data.setCoreIndex(6);
 
-        const auto res = cache->appendPropertyAttr(propName, QQmlPropertyData(data));
+        const auto res = cache->setPropertyAttr(propName, QQmlPropertyData(data));
 
         QVERIFY(res);
         QCOMPARE(cache->propertyCount(), ++propCount);
@@ -970,7 +970,7 @@ void tst_qqmlpropertycache::appendPropertyAttr_ValidOverride()
         data.setCoreIndex(3);
         data.setWritable(false);
 
-        const auto res = cache->appendPropertyAttr(propName, QQmlPropertyData(data));
+        const auto res = cache->setPropertyAttr(propName, QQmlPropertyData(data));
 
         QVERIFY(res);
         QCOMPARE(cache->propertyCount(), ++propCount);

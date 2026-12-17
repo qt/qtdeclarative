@@ -334,7 +334,7 @@ public:
     const RequiredPropertyExtraData *requiredPropertyExtraData() const {return requiredPropertyExtraDatas->first; }
     int requiredPropertyExtraDataCount() const { return requiredPropertyExtraDatas->count; }
     void simplifyRequiredProperties();
-    void sortAliasDependencies(const Document *doc, QList<QQmlJS::DiagnosticMessage> *errors);
+    void checkAliasCycles(const Document *doc, QList<QQmlJS::DiagnosticMessage> *errors) const;
 
     PoolList<Binding>::Iterator bindingsBegin() const { return bindings->begin(); }
     PoolList<Binding>::Iterator bindingsEnd() const { return bindings->end(); }
@@ -366,7 +366,6 @@ public:
                            QQmlJS::SourceLocation *errorLocation,
                            QQmlJS::DiagnosticCategory *errorCategory);
     QString appendAlias(Alias *prop, const QString &aliasName, bool isDefaultProperty, const QQmlJS::SourceLocation &defaultToken, QQmlJS::SourceLocation *errorLocation);
-    void setFirstAlias(Alias *alias) { aliases->first = alias; }
 
     void appendFunction(QmlIR::Function *f);
     void appendInlineComponent(InlineComponent *ic);

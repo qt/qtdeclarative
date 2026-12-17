@@ -329,10 +329,13 @@ private:
     // TODO QTBUG-141728
     // Always adds a property to the propertyIndex even if override semantics are invalid, not
     // accessible by name though
-    AppendResult appendPropertyAttr(const QString &name, QQmlPropertyData &&data);
-    AppendResult appendAlias(const QString &, QQmlPropertyData::Flags flags, int coreIndex,
-                             QMetaType propType, QTypeRevision version, int notifyIndex,
-                             int encodedTargetIndex, int targetObjectId);
+    AppendResult setPropertyAttr(const QString &name, QQmlPropertyData &&data,
+                                 std::optional<int> index = std::nullopt);
+    // Sets the alias in the slot of coreIndex. The slots for aliases are added by
+    // QQmlPropertyCacheCreator, as aliases are resolved later, and not in their order.
+    AppendResult setAlias(const QString &, QQmlPropertyData::Flags flags, int coreIndex,
+                          QMetaType propType, QTypeRevision version, int notifyIndex,
+                          int encodedTargetIndex, int targetObjectId);
     AppendResult appendComponentWrapper(int coreIndex, int wrappedObjectIndex);
     void appendSignal(const QString &, QQmlPropertyData::Flags, int coreIndex,
                       const QMetaType *types = nullptr,

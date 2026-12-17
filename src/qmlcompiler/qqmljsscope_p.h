@@ -440,9 +440,6 @@ public:
     void setSourceLocation(const QQmlJS::SourceLocation &sourceLocation);
     QQmlJS::SourceLocation sourceLocation() const;
 
-    void setId(const QString &id) { m_id = id; }
-    QString id() const { return m_id; }
-
     void setIdSourceLocation(const QQmlJS::SourceLocation &sourceLocation);
     QQmlJS::SourceLocation idSourceLocation() const;
 
@@ -572,7 +569,6 @@ private:
     AccessSemantics m_semantics = AccessSemantics::Reference;
 
     QQmlJS::SourceLocation m_sourceLocation;
-    QString m_id;
     QQmlJS::SourceLocation m_idSourceLocation;
 
     QString m_moduleName;
