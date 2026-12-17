@@ -186,6 +186,7 @@ protected:
 
     void startDefsSuffixBlock();
     void endDefsSuffixBlock();
+    void generateSoftwareFallback();
 
 private:
     int m_indentLevel = 0;
@@ -209,6 +210,7 @@ private:
     QSet<QString> m_contentRelativeMasks;
     QStack<QString> m_opacityWrapperIds;
     QStack<int> m_opacityWrapperShapeCounts;
+    bool m_usesSoftwareFallback = false;
 };
 
 QT_END_NAMESPACE

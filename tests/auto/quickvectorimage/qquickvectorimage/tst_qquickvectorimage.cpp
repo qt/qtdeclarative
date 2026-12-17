@@ -13,6 +13,8 @@
 #include <QtQuickShapes/private/qquickshape_p.h>
 #include <QtQuickVectorImage/private/qquickvectorimage_p.h>
 #include <QtQuickVectorImage/private/qquickvectorimage_p_p.h>
+#include <QtQuickVectorImageGenerator/private/qquickqmlgenerator_p.h>
+#include <QtQuickVectorImageGenerator/private/qquickvectorimagesource_p.h>
 
 #include <QtQuickTestUtils/private/qmlutils_p.h>
 #include <QtQuickTestUtils/private/viewtestutils_p.h>
@@ -35,6 +37,8 @@ private slots:
     void renderFiles();
     void renderAnimatedFrames();
     void sourceData();
+    void softwareFallbackInGeneratedQml_data();
+    void softwareFallbackInGeneratedQml();
 };
 
 tst_QQuickVectorImage::tst_QQuickVectorImage()
@@ -254,6 +258,27 @@ void tst_QQuickVectorImage::sourceData()
     // Clearing sourceData falls back to loading from source again
     d_ptr->setSourceData(QByteArray());
     QCOMPARE(item->status(), QQuickVectorImage::Status::Error);
+}
+
+void tst_QQuickVectorImage::softwareFallbackInGeneratedQml_data()
+{
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<bool>("hasFallback");
+
+    QTest::newRow("plain") << "software/plain.svg" << false;
+    QTest::newRow("filter") << "software/filter.svg" << true;
+    QTest::newRow("mask") << "software/mask.svg" << true;
+    QTest::newRow("pattern") << "software/pattern.svg" << true;
+}
+
+void tst_QQuickVectorImage::softwareFallbackInGeneratedQml()
+{
+    QFETCH(QString, fileName);
+    QFETCH(bool, hasFallback);
+
+    QQuickQmlGenerator generator(QQuickVectorImageSource(testFile(fileName)), {}, QString{});
+    QVERIFY(generator.generate());
+    QCOMPARE(generator.result().contains("__qt_software_renderer"), hasFallback);
 }
 
 QTEST_MAIN(tst_QQuickVectorImage)
