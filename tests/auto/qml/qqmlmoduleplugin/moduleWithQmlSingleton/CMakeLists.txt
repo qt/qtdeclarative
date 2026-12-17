@@ -37,6 +37,9 @@ endif()
 file(COPY qmldir MySingleton.qml MySingleton2.qml
     DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/../imports/org/qtproject/ModuleWithQmlSingleton"
 )
+file(COPY internal/InternalType.qml
+    DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/../imports/org/qtproject/ModuleWithQmlSingleton/internal"
+)
 # special case end
 
 qt_autogen_tools_initial_setup(moduleWithQmlSingleton)
