@@ -58,10 +58,11 @@ QQmlJSCodeGenerator::QQmlJSCodeGenerator(
         const QV4::Compiler::Context *compilerContext,
         const QV4::Compiler::JSUnitGenerator *unitGenerator, const QQmlJSTypeResolver *typeResolver,
         QQmlJSLogger *logger, const BasicBlocks &basicBlocks,
-        const InstructionAnnotations &annotations, bool noAotValidation)
+        const InstructionAnnotations &annotations,
+        QQmlJSLookupSignaturesRecorder::AliasIndexCache *aliasIndexCache, bool noAotValidation)
     : QQmlJSCompilePass(unitGenerator, typeResolver, logger, basicBlocks, annotations)
     , m_context(compilerContext)
-    , m_lookupSignaturesRecorder(logger->filePath(), typeResolver)
+    , m_lookupSignaturesRecorder(logger->filePath(), typeResolver, aliasIndexCache)
     , m_noAotValidation(noAotValidation)
 {}
 
