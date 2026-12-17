@@ -899,9 +899,11 @@ bool QQmlTypeData::resolveTypes()
             typeName = csRef.typeName;
         }
 
+        // Resolve the name like any other type. Restricting the search to singletons would skip
+        // non-singleton types of imports with higher precedence, and the singleton would
+        // wrongly win over them. We only keep the name if the singleton is the actual winner.
         QQmlImportResolutionResult resolution;
-        if (!resolveType(typeName, &resolution, ref, -1, -1, true,
-                         QQmlType::CompositeSingletonType)) {
+        if (!resolveType(typeName, &resolution, ref, -1, -1, true)) {
             return false;
         }
 

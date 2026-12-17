@@ -4159,6 +4159,9 @@ void tst_qqmllanguage::initTestCase()
 
     // Register a Composite Singleton.
     qmlRegisterSingletonType(testFileUrl("singleton/RegisteredCompositeSingletonType.qml"), "org.qtproject.Test", 1, 0, "RegisteredSingleton");
+    // Registered through the C++ API, so that it is not found via a qmldir file
+    qmlRegisterSingletonType(testFileUrl("compositeSingletonRegisteredYepSingleton.qml"),
+                             "CompositeRegisteredYepSingleton", 1, 0, "YepSingleton");
     qmlRegisterType(testFileUrl("Comps/OverlayDrawer.qml"), "Comps", 2, 0, "OverlayDrawer");
 }
 
@@ -9839,6 +9842,27 @@ void tst_qqmllanguage::compositeSingletonResolutionImportOrder_data()
     QTest::newRow("C++ non-singleton then QML")
             << u"compositeSingletonResolutionImportOrderNonSingletonAB.qml"_s
             << u"CompositeYepSingleton MyObject"_s;
+    QTest::newRow("QML singleton then QML type")
+            << u"compositeSingletonResolutionImportOrderQmlTypeAfterSingleton.qml"_s
+            << u"plain QML type"_s;
+    QTest::newRow("QML type then QML singleton")
+            << u"compositeSingletonResolutionImportOrderQmlTypeBeforeSingleton.qml"_s
+            << u"CompositeYepSingleton Singleton"_s;
+    QTest::newRow("qualified and unqualified")
+            << u"compositeSingletonResolutionImportOrderQualifiedAndUnqualified.qml"_s
+            << u"StaticTest Singleton/CompositeYepSingleton Singleton"_s;
+    QTest::newRow("registered, C++ then QML")
+            << u"compositeSingletonResolutionImportOrderRegisteredAB.qml"_s
+            << u"CompositeRegisteredYepSingleton Singleton"_s;
+    QTest::newRow("registered, QML then C++")
+            << u"compositeSingletonResolutionImportOrderRegisteredBA.qml"_s
+            << u"StaticTest Singleton"_s;
+    QTest::newRow("local directory singleton")
+            << u"compositeSingletonLocalDirectory/importsNothing.qml"_s
+            << u"local directory Singleton"_s;
+    QTest::newRow("local directory singleton and C++")
+            << u"compositeSingletonLocalDirectory/importsCpp.qml"_s
+            << u"StaticTest Singleton"_s;
     QTest::newRow("QML then C++ non-singleton")
             << u"compositeSingletonResolutionImportOrderNonSingletonBA.qml"_s
             << u"StaticTest MyObject type"_s;
