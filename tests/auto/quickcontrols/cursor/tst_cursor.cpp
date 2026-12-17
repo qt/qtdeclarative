@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
 
 #include <QtTest/qtest.h>
+#include <QtTest/private/qtesthelpers_p.h>
 
 #include <QtQuick/qquickview.h>
 #include <QtQuickControlsTestUtils/private/controlstestutils_p.h>
@@ -11,11 +12,6 @@
 #include <QtQuickTemplates2/private/qquickscrollbar_p.h>
 #include <QtQuickTemplates2/private/qquicktextarea_p.h>
 #include <QtQuickControls2/qquickstyle.h>
-
-#if QT_CONFIG(cursor)
-#  include <QtGui/qscreen.h>
-#  include <QtGui/qcursor.h>
-#endif
 
 using namespace QQuickControlsTestUtils;
 
@@ -46,13 +42,9 @@ void tst_cursor::init()
 {
     QQmlDataTest::init();
 
-#if QT_CONFIG(cursor)
     // Ensure mouse cursor was not left by previous tests where widgets
     // will appear, as it could cause events and interfere with the tests.
-    const QScreen *screen = QGuiApplication::primaryScreen();
-    const QRect availableGeometry = screen->availableGeometry();
-    QCursor::setPos(availableGeometry.topLeft());
-#endif
+    QVERIFY(QTestPrivate::moveCursorAway());
 }
 
 void tst_cursor::controls_data()
