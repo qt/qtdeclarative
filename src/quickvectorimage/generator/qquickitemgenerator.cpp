@@ -23,6 +23,8 @@
 #include <private/qquickanimation_p_p.h>
 #include <private/qquickpathinterpolator_p.h>
 #include <private/qquickimage_p_p.h>
+#include <QtQuick/qquickwindow.h>
+#include <QtQuick/qsgrendererinterface.h>
 
 #include "utils_p.h"
 
@@ -411,12 +413,41 @@ bool QQuickItemGenerator::generateRootNode(const StructureNodeInfo &info)
         }
         m_pendingLinkedTransforms.clear();
 
+        setupSoftwareFallback();
+
         if (m_scopePushed.pop() && m_animationProvider)
             m_animationProvider->exitTimelineScope();
         popItem();
     }
 
     return true;
+}
+
+static bool isSoftwareRenderer(const QQuickItem *item)
+{
+    const QQuickWindow *window = item->window();
+    return window && window->rendererInterface()->graphicsApi() == QSGRendererInterface::Software;
+}
+
+void QQuickItemGenerator::setupSoftwareFallback()
+{
+    if (!m_needsSoftwareFallback)
+        return;
+
+    QQuickItem *root = m_rootItem;
+    auto update = [root, fallbacks = m_softwareFallbacks, warned = false]() mutable {
+        const bool software = isSoftwareRenderer(root);
+        if (software && !warned) {
+            warned = true;
+            qCWarning(lcQuickVectorImage)
+                    << "Filters, masks and patterns are not supported by the software renderer."
+                    << "Filters are skipped, masked elements are not drawn and pattern fills"
+                    << "are left empty.";
+        }
+        for (const auto &fallback : std::as_const(fallbacks))
+            fallback(software);
+    };
+    QObject::connect(root, &QQuickItem::windowChanged, root, update);
 }
 
 bool QQuickItemGenerator::generateStructureNode(const StructureNodeInfo &info)
@@ -863,9 +894,17 @@ void QQuickItemGenerator::outputShapePath(const PathNodeInfo &info, const QPaint
     }
 
     if (hasFillColorAnim || hasFillOpacityAnim) {
-        bindColorWithOpacity(shapePath, QStringLiteral("fillColor"), info.fillColor,
-                             info.fillOpacity,
-                             [shapePath](const QColor &color) { shapePath->setFillColor(color); });
+        if (!info.patternId.isEmpty()) {
+            bindColor(shapePath, info.fillColor, info.fillOpacity,
+                      [shapePath, shape](const QColor &color) {
+                          shapePath->setFillColor(
+                                  isSoftwareRenderer(shape) ? QColor(Qt::transparent) : color);
+                      });
+        } else {
+            bindColorWithOpacity(
+                    shapePath, QStringLiteral("fillColor"), info.fillColor, info.fillOpacity,
+                    [shapePath](const QColor &color) { shapePath->setFillColor(color); });
+        }
     }
 
     if (hasStrokeColorAnim || hasStrokeOpacityAnim) {
@@ -1355,6 +1394,7 @@ void QQuickItemGenerator::generateMask(QQuickItem *item, const NodeInfo &info,
     }
     MaskDef &maskDef = *it;
     QQuickItem *parentItem = item->parentItem();
+    m_needsSoftwareFallback = true;
 
     const qreal w = item->width();
     const qreal h = item->height();
@@ -1598,6 +1638,14 @@ QQuickItem *QQuickItemGenerator::generateFilter(QQuickItem *item, const NodeInfo
 
     if (outputOrigin)
         *outputOrigin = lastStepRect.topLeft();
+
+    m_needsSoftwareFallback = true;
+    m_softwareFallbacks.append([lastOutput, item, effectSource = lastOutput->sourceItem(),
+                                effectRect = lastOutput->sourceRect(),
+                                sourceRect = lastStepRect](bool software) {
+        lastOutput->setSourceItem(software ? item : effectSource);
+        lastOutput->setSourceRect(software ? sourceRect : effectRect);
+    });
 
     return lastOutput;
 }
@@ -1942,6 +1990,11 @@ void QQuickItemGenerator::generatePattern(QQuickShapePath *shapePath, const Path
     ses->setSourceRect(QRectF(0, 0, tileW, tileH));
     shapePath->setFillItem(ses);
     bindPatternTextureSize(ses);
+
+    m_needsSoftwareFallback = true;
+    m_softwareFallbacks.append([shapePath, fillColor = shapePath->fillColor()](bool software) {
+        shapePath->setFillColor(software ? QColor(Qt::transparent) : fillColor);
+    });
 
     // Fill transform has to include the inverse of the scene scale, since the texture size
     // is scaled by this amount
@@ -2310,9 +2363,16 @@ void QQuickItemGenerator::bindColorWithOpacity(QObject *target, const QString &c
         return;
     }
 
+    bindColor(target, color, opacity, std::move(setter));
+}
+
+void QQuickItemGenerator::bindColor(QObject *parent, const QQuickAnimatedProperty &color,
+                                    const QQuickAnimatedProperty &opacity,
+                                    std::function<void(const QColor &)> setter)
+{
     auto *appliedColor =
             new OpacityAppliedColor(std::move(setter), color.defaultValue().value<QColor>(),
-                                    opacity.defaultValue().toReal(), target);
+                                    opacity.defaultValue().toReal(), parent);
     bindAnimatedProperty(appliedColor, QStringLiteral("baseColor"), color);
     bindAnimatedProperty(appliedColor, QStringLiteral("opacity"), opacity);
 }

@@ -32,6 +32,20 @@ qt_internal_add_test(tst_qquickvectorimage
         ${test_data}
 )
 
+qt_internal_add_test(tst_qquickvectorimagesoftware
+    SOURCES
+        tst_qquickvectorimagesoftware.cpp
+    LIBRARIES
+        Qt::Gui
+        Qt::Qml
+        Qt::QuickPrivate
+        Qt::QuickTestUtilsPrivate
+        Qt::QuickVectorImagePrivate
+        Qt::QuickVectorImageGeneratorPrivate
+    TESTDATA
+        ${test_data}
+)
+
 file(GLOB_RECURSE test_data_glob_svg
     RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../baseline/scenegraph/data/shared/svg/*)

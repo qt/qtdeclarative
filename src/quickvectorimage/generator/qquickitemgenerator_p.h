@@ -154,7 +154,11 @@ private:
     QList<std::function<void()>> m_deferredCalls;
     const std::atomic<bool> *m_cancelled = nullptr;
 
+    bool m_needsSoftwareFallback = false;
+    QList<std::function<void(bool)>> m_softwareFallbacks;
+
     bool isStopped();
+    void setupSoftwareFallback();
     bool generateStructureNodeItem(const StructureNodeInfo &info);
     void beginOpacityGroup(const StructureNodeInfo &info);
     void endOpacityGroup();
@@ -189,6 +193,9 @@ private:
                               const QQuickAnimatedProperty &color,
                               const QQuickAnimatedProperty &opacity,
                               std::function<void(const QColor &)> setter);
+    void bindColor(QObject *parent, const QQuickAnimatedProperty &color,
+                   const QQuickAnimatedProperty &opacity,
+                   std::function<void(const QColor &)> setter);
     void generateItemAnimations(QQuickItem *item, const NodeInfo &info);
     QQuickTransform *createAnimatedTransformGroup(QQuickItem *item, const NodeInfo &info);
     void bindMotionPath(QQuickItem *item, const QQuickAnimatedProperty &motionPath);

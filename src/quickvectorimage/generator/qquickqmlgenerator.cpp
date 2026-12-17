@@ -345,6 +345,8 @@ void QQuickQmlGenerator::generateShaderUse(const NodeInfo &info)
     if (!hasMask && !hasFilters)
         return;
 
+    m_usesSoftwareFallback = true;
+
     const QString effectId = hasFilters
         ? info.filterId + QStringLiteral("_") + info.id + QStringLiteral("_effect")
         : QString{};
@@ -388,7 +390,8 @@ void QQuickQmlGenerator::generateShaderUse(const NodeInfo &info)
         stream() << "id: " << effectId;
 
         stream() << "property var filterSourceItem: " << seId;
-        stream() << "sourceComponent: " << info.filterId << "_container";
+        stream() << "sourceComponent: __qt_software_renderer.active ? __qt_filter_passthrough : "
+                 << info.filterId << "_container";
         stream() << "property real sourceX: " << info.id << ".originalBounds.x";
         stream() << "property real sourceY: " << info.id << ".originalBounds.y";
         stream() << "width: " << info.id << ".originalBounds.width";
@@ -1104,12 +1107,21 @@ void QQuickQmlGenerator::outputShapePath(const PathNodeInfo &info, const QPainte
             fillTransform *= objectToUserSpace;
         }
     } else {
+        const bool hasPattern = !info.patternId.isEmpty();
+        const QString colorProperty =
+                hasPattern ? u"property color patternFillColor"_s : u"fillColor"_s;
         if (info.fillOpacity.isAnimated()) {
             stream() << "property color fillBase: \"" << fillColor.name(QColor::HexArgb) << "\"";
             stream() << "property real fillOpacity:" << info.fillOpacity.defaultValue().toReal();
-            stream() << "fillColor: Color.rgba(fillBase.r, fillBase.g, fillBase.b, fillOpacity)";
+            stream() << colorProperty
+                     << ": Color.rgba(fillBase.r, fillBase.g, fillBase.b, fillOpacity)";
         } else {
-            stream() << "fillColor: \"" << fillColor.name(QColor::HexArgb) << "\"";
+            stream() << colorProperty << ": \"" << fillColor.name(QColor::HexArgb) << "\"";
+        }
+        if (hasPattern) {
+            m_usesSoftwareFallback = true;
+            stream() << "fillColor: __qt_software_renderer.active ? \"transparent\" : "
+                        "patternFillColor";
         }
     }
 
@@ -1244,7 +1256,10 @@ void QQuickQmlGenerator::outputShapePath(const PathNodeInfo &info, const QPainte
         generatePropertyAnimation(info.fillColor, shapePathId, QStringLiteral("fillBase"));
         generatePropertyAnimation(info.fillOpacity, shapePathId, QStringLiteral("fillOpacity"));
     } else {
-        generatePropertyAnimation(info.fillColor, shapePathId, QStringLiteral("fillColor"));
+        const QString fillColorProperty = info.patternId.isEmpty()
+                ? QStringLiteral("fillColor")
+                : QStringLiteral("patternFillColor");
+        generatePropertyAnimation(info.fillColor, shapePathId, fillColorProperty);
     }
 }
 
@@ -2761,11 +2776,60 @@ bool QQuickQmlGenerator::generateRootNode(const StructureNodeInfo &info)
             stream(SameLine) << "1, 1 ] })";
         }
 
+        if (m_usesSoftwareFallback)
+            generateSoftwareFallback();
+
         generateNodeEnd(info);
         stream().flush();
     }
 
     return true;
+}
+
+void QQuickQmlGenerator::generateSoftwareFallback()
+{
+    stream() << "Item {";
+    m_indentLevel++;
+    stream() << "id: __qt_software_renderer";
+    stream() << "visible: false";
+    stream() << "readonly property bool active: GraphicsInfo.api === GraphicsInfo.Software";
+    stream() << "onActiveChanged: {";
+    m_indentLevel++;
+    stream() << "if (active) {";
+    m_indentLevel++;
+    stream() << "console.warn(\"Filters, masks and patterns are not supported by the software "
+                "renderer. Filters are skipped, masked elements are not drawn and pattern fills "
+                "are left empty.\")";
+    m_indentLevel--;
+    stream() << "}";
+    m_indentLevel--;
+    stream() << "}";
+    m_indentLevel--;
+    stream() << "}";
+
+    stream() << "Component {";
+    m_indentLevel++;
+    stream() << "id: __qt_filter_passthrough";
+    stream() << "Item {";
+    m_indentLevel++;
+    stream() << "id: passthrough";
+    stream() << "readonly property Item effect: parent";
+    stream() << "ShaderEffectSource {";
+    m_indentLevel++;
+    stream() << "sourceItem: passthrough.effect ? passthrough.effect.filterSourceItem.sourceItem : "
+                "null";
+    stream() << "sourceRect: passthrough.effect ? passthrough.effect.filterSourceItem.sourceRect "
+                ": Qt.rect(0, 0, 0, 0)";
+    stream() << "x: sourceRect.x - (passthrough.effect ? passthrough.effect.sourceX : 0)";
+    stream() << "y: sourceRect.y - (passthrough.effect ? passthrough.effect.sourceY : 0)";
+    stream() << "width: sourceRect.width";
+    stream() << "height: sourceRect.height";
+    m_indentLevel--;
+    stream() << "}";
+    m_indentLevel--;
+    stream() << "}";
+    m_indentLevel--;
+    stream() << "}";
 }
 
 void QQuickQmlGenerator::startDefsSuffixBlock()
