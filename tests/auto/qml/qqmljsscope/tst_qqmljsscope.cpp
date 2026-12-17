@@ -137,6 +137,7 @@ private Q_SLOTS:
     void autoImportMoreSpecificVersion();
     void weakPointers();
     void importDirectoryCreatesUnreachableScopes();
+    void memberIndexesMatchMetaObject();
 
 public:
     tst_qqmljsscope()
@@ -1415,6 +1416,57 @@ void tst_qqmljsscope::importDirectoryCreatesUnreachableScopes()
             std::any_of(importedFiles.keyBegin(), importedFiles.keyEnd(),
                         [](const QString &file) { return file.endsWith(u"/unreachable.qml"_s); });
     QVERIFY(unreachableScopeWasCreated);
+}
+
+static void compareMemberIndexes(const QQmlJSScope::ConstPtr &scope, const QMetaObject *mo)
+{
+    const auto properties = scope->ownProperties();
+    QCOMPARE(mo->propertyCount() - mo->propertyOffset(), properties.size());
+    for (const QQmlJSMetaProperty &property : properties) {
+        QCOMPARE(QByteArray(mo->property(mo->propertyOffset() + property.index()).name()),
+                 property.propertyName().toUtf8());
+    }
+
+    const auto methods = scope->ownMethods();
+    QCOMPARE(mo->methodCount() - mo->methodOffset(), methods.size());
+    for (const QQmlJSMetaMethod &method : methods) {
+        QCOMPARE(mo->method(mo->methodOffset() + int(method.methodIndex())).name(),
+                 method.methodName().toUtf8());
+    }
+}
+
+void tst_qqmljsscope::memberIndexesMatchMetaObject()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine, testFileUrl(u"memberIndexes.qml"_s));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    std::unique_ptr<QObject> object(component.create());
+    QVERIFY(object);
+
+    const QQmlJSScope::ConstPtr root = run(u"memberIndexes.qml"_s);
+    QVERIFY(root);
+    compareMemberIndexes(root, object->metaObject());
+    if (QTest::currentTestFailed())
+        return;
+
+    // The child objects, by a property only they declare
+    const std::pair<const char *, QString> children[] = {
+        { "child", u"p"_s },
+        { "forward", u"plain"_s },
+    };
+    const auto childScopes = root->childScopes();
+    for (const auto &[objectProperty, ownProperty] : children) {
+        QObject *child = object->property(objectProperty).value<QObject *>();
+        QVERIFY(child);
+        const auto childScope = std::find_if(childScopes.cbegin(), childScopes.cend(),
+                                             [&](const QQmlJSScope::ConstPtr &scope) {
+                                                 return scope->hasOwnProperty(ownProperty);
+                                             });
+        QVERIFY(childScope != childScopes.cend());
+        compareMemberIndexes(*childScope, child->metaObject());
+        if (QTest::currentTestFailed())
+            return;
+    }
 }
 
 QTEST_MAIN(tst_qqmljsscope)

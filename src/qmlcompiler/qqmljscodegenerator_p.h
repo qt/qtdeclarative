@@ -34,7 +34,6 @@ public:
                         const QV4::Compiler::JSUnitGenerator *unitGenerator,
                         const QQmlJSTypeResolver *typeResolver, QQmlJSLogger *logger,
                         const BasicBlocks &basicBlocks, const InstructionAnnotations &annotations,
-                        QQmlJSLookupSignaturesRecorder::AliasIndexCache *aliasIndexCache,
                         bool noAotValidation);
     ~QQmlJSCodeGenerator() = default;
 

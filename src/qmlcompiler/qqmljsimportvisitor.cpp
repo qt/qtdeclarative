@@ -1893,9 +1893,67 @@ bool QQmlJSImportVisitor::visit(UiObjectDefinition *definition)
     return true;
 }
 
+/*!
+    \internal
+    Members are numbered in document order while visiting. Renumber the own properties and
+    methods of the QML object \a scope the way QQmlPropertyCacheCreator lays them out on the
+    meta-object: regular properties come before aliases. Methods start with the change signals
+    of the regular properties, followed by the change signals of the aliases, the declared
+    signals, and the functions. Each group stays in document order.
+*/
+static void setMetaObjectMemberIndexes(const QQmlJSScope::Ptr &scope)
+{
+    if (scope->scopeType() != QQmlSA::ScopeType::QMLScope)
+        return;
+
+    const auto ownProperties = scope->ownProperties();
+    QList<QQmlJSMetaProperty> properties(ownProperties.cbegin(), ownProperties.cend());
+    std::sort(properties.begin(), properties.end(), [](const auto &a, const auto &b) {
+        return std::pair(a.isAlias(), a.index()) < std::pair(b.isAlias(), b.index());
+    });
+    for (qsizetype i = 0, end = properties.size(); i < end; ++i) {
+        properties[i].setIndex(int(i));
+        scope->addOwnProperty(properties[i]);
+    }
+
+    enum class MethodGroup { RegularPropertyChangeSignal, AliasChangeSignal, Signal, Function };
+    const auto group = [&](const QQmlJSMetaMethod &method) {
+        Q_ASSERT(!method.isConstructor());
+        if (method.methodType() != QQmlSA::MethodType::Signal)
+            return MethodGroup::Function;
+        if (!method.isImplicitQmlPropertyChangeSignal())
+            return MethodGroup::Signal;
+        const auto propertyName =
+                QQmlSignalNames::changedSignalNameToPropertyName(method.methodName());
+        Q_ASSERT(propertyName.has_value());
+        return scope->ownProperty(*propertyName).isAlias()
+                ? MethodGroup::AliasChangeSignal
+                : MethodGroup::RegularPropertyChangeSignal;
+    };
+
+    using Key = std::pair<MethodGroup, int>;
+    QList<Key> methodKeys;
+    const auto ownMethods = scope->ownMethods();
+    for (const QQmlJSMetaMethod &method : ownMethods)
+        methodKeys.append({ group(method), int(method.methodIndex()) });
+    std::sort(methodKeys.begin(), methodKeys.end());
+
+    QHash<int, int> metaObjectIndexes;
+    for (qsizetype i = 0, end = methodKeys.size(); i < end; ++i)
+        metaObjectIndexes.insert(methodKeys[i].second, int(i));
+
+    for (const QString &name : ownMethods.uniqueKeys()) {
+        for (auto [it, end] = scope->mutableOwnMethodsRange(name); it != end; ++it) {
+            it->setMethodIndex(QQmlJSMetaMethod::RelativeFunctionIndex(
+                    metaObjectIndexes.value(int(it->methodIndex()))));
+        }
+    }
+}
+
 void QQmlJSImportVisitor::endVisit(UiObjectDefinition *)
 {
     QQmlJSScope::resolveTypes(m_currentScope, m_rootScopeImports.contextualTypes(), usedTypes());
+    setMetaObjectMemberIndexes(m_currentScope);
     leaveEnvironment();
 }
 
@@ -3121,6 +3179,7 @@ int QQmlJSImportVisitor::openAttachedAndGroupedScopes(UiQualifiedId *propertyNam
 void QQmlJSImportVisitor::endVisit(QQmlJS::AST::UiObjectBinding *uiob)
 {
     QQmlJSScope::resolveTypes(m_currentScope, m_rootScopeImports.contextualTypes(), usedTypes());
+    setMetaObjectMemberIndexes(m_currentScope);
     // must be mutable, as we might mark it as implicitly wrapped in a component
     const QQmlJSScope::Ptr childScope = m_currentScope;
     leaveEnvironment();
