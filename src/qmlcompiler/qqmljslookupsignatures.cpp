@@ -5,22 +5,17 @@
 #include "qqmljslookupsignatures_p.h"
 
 #include <private/qqmljstyperesolver_p.h>
-#include <private/qqmlsignalnames_p.h>
 
 using namespace Qt::StringLiterals;
 
 QT_BEGIN_NAMESPACE
 
 QQmlJSLookupSignaturesRecorder::QQmlJSLookupSignaturesRecorder(
-        const QString &currentFilePath, const QQmlJSTypeResolver *typeResolver,
-        AliasIndexCache *aliasIndexCache)
-    : m_currentFilePath(currentFilePath)
-    , m_typeResolver(typeResolver)
-    , m_aliasIndexCache(aliasIndexCache)
+        const QString &currentFilePath, const QQmlJSTypeResolver *typeResolver)
+    : m_currentFilePath(currentFilePath), m_typeResolver(typeResolver)
 {
     Q_ASSERT(!m_currentFilePath.isEmpty());
     Q_ASSERT(m_typeResolver);
-    Q_ASSERT(m_aliasIndexCache);
 }
 
 #define CHECKED_OPT_ASSIGN(var, expr)   \
@@ -134,92 +129,6 @@ bool QQmlJSLookupSignaturesRecorder::isUnnamedCompositeType(const QQmlJSScope::C
     return type->isComposite() && !type->isFileRootComponent() && !type->isInlineComponent();
 }
 
-// On the MetaObject, regular properties come before aliases
-static int ownRegularPropertyCount(const QQmlJSScope::ConstPtr &type)
-{
-    const auto &ps = type->ownProperties();
-    return std::count_if(ps.cbegin(), ps.cend(), [](const auto &p) { return !p.isAlias(); });
-}
-
-QQmlJSLookupSignaturesRecorder::AliasIndexes
-QQmlJSLookupSignaturesRecorder::ownAliasIndexes(const QQmlJSScope::ConstPtr &type)
-{
-    // Cache to avoid quadratic resorting of aliases on every alias or signal lookup recording.
-    if (const auto it = m_aliasIndexCache->constFind(type); it != m_aliasIndexCache->cend())
-        return *it;
-
-    // On the MetaObject, the aliases follow the regular properties, in document order.
-    QList<QQmlJSMetaProperty> aliases;
-    const auto &ps = type->ownProperties();
-    for (const QQmlJSMetaProperty &p : ps) {
-        if (p.isAlias())
-            aliases.append(p);
-    }
-    std::sort(aliases.begin(), aliases.end(),
-              [](const auto &a, const auto &b) { return a.index() < b.index(); });
-
-    AliasIndexes indexes;
-    int index = ownRegularPropertyCount(type);
-    for (const QQmlJSMetaProperty &alias : std::as_const(aliases))
-        indexes.insert(alias.propertyName(), index++);
-
-    m_aliasIndexCache->insert(type, indexes);
-    return indexes;
-}
-
-// On the MetaObject, the change signals of regular properties come first, followed by the change
-// signals of aliases, and then the declared signals. Each group is in document order.
-static std::pair<int, int>
-signalMetaObjectOrderKey(const QQmlJSScope::ConstPtr &type,
-                         const QQmlJSLookupSignaturesRecorder::AliasIndexes &aliasIndexes,
-                         const QQmlJSMetaMethod &signal)
-{
-    Q_ASSERT(signal.methodIndex() != QQmlJSMetaMethod::RelativeFunctionIndex::Invalid);
-    const int index = int(signal.methodIndex());
-    if (!signal.isImplicitQmlPropertyChangeSignal())
-        return { 2, index };
-
-    const auto propertyName = QQmlSignalNames::changedSignalNameToPropertyName(signal.methodName());
-    Q_ASSERT(propertyName.has_value());
-    if (type->ownProperty(*propertyName).isAlias()) {
-        Q_ASSERT(aliasIndexes.contains(*propertyName));
-        return { 1, aliasIndexes.value(*propertyName) };
-    }
-    return { 0, index };
-}
-
-// Compiler indexes follow document order, regardless of the kind of signal.
-static int ownSignalCountBefore(const QQmlJSScope::ConstPtr &type,
-                                const QQmlJSLookupSignaturesRecorder::AliasIndexes &aliasIndexes,
-                                const QQmlJSMetaMethod &signal)
-{
-    const auto key = signalMetaObjectOrderKey(type, aliasIndexes, signal);
-    const auto &ms = type->ownMethods();
-    return std::count_if(ms.cbegin(), ms.cend(), [&](const QQmlJSMetaMethod &m) {
-        return m.methodType() == QQmlSA::MethodType::Signal
-                && signalMetaObjectOrderKey(type, aliasIndexes, m) < key;
-    });
-}
-
-// On the MetaObject, signals come before regular functions
-static int ownSignalCountAfterIndex(const QQmlJSScope::ConstPtr &type, int index)
-{
-    const auto &ms = type->ownMethods();
-    return std::count_if(ms.cbegin(), ms.cend(), [&](const QQmlJSMetaMethod &m) {
-        Q_ASSERT(m.isConstructor() || m.methodIndex() != QQmlJSMetaMethod::RelativeFunctionIndex::Invalid);
-        return m.methodType() == QQmlSA::MethodType::Signal && int(m.methodIndex()) > index;
-    });
-}
-
-// On the MetaObject, regular properties come before aliases
-static int ownAliasCountBeforeIndex(const QQmlJSScope::ConstPtr &type, int index)
-{
-    const auto &ps = type->ownProperties();
-    return std::count_if(ps.cbegin(), ps.cend(), [&](const auto &p) {
-        return p.isAlias() && p.index() < index;
-    });
-}
-
 bool QQmlJSLookupSignaturesRecorder::recordPropertyLookup(const QQmlJSScope::ConstPtr &base,
                                                           const QQmlJSMetaProperty &property)
 {
@@ -244,15 +153,7 @@ bool QQmlJSLookupSignaturesRecorder::recordPropertyLookup(const QQmlJSScope::Con
     PropertySignature propertySignature;
     CHECKED_OPT_ASSIGN(propertySignature.type, type(property.type()))
 
-    // Compiler indexes follow document order. On the MO, aliases come after regular properties.
-    if (property.isAlias()) {
-        const AliasIndexes aliasIndexes = ownAliasIndexes(owner);
-        Q_ASSERT(aliasIndexes.contains(name));
-        propertySignature.relativeIndex = aliasIndexes.value(name);
-    } else {
-        propertySignature.relativeIndex =
-                property.index() - ownAliasCountBeforeIndex(owner, property.index());
-    }
+    propertySignature.relativeIndex = property.index();
 
     Lookup lookup;
     CHECKED_OPT_ASSIGN(lookup.base, type(base))
@@ -282,14 +183,10 @@ bool QQmlJSLookupSignaturesRecorder::recordMethodLookup(const QQmlJSScope::Const
 
     MethodSignature methodSignature;
 
-    if (method.methodType() == QQmlSA::MethodType::Signal) {
-        methodSignature.isSignal = IsSignal::Yes;
-        methodSignature.relativeIndex = ownSignalCountBefore(owner, ownAliasIndexes(owner), method);
-    } else {
-        methodSignature.isSignal = IsSignal::No;
-        int index = int(method.methodIndex());
-        methodSignature.relativeIndex = index + ownSignalCountAfterIndex(owner, index);
-    }
+    methodSignature.isSignal =
+            method.methodType() == QQmlSA::MethodType::Signal ? IsSignal::Yes : IsSignal::No;
+    Q_ASSERT(method.methodIndex() != QQmlJSMetaMethod::RelativeFunctionIndex::Invalid);
+    methodSignature.relativeIndex = int(method.methodIndex());
 
     methodSignature.types.push_back({});
     CHECKED_OPT_ASSIGN(methodSignature.types.back(), type(method.returnType()))

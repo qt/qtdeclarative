@@ -26,15 +26,8 @@ QT_BEGIN_NAMESPACE
 class Q_QMLCOMPILER_EXPORT QQmlJSLookupSignaturesRecorder
 {
 public:
-    // The meta-object indexes of the aliases of each type, by name. The types don't change
-    // anymore when the functions of a document are compiled. Share this between the recorders
-    // of all of its functions, so that the aliases of each type are only ordered once.
-    using AliasIndexes = QHash<QString, int>;
-    using AliasIndexCache = QHash<QQmlJSScope::ConstPtr, AliasIndexes>;
-
     QQmlJSLookupSignaturesRecorder(const QString &currentFilePath,
-                                   const QQmlJSTypeResolver *typeResolver,
-                                   AliasIndexCache *aliasIndexCache);
+                                   const QQmlJSTypeResolver *typeResolver);
 
     QQmlPrivate::AOTLookupValidation::LookupSignatures signatures() const { return m_signatures; }
 
@@ -51,11 +44,9 @@ private:
     bool isUnnamedCompositeType(const QQmlJSScope::ConstPtr &type) const;
 
     std::optional<QQmlPrivate::AOTLookupValidation::Type> type(const QQmlJSScope::ConstPtr &type);
-    AliasIndexes ownAliasIndexes(const QQmlJSScope::ConstPtr &type);
 
     const QString m_currentFilePath;
     const QQmlJSTypeResolver *m_typeResolver = nullptr;
-    AliasIndexCache *m_aliasIndexCache = nullptr;
     QQmlPrivate::AOTLookupValidation::LookupSignatures m_signatures;
 
     QString m_rejectMessage;
