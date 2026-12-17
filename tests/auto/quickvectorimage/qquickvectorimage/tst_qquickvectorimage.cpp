@@ -6,10 +6,13 @@
 #include <QtCore/qfile.h>
 #include <QtCore/qfileinfo.h>
 #include <QtCore/qdir.h>
+#include <QtGui/qtextdocument.h>
+#include <QtGui/qtextobject.h>
 #include <QtQml/qqmlcontext.h>
 #include <QtQml/qqmlengine.h>
 #include <QtQml/qqmlcomponent.h>
 #include <QtQuick/qquickitem.h>
+#include <QtQuick/private/qquicktext_p.h>
 #include <QtQuickShapes/private/qquickshape_p.h>
 #include <QtQuickVectorImage/private/qquickvectorimage_p.h>
 #include <QtQuickVectorImage/private/qquickvectorimage_p_p.h>
@@ -36,6 +39,8 @@ private slots:
     void renderFiles_data();
     void renderFiles();
     void renderAnimatedFrames();
+    void fontFamilyInStyle_data();
+    void fontFamilyInStyle();
     void sourceData();
     void softwareFallbackInGeneratedQml_data();
     void softwareFallbackInGeneratedQml();
@@ -224,6 +229,85 @@ void tst_QQuickVectorImage::renderAnimatedFrames()
     for (int i = 0; i < 150; ++i) {
         window.grabWindow();
         QTest::qWait(16);
+    }
+}
+
+void tst_QQuickVectorImage::fontFamilyInStyle_data()
+{
+    QTest::addColumn<QString>("fontFamily");
+    QTest::addColumn<QStringList>("expectedFamilies");
+
+    QTest::newRow("single") << QStringLiteral("Arial") << QStringList{ QStringLiteral("Arial") };
+    QTest::newRow("list")
+        << QStringLiteral("Arial, &quot;Times New Roman&quot;, 'Courier New' ,serif")
+        << QStringList{ QStringLiteral("Arial"), QStringLiteral("Times New Roman"),
+                        QStringLiteral("Courier New"), QStringLiteral("serif") };
+
+    // The font family is an arbitrary string in the source. It must not be possible to use it
+    // for adding other properties to the style of the text, such as references to other files.
+    QTest::newRow("declaration")
+        << QStringLiteral("x; background: url(file:///injected.png)") << QStringList{};
+    QTest::newRow("escaped semicolon")
+        << QStringLiteral("x\\3b background: url(file:///injected.png)") << QStringList{};
+    QTest::newRow("rule")
+        << QStringLiteral("x} * { background: url(file:///injected.png)") << QStringList{};
+}
+
+void tst_QQuickVectorImage::fontFamilyInStyle()
+{
+    QFETCH(QString, fontFamily);
+    QFETCH(QStringList, expectedFamilies);
+
+    const QByteArray svgData = QStringLiteral(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">"
+        "<text x=\"5\" y=\"40\" font-size=\"20\" font-family=\"%1\">Hello</text>"
+        "</svg>").arg(fontFamily).toUtf8();
+
+    // Check what the rich text of the item means, rather than how it is written
+    class Document : public QTextDocument
+    {
+    public:
+        QList<QUrl> requestedResources;
+
+    protected:
+        QVariant loadResource(int, const QUrl &name) override
+        {
+            requestedResources.append(name);
+            return QVariant{};
+        }
+    };
+
+    // The text is created in the same way by both generators, so we test both of them
+    for (const bool useNonDefaultGenerator : { false, true }) {
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("fileName"), QUrl());
+
+        QQmlComponent c(&engine, testFileUrl("vectorimage.qml"));
+        std::unique_ptr<QQuickVectorImage> item(qobject_cast<QQuickVectorImage *>(c.create()));
+        QVERIFY(item != nullptr);
+        item->setProperty("_qt_usenondefaultgenerator", useNonDefaultGenerator);
+
+        QQuickVectorImagePrivate *d_ptr = QQuickVectorImagePrivate::get(item.get());
+        QVERIFY(d_ptr != nullptr);
+
+        d_ptr->setSourceData(svgData);
+        QCOMPARE(item->status(), QQuickVectorImage::Status::Ready);
+
+        const QQuickText *textItem = item->findChild<const QQuickText *>();
+        QVERIFY(textItem != nullptr);
+        QCOMPARE(textItem->textFormat(), QQuickText::RichText);
+
+        Document document;
+        document.setHtml(textItem->text());
+        QCOMPARE(document.requestedResources, QList<QUrl>{});
+        QCOMPARE(document.toPlainText(), QStringLiteral("Hello"));
+
+        if (!expectedFamilies.isEmpty()) {
+            const QTextFragment fragment = document.begin().begin().fragment();
+            QVERIFY(fragment.isValid());
+            QCOMPARE(fragment.charFormat().fontFamilies().toStringList(), expectedFamilies);
+            QCOMPARE(fragment.charFormat().font().pixelSize(), 20);
+        }
     }
 }
 

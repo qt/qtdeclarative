@@ -852,7 +852,12 @@ void QSvgVisitorImpl::visitTextNode(const QSvgText *node)
 
         if ((font.resolveMask() & QFont::FamilyResolved)
             || (font.resolveMask() & QFont::FamiliesResolved)) {
-            styleTagContent += QStringLiteral("font-family: %1;").arg(font.family());
+            // The family is an arbitrary string in the source, so we make sure that it cannot end
+            // the declaration and add other properties to the style. The CSS parser also accepts
+            // a semicolon written as an escape sequence, so backslashes are removed as well.
+            QString fontFamily = font.family();
+            fontFamily.remove(u';').remove(u'\\');
+            styleTagContent += QStringLiteral("font-family: %1;").arg(fontFamily);
         }
 
         if (font.resolveMask() & QFont::WeightResolved
