@@ -916,7 +916,7 @@ QQmlJSAotFunction QQmlJSAotCompiler::doCompile(
         return QQmlJSAotFunction();
 
     QQmlJSCodeGenerator codegen(context, m_unitGenerator, &m_typeResolver, m_logger, blocks,
-                                annotations, noAotValidation());
+                                annotations, &m_aliasIndexCache, noAotValidation());
     QQmlJSAotFunction result = codegen.run(function, basicBlocksValidationFailed);
     if (m_logger->currentFunctionHasErrorOrSkip())
         return QQmlJSAotFunction();

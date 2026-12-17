@@ -240,7 +240,9 @@ private slots:
     void listOfInlineComponent();
     void listPropertyAsModel();
     void listToString();
+    void lookupSignatureAliasOrder();
     void lookupSignatureOnObjectLiteral();
+    void lookupSignatureSignalOrder();
     void lostContextObject_data();
     void lostContextObject();
     void lotsOfRegisters();
@@ -4257,6 +4259,18 @@ void tst_QmlCppCodegen::listToString()
     std::unique_ptr<QObject> o(c.create());
 }
 
+void tst_QmlCppCodegen::lookupSignatureAliasOrder()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/lookupSignatureAliasOrder.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> o(c.create());
+    QVERIFY(o);
+
+    QMetaObject::invokeMethod(o.get(), "poke");
+    QCOMPARE(o->property("read").toString(), u"aab"_s);
+}
+
 void tst_QmlCppCodegen::lookupSignatureOnObjectLiteral()
 {
     QQmlEngine engine;
@@ -4267,6 +4281,22 @@ void tst_QmlCppCodegen::lookupSignatureOnObjectLiteral()
 
     QTest::ignoreMessage(QtDebugMsg, "force if condition eval");
     QMetaObject::invokeMethod(o.get(), "f");
+}
+
+void tst_QmlCppCodegen::lookupSignatureSignalOrder()
+{
+    QQmlEngine engine;
+    QQmlComponent c(&engine, QUrl(u"qrc:/qt/qml/TestTypes/lookupSignatureSignalOrder.qml"_s));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> o(c.create());
+    QVERIFY(o);
+
+    QObject *source = o->property("source").value<QObject *>();
+    QVERIFY(source);
+
+    QMetaObject::invokeMethod(o.get(), "poke");
+    QCOMPARE(source->property("received").toInt(), 11);
+    QCOMPARE(source->property("count").toInt(), 1);
 }
 
 void tst_QmlCppCodegen::lostContextObject_data()

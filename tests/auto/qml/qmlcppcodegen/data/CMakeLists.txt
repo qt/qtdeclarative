@@ -57,6 +57,7 @@ set(cpp_sources
 set(qml_files
     AccessModelMethodsFromOutside.qml
     Action.qml
+    AliasOrder.qml
     AnonymousComposite.qml
     AnotherScriptString.qml
     ArraySequenceLengthInterop.qml
@@ -107,6 +108,7 @@ set(qml_files
     SelectionRectangle.qml
     ShadowedObjectName.qml
     ShadowedObjectNameDerived.qml
+    SignalOrder.qml
     StoreMetaEnum.qml
     Test.qml
     TestCase.qml
@@ -272,7 +274,9 @@ set(qml_files
     listPropertyAsModel.qml
     listToString.qml
     listlength.qml
+    lookupSignatureAliasOrder.qml
     lookupSignatureOnObjectLiteral.qml
+    lookupSignatureSignalOrder.qml
     lostContextObject.qml
     markJSValue.qml
     markRecursive.qml

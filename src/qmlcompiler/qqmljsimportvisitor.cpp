@@ -2412,6 +2412,7 @@ void QQmlJSImportVisitor::handleIdDeclaration(QQmlJS::AST::UiScriptBinding *scri
         return QString();
     }();
 
+    m_currentScope->setId(name);
     m_currentScope->setIdSourceLocation(combine(scriptBinding->statement->firstSourceLocation(),
                                                 scriptBinding->statement->lastSourceLocation()));
     if (m_scopesById.existsAnywhereInDocument(name)) {
