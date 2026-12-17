@@ -112,6 +112,7 @@ protected:
     QQmlJSLogger *m_logger = nullptr;
 
     LookupSignatures m_lookupSignatures;
+    QQmlJSLookupSignaturesRecorder::AliasIndexCache m_aliasIndexCache;
 
 private:
     QQmlJSAotFunction doCompile(
