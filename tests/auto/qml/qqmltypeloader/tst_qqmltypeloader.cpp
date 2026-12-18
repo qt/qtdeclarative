@@ -24,8 +24,8 @@
 #include <QtQuick/qquickview.h>
 
 #include <QtCore/qfileinfo.h>
-#include <QtCore/qlibraryinfo.h>
 #include <QtCore/qmutex.h>
+#include <QtCore/qplugin.h>
 #include <QtCore/qrandom.h>
 #include <QtCore/qtimer.h>
 
@@ -37,6 +37,10 @@
 #include <QtCore/qscopeguard.h>
 
 #include <algorithm>
+
+#ifdef SLOW_IS_STATIC_PLUGIN
+Q_IMPORT_PLUGIN(SlowPlugin)
+#endif
 
 class tst_QQMLTypeLoader : public QQmlDataTest
 {
@@ -101,8 +105,6 @@ void tst_QQMLTypeLoader::testLoadComplete()
 #ifdef Q_OS_ANDROID
     QSKIP("Loading dynamic plugins does not work on Android");
 #endif
-    if (!QLibraryInfo::isSharedBuild())
-        QSKIP("Loads a QML module plugin at runtime, which needs a shared build");
     std::unique_ptr<QQuickView> window = std::make_unique<QQuickView>();
     window->engine()->addImportPath(QT_TESTCASE_BUILDDIR);
     qDebug() << window->engine()->importPathList();
@@ -471,8 +473,6 @@ void tst_QQMLTypeLoader::importAndDestroy()
 #if defined Q_OS_ANDROID || defined Q_OS_IOS
     QSKIP("Data directory is not in the host file system on Android and iOS");
 #endif
-    if (!QLibraryInfo::isSharedBuild())
-        QSKIP("Loads a QML module plugin at runtime, which needs a shared build");
     qmlClearTypeRegistrations();
 
     QQmlEngine engine;
@@ -520,8 +520,6 @@ void tst_QQMLTypeLoader::intercept()
 #ifdef Q_OS_ANDROID
     QSKIP("Loading dynamic plugins does not work on Android");
 #endif
-    if (!QLibraryInfo::isSharedBuild())
-        QSKIP("Loads the Slow QML module plugin at runtime, which needs a shared build");
     qmlClearTypeRegistrations();
 
     QQmlEngine engine;
