@@ -706,7 +706,7 @@ void Codegen::initializeAndDestructureBindingElement(AST::PatternElement *e, con
     if (hasError())
         return;
 
-    if (e->typeAnnotation) {
+    if (e->typeAnnotation && (e->initializer || e->bindingTarget)) {
         throwSyntaxError(e->firstSourceLocation(),
                          QLatin1String("Type annotations on default parameters are not supported."));
     }

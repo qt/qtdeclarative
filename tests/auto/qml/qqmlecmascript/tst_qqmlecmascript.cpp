@@ -434,6 +434,7 @@ private slots:
     void asCast();
     void functionNameInFunctionScope();
     void functionAsDefaultArgument();
+    void typedParameterReadByDefault();
 
     void internalClassParentGc();
     void methodTypeMismatch();
@@ -10752,6 +10753,16 @@ void tst_qqmlecmascript::functionAsDefaultArgument()
     QScopedPointer root(component.create());
     QVERIFY(root);
     QCOMPARE(root->objectName(), "didRun");
+}
+
+void tst_qqmlecmascript::typedParameterReadByDefault()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine, testFileUrl("typedParameterReadByDefault.qml"));
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QScopedPointer root(component.create());
+    QVERIFY(root);
+    QCOMPARE(root->objectName(), "27");
 }
 
 void tst_qqmlecmascript::internalClassParentGc()
