@@ -1267,6 +1267,12 @@ struct QObjectSlotDispatcher : public QtPrivate::QSlotObjectBase
             if (!v4)
                 break;
 
+            QQmlEnginePrivate *ep = nullptr;
+            if (QQmlEngine *qmlEngine = v4->qmlEngine())
+                ep = QQmlEnginePrivate::get(qmlEngine);
+            if (ep)
+                ep->referenceScarceResources();
+
             QQmlMetaObject::ArgTypeStorage<9> storage;
             QQmlMetaObject::methodParameterTypes(This->signal, &storage, nullptr);
 
@@ -1295,14 +1301,17 @@ struct QObjectSlotDispatcher : public QtPrivate::QSlotObjectBase
                     ScopedString name(scope, f->name());
                     error.setDescription(QStringLiteral("Unknown exception occurred during evaluation of connected function: %1").arg(name->toQString()));
                 }
-                if (QQmlEngine *qmlEngine = v4->qmlEngine()) {
-                    QQmlEnginePrivate::get(qmlEngine)->warning(error);
+                if (ep) {
+                    ep->warning(error);
                 } else {
                     QMessageLogger(error.url().toString().toLatin1().constData(),
                                    error.line(), nullptr).warning().noquote()
                             << error.toString();
                 }
             }
+
+            if (ep)
+                ep->dereferenceScarceResources();
         }
         break;
         case Compare: {
