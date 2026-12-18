@@ -2383,9 +2383,8 @@ void QWindowsStyle::refreshPalette()
     if (auto nativeWindowsApp = dynamic_cast<QWindowsApplication *>(QGuiApplicationPrivate::platformIntegration()))
         nativeWindowsApp->populateLightSystemPalette(pal);
     QQuickTheme::instance()->setPalette(QQuickTheme::System, pal);
-    QPalette guiPalette = QGuiApplication::palette();
-    guiPalette.resolve(pal);
-    QGuiApplication::setPalette(guiPalette);
+    const QPalette guiPalette = QGuiApplication::palette();
+    QGuiApplication::setPalette(guiPalette.resolveMask() ? guiPalette.resolve(pal) : pal);
 }
 
 void QWindowsStyle::polish()
