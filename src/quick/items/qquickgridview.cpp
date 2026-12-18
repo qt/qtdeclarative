@@ -1238,6 +1238,12 @@ QQuickItemViewAttached *QQuickGridViewPrivate::getAttachedObject(const QObject *
     to set this property to true in order to clip the items that are partially or
     fully outside the view.
 
+    Items declared as children of a GridView are parented to the view itself,
+    not to its \l{Flickable::contentItem}{contentItem} as they would be in a
+    \l Flickable. Such items stay in place when the user flicks the view, which
+    makes them suitable for overlays that don't scroll. To add an item that
+    scrolls with the delegates, use the \l header or \l footer property.
+
 
     \section1 GridView Layouts
 
