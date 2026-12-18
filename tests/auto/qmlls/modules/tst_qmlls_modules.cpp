@@ -1511,7 +1511,11 @@ void tst_qmlls_modules::warnings_data()
     QTest::addRow("disableUnqualifiedEnabledCompiler")
             << u"warnings/disableUnqualifiedEnableCompiler/unqualifiedAccess.qml"_s
             << ExpectedWarnings{
-                   { u"Could not compile binding for i: Cannot access value for name unqualifiedAccess [compiler]"_s }
+                   { u"Could not compile binding for i: Cannot access value for name unqualifiedAccess: it is not "
+                      "declared in this component. If it is an id from a different component, "
+                      "such as an outer document, an inline component or an implicitly wrapped "
+                      "element, it can only be resolved from the context at run time. Pass the "
+                      "object explicitly as a property, a required property, or a singleton. [compiler]"_s }
                };
 
     QTest::addRow("enableQmllsGenerationIniViaCMake")

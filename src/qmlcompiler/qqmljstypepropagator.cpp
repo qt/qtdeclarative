@@ -305,7 +305,14 @@ void QQmlJSTypePropagator::generate_LoadQmlContextPropertyLookup(int index)
     const QQmlJSRegisterContent accumulatorOut = m_state.accumulatorOut();
 
     if (!accumulatorOut.isValid()) {
-        addError(u"Cannot access value for name "_s + name);
+        // The name is not visible from the current component. If it is an id, it was declared in
+        // a different component (another document, an inline component, or an implicitly wrapped
+        // element) and can only be found through the context chain at run time.
+        addError(u"Cannot access value for name %1: it is not declared in this component. "
+                 "If it is an id from a different component, such as an outer document, an "
+                 "inline component or an implicitly wrapped element, it can only be resolved "
+                 "from the context at run time. Pass the object explicitly as a property, a "
+                 "required property, or a singleton."_s.arg(name));
         handleUnqualifiedAccessAndContextProperties(name, false);
         setVarAccumulatorAndError();
         return;
@@ -326,7 +333,9 @@ void QQmlJSTypePropagator::generate_LoadQmlContextPropertyLookup(int index)
 
     if (accumulatorOut.variant() == QQmlJSRegisterContent::ObjectById
             && !retrieved->isReferenceType()) {
-        addError(u"Cannot retrieve a non-object type by ID: "_s + name);
+        addError(u"Cannot retrieve a non-object type by ID: %1. The type of the object with this "
+                 "id is not a QObject-derived reference type, so it cannot be held as an object."_s
+                         .arg(name));
         return;
     }
 }
