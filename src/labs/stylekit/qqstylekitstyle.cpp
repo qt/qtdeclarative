@@ -526,7 +526,9 @@ void QQStyleKitStyle::reapplyStylesDependingOnThis()
 
 QQStyleKitStyle* QQStyleKitStyle::current()
 {
-    return QQStyleKit::qmlAttachedProperties()->style();
+    if (auto *instance = QQStyleKitAttached::instance())
+        return instance->style();
+    return nullptr;
 }
 
 QPalette QQStyleKitStyle::paletteForControlType(QQStyleKitExtendableControlType type) const

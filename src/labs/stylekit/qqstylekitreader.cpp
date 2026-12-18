@@ -467,8 +467,8 @@ void QQStyleKitReader::maybeTrackDelegates()
 void QQStyleKitReader::updateControl(bool applyStateChange)
 {
     m_styleTextFontDirty = true;
-    const QQStyleKitStyle *currentStyle = style();
-    if (!m_completed || !currentStyle || !currentStyle->loaded())
+    const QQStyleKitStyle *effectiveStyle = style();
+    if (!m_completed || !effectiveStyle || !effectiveStyle->loaded())
         return;
 
     if (applyStateChange) {
@@ -489,7 +489,7 @@ void QQStyleKitReader::updateControl(bool applyStateChange)
 
         auto transitionProp = stateGroup()->transitionsProperty();
         const int transitionCountInStateGroup = transitionProp.count(&transitionProp);
-        const bool enabled = m_transitionsEnabled && QQStyleKit::qmlAttachedProperties()->transitionsEnabled();
+        const bool enabled = m_transitionsEnabled && QQStyleKitAttached::globalTransitionsEnabled();
         QQuickTransition *transitionInStyle = enabled ? transition() : nullptr;
         QQuickTransition *transitionInStateGroup =
             transitionCountInStateGroup > 0 ? transitionProp.at(&transitionProp, 0) : nullptr;

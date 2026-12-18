@@ -59,6 +59,9 @@ public:
     bool transitionsEnabled() const;
     void setTransitionsEnabled(bool enabled);
 
+    static QQStyleKitAttached *instance() { return s_instance; }
+    static bool globalTransitionsEnabled() { return s_transitionsEnabled; }
+
     QQStyleKitDebug *debug() const;
 
     Q_INVOKABLE bool styleLoaded() const;

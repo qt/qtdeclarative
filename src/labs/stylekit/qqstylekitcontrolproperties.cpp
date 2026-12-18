@@ -2152,7 +2152,8 @@ QQStyleKitStyle *QQStyleKitControlProperties::style() const
             return reader->m_explicitStyle;
     }
 
-    // For a QQStyleKitReader without an explicit style, we return the currently active style for now
+    /* For a QQStyleKitReader without an explicit style, we return the currently active
+     * style for now (which can be nullptr, if no current style is set). */
     return QQStyleKitStyle::current();
 }
 
