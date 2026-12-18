@@ -49,15 +49,18 @@ public:
     struct VirtualRegister
     {
         QQmlJSRegisterContent content;
+        int sideEffectOffset = -1;
         bool canMove = false;
-        bool affectedBySideEffects = false;
         bool isShadowable = false;
+
+        bool isAffectedBySideEffects() const { return sideEffectOffset >= 0; }
 
     private:
         friend bool operator==(const VirtualRegister &a, const VirtualRegister &b)
         {
             return a.content == b.content && a.canMove == b.canMove
-                && a.affectedBySideEffects == b.affectedBySideEffects;
+                && a.sideEffectOffset == b.sideEffectOffset
+                && a.isShadowable == b.isShadowable;
         }
     };
 
@@ -86,10 +89,12 @@ public:
 
         QQmlJSRegisterContent changedRegister;
         int changedRegisterIndex = InvalidRegister;
+        int externalSideEffectOffset = -1;
         bool hasInternalSideEffects = false;
-        bool hasExternalSideEffects = false;
         bool isRename = false;
         bool isShadowable = false;
+
+        bool hasExternalSideEffects() const { return externalSideEffectOffset >= 0; }
     };
 
     using InstructionAnnotations = QFlatMap<int, InstructionAnnotation>;
@@ -164,7 +169,7 @@ public:
         {
             const int lookupIndex = content.resultLookupIndex();
             if (lookupIndex != QQmlJSRegisterContent::InvalidLookupIndex)
-                lookups[lookupIndex] = { content, false, false };
+                lookups[lookupIndex] = { content, -1, false, false };
 
             m_changedRegister = std::move(content);
             m_changedRegisterIndex = registerIndex;
@@ -187,10 +192,10 @@ public:
             const auto source = registers.find(registerIndex);
             if (source == registers.end()) {
                 target.canMove = false;
-                target.affectedBySideEffects = false;
+                target.sideEffectOffset = -1;
             } else {
                 target.canMove = source->second.canMove;
-                target.affectedBySideEffects = source->second.affectedBySideEffects;
+                target.sideEffectOffset = source->second.sideEffectOffset;
             }
         }
 
@@ -220,7 +225,13 @@ public:
         bool isRegisterAffectedBySideEffects(int registerIndex) const
         {
             auto it = m_readRegisters.find(registerIndex);
-            return it != m_readRegisters.end() && it->second.affectedBySideEffects;
+            return it != m_readRegisters.end() && it->second.isAffectedBySideEffects();
+        }
+
+        int sideEffectOffset(int registerIndex) const
+        {
+            auto it = m_readRegisters.find(registerIndex);
+            return it != m_readRegisters.end() ? it->second.sideEffectOffset : -1;
         }
 
         /*!
@@ -241,33 +252,36 @@ public:
         }
 
         bool hasInternalSideEffects() const { return m_hasInternalSideEffects; }
-        bool hasExternalSideEffects() const { return m_hasExternalSideEffects; }
+        bool hasExternalSideEffects() const { return m_externalSideEffectOffset >= 0; }
 
         void resetSideEffects()
         {
             m_hasInternalSideEffects = false;
-            m_hasExternalSideEffects = false;
+            m_externalSideEffectOffset = -1;
         }
 
-        void applyExternalSideEffects(bool hasExternalSideEffects)
+        void applyExternalSideEffects(int offset)
         {
-            if (!hasExternalSideEffects)
+            if (offset < 0)
                 return;
 
-            for (auto it = registers.begin(), end = registers.end(); it != end; ++it)
-                it.value().affectedBySideEffects = true;
+            for (auto it = registers.begin(), end = registers.end(); it != end; ++it) {
+                it.value().sideEffectOffset = offset;
+            }
 
-            for (auto it = lookups.begin(), end = lookups.end(); it != end; ++it)
-                it.value().affectedBySideEffects = true;
+            for (auto it = lookups.begin(), end = lookups.end(); it != end; ++it) {
+                it.value().sideEffectOffset = offset;
+            }
         }
 
         void setHasInternalSideEffects() { m_hasInternalSideEffects = true; }
-        void setHasExternalSideEffects()
+        void setHasExternalSideEffects(int offset)
         {
-            m_hasExternalSideEffects = true;
             m_hasInternalSideEffects = true;
-            applyExternalSideEffects(true);
+            m_externalSideEffectOffset = offset;
+            applyExternalSideEffects(offset);
         }
+        int externalSideEffectOffset() const { return m_externalSideEffectOffset; }
 
 
         bool isRename() const { return m_isRename; }
@@ -288,7 +302,7 @@ public:
             m_readRegisters = annotation.readRegisters;
 
             m_hasInternalSideEffects = annotation.hasInternalSideEffects;
-            m_hasExternalSideEffects = annotation.hasExternalSideEffects;
+            m_externalSideEffectOffset = annotation.externalSideEffectOffset;
             m_isRename = annotation.isRename;
             m_isShadowable = annotation.isShadowable;
 
@@ -312,7 +326,7 @@ public:
 
         // Side effect created by calls to other functions or writes to properties,
         // affects tracked value types and lists. Implies the effects of Internal.
-        bool m_hasExternalSideEffects = false;
+        int m_externalSideEffectOffset = -1;
 
         bool m_isRename = false;
         bool m_isShadowable = false;
@@ -410,7 +424,7 @@ protected:
 
         // Usually the initial accumulator type is the output of the previous instruction, but ...
         if (oldState.changedRegisterIndex() != InvalidRegister) {
-            newState.registers[oldState.changedRegisterIndex()].affectedBySideEffects = false;
+            newState.registers[oldState.changedRegisterIndex()].sideEffectOffset = -1;
             newState.registers[oldState.changedRegisterIndex()].content
                     = oldState.changedRegister();
             newState.registers[oldState.changedRegisterIndex()].isShadowable
@@ -419,7 +433,7 @@ protected:
 
         // Side effects are applied at the end of an instruction: An instruction with side
         // effects can still read its registers before the side effects happen.
-        newState.applyExternalSideEffects(oldState.hasExternalSideEffects());
+        newState.applyExternalSideEffects(oldState.externalSideEffectOffset());
 
         if (instruction != annotations.constEnd())
             newState.applyAnnotation(instruction->second);

@@ -1272,7 +1272,7 @@ void QQmlJSCodeGenerator::generateWriteBack(int registerIndex)
             if (it.value().content.resultLookupIndex() == writeBack.baseLookupIndex()) {
                 outerContent = it.value().content;
                 outerRegister = lookupVariable(outerContent.resultLookupIndex());
-                outerAffectedBySideEffects = it.value().affectedBySideEffects;
+                outerAffectedBySideEffects = it.value().isAffectedBySideEffects();
                 break;
             }
         }
@@ -1474,6 +1474,29 @@ static bool canTypeBeAffectedBySideEffects(
     }
     }
     return true;
+}
+
+QString QQmlJSCodeGenerator::sideEffectCause(int registerIndex) const
+{
+    const int offset = m_state.sideEffectOffset(registerIndex);
+    if (offset < 0)
+        return QString();
+
+    const QQmlJS::SourceLocation location = sourceLocation(offset);
+    if (!location.isValid())
+        return QString();
+
+    QString result = u" (side effects introduced at %1:%2"_s
+                             .arg(location.startLine).arg(location.startColumn);
+
+    const QString code = m_logger->code();
+    constexpr qsizetype maxQuotedLength = 60;
+    if (location.length > 0 && location.length <= maxQuotedLength
+        && location.offset + location.length <= quint32(code.size())) {
+        result += u": '%1'"_s.arg(code.mid(location.offset, location.length).simplified());
+    }
+    result += u')';
+    return result;
 }
 
 bool QQmlJSCodeGenerator::isRegisterAffectedBySideEffects(int registerIndex)
@@ -1710,7 +1733,8 @@ void QQmlJSCodeGenerator::generate_GetLookupHelper(int index)
         m_body += generateVariantMapGetLookup(converted, index);
     } else {
         if (m_state.isRegisterAffectedBySideEffects(Accumulator))
-            REJECT(u"reading from a value that's potentially affected by side effects"_s);
+            REJECT(u"reading from a value that's potentially affected by side effects"_s
+                   + sideEffectCause(Accumulator));
 
         const QString inputContentPointer = resolveValueTypeContentPointer(
                     scope.containedType(), accumulatorIn, m_state.accumulatorVariableIn,
@@ -1955,7 +1979,8 @@ QString QQmlJSCodeGenerator::initAndCall(
     QString argumentPreparation;
     for (int i = 0; i < argc; ++i) {
         if (isRegisterAffectedBySideEffects(argv + i))
-            REJECT<QString>(u"calling method with argument affected by side effects"_s);
+            REJECT<QString>(u"calling method with argument affected by side effects"_s
+                            + sideEffectCause(argv + i));
         const QQmlJSRegisterContent content = registerType(argv + i);
         const QQmlJSRegisterContent read = m_state.readRegister(argv + i);
         if (read.contains(content.containedType())) {

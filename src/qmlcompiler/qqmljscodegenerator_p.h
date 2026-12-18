@@ -416,6 +416,7 @@ private:
     }
 
     bool isRegisterAffectedBySideEffects(int registerIndex);
+    QString sideEffectCause(int registerIndex) const;
 
     // map from instruction offset to sequential label number
     QHash<int, QString> m_labels;
