@@ -237,7 +237,8 @@ bool QQmlJSLookupSignaturesRecorder::recordMethodLookup(const QQmlJSScope::Const
 
     methodSignature.types.push_back({});
     CHECKED_OPT_ASSIGN(methodSignature.types.back(), type(method.returnType()))
-    for (const auto &param : method.parameters()) {
+    const auto &params = method.parameters();
+    for (const auto &param : params) {
         methodSignature.paramNames.push_back(param.name());
         methodSignature.types.push_back({});
         CHECKED_OPT_ASSIGN(methodSignature.types.back(), type(param.type()))
