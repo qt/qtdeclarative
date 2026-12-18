@@ -9083,6 +9083,10 @@
                         "type": "number"
                     },
                     {
+                        "name": "ImhTerminal",
+                        "type": "number"
+                    },
+                    {
                         "name": "ImhExclusiveInputMask",
                         "type": "number"
                     },
