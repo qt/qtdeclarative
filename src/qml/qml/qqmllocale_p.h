@@ -205,12 +205,12 @@ public:
     }
     Q_INVOKABLE QString toString(const QDateTime &dateTime, const QString &format) const
     {
-        return locale.toString(dateTime, format);
+        return locale.toString(dateTime.toLocalTime(), format);
     }
     Q_INVOKABLE QString toString(
             const QDateTime &dateTime, QLocale::FormatType format = QLocale::LongFormat) const
     {
-        return locale.toString(dateTime, format);
+        return locale.toString(dateTime.toLocalTime(), format);
     }
 
     Q_INVOKABLE QString createSeparatedList(const QStringList &list) const

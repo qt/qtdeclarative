@@ -56,6 +56,7 @@ public:
 
 private slots:
     void defaultLocale();
+    void toStringUtcDateTime();
 
     void properties_data();
     void properties();
@@ -602,6 +603,19 @@ void tst_qqmllocale::uiLanguages()
     }
 }
 
+
+void tst_qqmllocale::toStringUtcDateTime()
+{
+    // Compiled code hands the QDateTime over as is. The result has to match what the
+    // interpreter produces via a JS Date, which is always local time.
+    const QDateTime utc(QDate(2026, 5, 12), QTime(15, 0), QTimeZone::UTC);
+    const QQmlLocaleValueType locale(QStringLiteral("en_US"));
+    const QString format = QStringLiteral("yyyy-MM-dd hh:mm");
+    const QString expected = QLocale(QStringLiteral("en_US")).toString(utc.toLocalTime(), format);
+    QCOMPARE(locale.toString(utc, format), expected);
+    QCOMPARE(locale.toString(utc, QLocale::ShortFormat),
+             QLocale(QStringLiteral("en_US")).toString(utc.toLocalTime(), QLocale::ShortFormat));
+}
 
 void tst_qqmllocale::dateTimeFormat_data()
 {
