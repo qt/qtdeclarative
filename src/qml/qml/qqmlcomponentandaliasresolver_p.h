@@ -65,7 +65,6 @@ private:
         TargetResolved,
         TargetInvalid,
         TargetInOtherObject,
-        TargetIsResolvedAlias,
         TargetIsPendingAlias
     };
 
@@ -662,8 +661,10 @@ QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasTarget(
             // Don't continue yet; respect the order of objects.
             if (targetObjectIndex != objectIndex)
                 return TargetInOtherObject;
-            return resolvedAliases.contains(targetAlias) ? TargetIsResolvedAlias
-                                                         : TargetIsPendingAlias;
+
+            // A resolved alias is in the property cache under its name. We would have found it.
+            Q_ASSERT(!resolvedAliases.contains(targetAlias));
+            return TargetIsPendingAlias;
         }
     }
 
@@ -729,11 +730,8 @@ QQmlComponentAndAliasResolver<ObjectContainer>::resolveAliasesInObject(
             continue;
         }
 
-        // If the target is an already resolved alias, we can set this alias right away.
-        const int encodedPropertyIndex
-                = target == TargetIsResolvedAlias ? -1 : propIdx.toEncoded();
         if (!appendAliasToPropertyCache(
-                    alias, objectIndex, aliasIndex, encodedPropertyIndex,
+                    alias, objectIndex, aliasIndex, propIdx.toEncoded(),
                     m_compiler->objectId(targetObjectIndex), targetObjectIndex, aliasCacheCreator,
                     error)) {
             break;
