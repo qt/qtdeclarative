@@ -391,7 +391,7 @@ void QQmlJSTypePropagator::generate_StoreNameCommon(int nameIndex)
         addReadAccumulator(type);
     }
 
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
 }
 
 void QQmlJSTypePropagator::generate_StoreNameSloppy(int nameIndex)
@@ -485,7 +485,7 @@ void QQmlJSTypePropagator::generate_StoreElement(int base, int index)
 
         // Writing to a JS array can have side effects all over the place since it's
         // passed by reference.
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         return;
     }
 
@@ -505,7 +505,7 @@ void QQmlJSTypePropagator::generate_StoreElement(int base, int index)
     // If we're writing to a list retrieved from a property, that _should_ have side effects,
     // but currently the QML engine doesn't implement them.
     // TODO: Figure out the above and accurately set the flag.
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
 }
 
 bool QQmlJSTypePropagator::handleImportNamespaceLookup(const QString &propertyName)
@@ -707,7 +707,7 @@ void QQmlJSTypePropagator::generate_StoreProperty(int nameIndex, int base)
             : std::move(property);
     addReadAccumulator(readType);
     addReadRegister(base);
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
 }
 
 void QQmlJSTypePropagator::generate_SetLookup(int index, int base)
@@ -744,7 +744,7 @@ void QQmlJSTypePropagator::generate_Resume(int)
 
 void QQmlJSTypePropagator::generate_CallValue(int name, int argc, int argv)
 {
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
     Q_UNUSED(name)
     Q_UNUSED(argc)
     Q_UNUSED(argv)
@@ -753,7 +753,7 @@ void QQmlJSTypePropagator::generate_CallValue(int name, int argc, int argv)
 
 void QQmlJSTypePropagator::generate_CallWithReceiver(int name, int thisObject, int argc, int argv)
 {
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
     Q_UNUSED(name)
     Q_UNUSED(thisObject)
     Q_UNUSED(argc)
@@ -840,7 +840,7 @@ void QQmlJSTypePropagator::generate_CallProperty_SCconsole(
     // some property in an object exposed to the currently running method. However, we might
     // disregard such a thing as abuse of the API. For now, the console API is considered to
     // have external side effects, though.
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
 
     QQmlJSRegisterContent console = m_state.registers[base].content;
     QList<QQmlJSMetaMethod> methods = console.containedType()->ownMethods(name);
@@ -879,7 +879,7 @@ void QQmlJSTypePropagator::generate_CallProperty(int nameIndex, int base, int ar
             addReadRegister(base, jsValueType);
             for (int i = 0; i < argc; ++i)
                 addReadRegister(argv + i, jsValueType);
-            m_state.setHasExternalSideEffects();
+            m_state.setHasExternalSideEffects(currentInstructionOffset());
 
             QQmlJSMetaMethod method;
             method.setIsJavaScriptFunction(true);
@@ -1058,8 +1058,8 @@ void QQmlJSTypePropagator::mergeRegister(
 {
     const VirtualRegister merged = {
         (a.content == b.content) ? a.content : m_typeResolver->merge(a.content, b.content),
+        std::max(a.sideEffectOffset, b.sideEffectOffset),
         a.canMove && b.canMove,
-        a.affectedBySideEffects || b.affectedBySideEffects,
         a.isShadowable || b.isShadowable,
     };
 
@@ -1090,7 +1090,7 @@ void QQmlJSTypePropagator::mergeRegister(
         if (lastTry.content.conversionResultType() != merged.content.conversionResultType()
                 || lastTry.content.conversionOrigins() != merged.content.conversionOrigins()
                 || lastTry.canMove != merged.canMove
-                || lastTry.affectedBySideEffects != merged.affectedBySideEffects
+                || lastTry.sideEffectOffset != merged.sideEffectOffset
                 || lastTry.isShadowable != merged.isShadowable) {
             return false;
         }
@@ -1099,7 +1099,8 @@ void QQmlJSTypePropagator::mergeRegister(
         m_state.annotations[currentInstructionOffset()].typeConversions[index] = lastTry;
 
         // Do not reset the side effects
-        Q_ASSERT(!m_state.registers[index].affectedBySideEffects || lastTry.affectedBySideEffects);
+        Q_ASSERT(!m_state.registers[index].isAffectedBySideEffects()
+                 || lastTry.isAffectedBySideEffects());
 
         m_state.registers[index] = lastTry;
         return true;
@@ -1109,8 +1110,8 @@ void QQmlJSTypePropagator::mergeRegister(
         // if a != b, we have already re-tracked it.
         const VirtualRegister cloned = {
             (a == b) ? m_pool->clone(merged.content) : merged.content,
+            merged.sideEffectOffset,
             merged.canMove,
-            merged.affectedBySideEffects,
             merged.isShadowable,
         };
         Q_ASSERT(cloned.content.isValid());
@@ -1188,7 +1189,7 @@ void QQmlJSTypePropagator::propagateCall(
         }
         addReadRegister(argv + i, m_typeResolver->jsValueType());
     }
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
 }
 
 void QQmlJSTypePropagator::propagateTranslationMethod_SAcheck(const QString &methodName)
@@ -1379,7 +1380,7 @@ bool QQmlJSTypePropagator::propagateArrayMethod(
         for (int i = 0; i < argc; ++i)
             addReadRegister(argv + i, intType);
 
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         setReturnType(baseContained);
         return true;
     }
@@ -1398,7 +1399,7 @@ bool QQmlJSTypePropagator::propagateArrayMethod(
         for (int i = 1; i < argc; ++i)
             addReadRegister(argv + i, intType);
 
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         setReturnType(baseContained);
         return true;
     }
@@ -1430,7 +1431,7 @@ bool QQmlJSTypePropagator::propagateArrayMethod(
     }
 
     if ((name == u"pop" || name == u"shift") && argc == 0) {
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         setReturnType(elementContained);
         return true;
     }
@@ -1444,13 +1445,13 @@ bool QQmlJSTypePropagator::propagateArrayMethod(
         for (int i = 0; i < argc; ++i)
             addReadRegister(argv + i, elementContained);
 
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         setReturnType(m_typeResolver->int32Type());
         return true;
     }
 
     if (name == u"reverse" && argc == 0) {
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         setReturnType(baseContained);
         return true;
     }
@@ -1488,7 +1489,7 @@ bool QQmlJSTypePropagator::propagateArrayMethod(
         for (int i = 2; i < argc; ++i)
             addReadRegister(argv + i, elementContained);
 
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         setReturnType(baseContained);
         return true;
     }
@@ -1524,7 +1525,7 @@ void QQmlJSTypePropagator::generate_CallName(int name, int argc, int argv)
 
 void QQmlJSTypePropagator::generate_CallPossiblyDirectEval(int argc, int argv)
 {
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
     Q_UNUSED(argc)
     Q_UNUSED(argv)
 
@@ -1577,7 +1578,7 @@ void QQmlJSTypePropagator::generate_CallQmlContextPropertyLookup(int index, int 
 
 void QQmlJSTypePropagator::generate_CallWithSpread(int func, int thisObject, int argc, int argv)
 {
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
     Q_UNUSED(func)
     Q_UNUSED(thisObject)
     Q_UNUSED(argc)
@@ -1587,7 +1588,7 @@ void QQmlJSTypePropagator::generate_CallWithSpread(int func, int thisObject, int
 
 void QQmlJSTypePropagator::generate_TailCall(int func, int thisObject, int argc, int argv)
 {
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
     Q_UNUSED(func)
     Q_UNUSED(thisObject)
     Q_UNUSED(argc)
@@ -1655,7 +1656,7 @@ void QQmlJSTypePropagator::generate_Construct(int func, int argc, int argv)
     }
 
     if (!type.isMethod()) {
-        m_state.setHasExternalSideEffects();
+        m_state.setHasExternalSideEffects(currentInstructionOffset());
         QQmlJSMetaMethod method;
         method.setMethodName(type.containedTypeName());
         method.setIsJavaScriptFunction(true);
@@ -1678,7 +1679,7 @@ void QQmlJSTypePropagator::generate_Construct(int func, int argc, int argv)
         return;
     }
 
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
 
     QStringList errors;
     QQmlJSMetaMethod match = bestMatchForCall(type.method(), argc, argv, &errors);
@@ -1689,7 +1690,7 @@ void QQmlJSTypePropagator::generate_Construct(int func, int argc, int argv)
 
 void QQmlJSTypePropagator::generate_ConstructWithSpread(int func, int argc, int argv)
 {
-    m_state.setHasExternalSideEffects();
+    m_state.setHasExternalSideEffects(currentInstructionOffset());
     Q_UNUSED(func)
     Q_UNUSED(argc)
     Q_UNUSED(argv)
@@ -2654,7 +2655,7 @@ void QQmlJSTypePropagator::endInstruction(QV4::Moth::Instr::Type instr)
     currentInstruction.changedRegister = m_state.changedRegister();
     currentInstruction.changedRegisterIndex = m_state.changedRegisterIndex();
     currentInstruction.readRegisters = m_state.takeReadRegisters();
-    currentInstruction.hasExternalSideEffects = m_state.hasExternalSideEffects();
+    currentInstruction.externalSideEffectOffset = m_state.externalSideEffectOffset();
     currentInstruction.hasInternalSideEffects = m_state.hasInternalSideEffects();
     currentInstruction.isRename = m_state.isRename();
 
@@ -2678,8 +2679,9 @@ void QQmlJSTypePropagator::endInstruction(QV4::Moth::Instr::Type instr)
         VirtualRegister &r = m_state.registers[changedIndex];
         r.content = m_state.changedRegister();
         r.canMove = false;
-        r.affectedBySideEffects = m_state.isRename()
-                && m_state.isRegisterAffectedBySideEffects(m_state.renameSourceRegisterIndex());
+        r.sideEffectOffset = m_state.isRename()
+                ? m_state.sideEffectOffset(m_state.renameSourceRegisterIndex())
+                : -1;
         m_state.clearChangedRegister();
     }
 
@@ -2735,7 +2737,7 @@ void QQmlJSTypePropagator::saveRegisterStateForJump(int offset)
             for (qsizetype i = 0, end = valuesIt.size(); i != end; ++i) {
                 const auto &valueIt = valuesIt[i];
                 const auto &valueState = valuesState[i];
-                if (valueIt.affectedBySideEffects != valueState.affectedBySideEffects
+                if (valueIt.sideEffectOffset != valueState.sideEffectOffset
                         || valueIt.canMove != valueState.canMove
                         || valueIt.isShadowable != valueState.isShadowable
                         || !deepCompare(valueIt.content, valueState.content)) {
