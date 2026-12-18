@@ -718,6 +718,11 @@ void QQuickFlickablePrivate::updateBeginningEnd()
     \c contentItem that are relevant.  For example, the bound of Items added
     to the Flickable will be available by \c contentItem.childrenRect
 
+    Types that inherit Flickable, such as \l TableView, parent their declared
+    children the same way. \l ListView and \l GridView are exceptions: they
+    parent the items declared as their children to the view itself, so these
+    items don't scroll with the content.
+
     \section1 Examples of contentX and contentY
 
     The following images demonstrate a flickable being flicked in various
