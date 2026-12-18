@@ -46,6 +46,7 @@ qt_add_qml_module(tst_qmlcachegen_aotstats
     QML_FILES
         AotstatsClean.qml
         AotstatsMixed.qml
+        AotstatsSideEffects.qml
     SOURCES
         scriptstringprops.h
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Aotstats"

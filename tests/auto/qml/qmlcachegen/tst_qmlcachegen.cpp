@@ -1094,6 +1094,17 @@ void tst_qmlcachegen::aotstatsGeneration_data()
     QTest::addRow("mixed") << "AotstatsMixed.qml"
                            << "tst_qmlcachegen_aotstats_AotstatsMixed_qml.cpp.aotstats"
                            << functionEntries;
+
+    // The diagnostic names the code that made the later read unreliable.
+    const QString sideEffectError = "Cannot generate efficient code for reading from a value "
+                                    "that's potentially affected by side effects (side effects "
+                                    "introduced at 10:9: 'bump')";
+    functionEntries = QList<FunctionEntry>{
+        { "f", sideEffectError, QQmlJS::CodegenResult::Failure }
+    };
+    QTest::addRow("sideEffects") << "AotstatsSideEffects.qml"
+                                 << "tst_qmlcachegen_aotstats_AotstatsSideEffects_qml.cpp.aotstats"
+                                 << functionEntries;
 }
 
 void tst_qmlcachegen::aotstatsGeneration()

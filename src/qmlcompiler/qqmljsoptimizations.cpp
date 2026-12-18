@@ -246,7 +246,7 @@ bool QQmlJSOptimizations::eraseDeadStore(const InstructionAnnotations::iterator 
             // side effects (i.e. function calls).
 
             const QQmlJSScope::ConstPtr contained = it->second.changedRegister.containedType();
-            if (!it->second.hasExternalSideEffects
+            if (!it->second.hasExternalSideEffects()
                     || (!contained->isReferenceType()
                         && !m_typeResolver->canHold(contained, m_typeResolver->qObjectType()))) {
                 // void the output, rather than deleting it. We still need its variant.
