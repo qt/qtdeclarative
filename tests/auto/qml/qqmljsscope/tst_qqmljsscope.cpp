@@ -7,6 +7,7 @@
 #include <QtCore/qfileinfo.h>
 #include <QtCore/qdir.h>
 #include <QtCore/qdiriterator.h>
+#include <QtCore/qtemporarydir.h>
 #include <QtCore/qurl.h>
 #include <QtCore/qlibraryinfo.h>
 #include <QtCore/qscopedpointer.h>
@@ -138,6 +139,7 @@ private Q_SLOTS:
     void weakPointers();
     void importDirectoryCreatesUnreachableScopes();
     void memberIndexesMatchMetaObject();
+    void importDirectoryRehashSeenQmldirs();
 
 public:
     tst_qqmljsscope()
@@ -1467,6 +1469,80 @@ void tst_qqmljsscope::memberIndexesMatchMetaObject()
         if (QTest::currentTestFailed())
             return;
     }
+}
+
+void tst_qqmljsscope::importDirectoryRehashSeenQmldirs()
+{
+    // QTBUG-154041: importHelper() used to pass a reference into m_seenQmldirFilesAndDirectories
+    // to setupImport(), which calls importDependencies(). When loading enough unseen dependencies
+    // to rehash m_seenQmldirFilesAndDirectories, that reference dangled.
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+
+    const auto writeFile = [](const QString &path, const QByteArray &content) {
+        if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+            return false;
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+            return false;
+        return file.write(content) == content.size();
+    };
+
+    const QString mainQmlPath = QDir::cleanPath(tempDir.filePath(u"qml/Repro/Main.qml"_s));
+    QVERIFY(writeFile(mainQmlPath, "import QtQml\nQtObject { property int answer: 42 }\n"));
+
+    const QString depThingQmlPath = QDir::cleanPath(tempDir.filePath(u"qml/Dep99/DepThing.qml"_s));
+    QVERIFY(writeFile(depThingQmlPath, "import QtQml\nQtObject {}\n"));
+
+    QByteArray reproQmldir = "module Repro\nexport 1.0\n";
+    constexpr int dependencyCount = 100;
+    for (int i = 0; i < dependencyCount; ++i) {
+        const QString depName = u"Dep%1"_s.arg(i);
+        QByteArray depQmldir = "module " + depName.toUtf8() + "\nexport 1.0\n";
+        if (i == dependencyCount - 1) {
+            depQmldir += "DepThing 1.0 DepThing.qml\n";
+            reproQmldir += "import " + depName.toUtf8() + "\n";
+        } else {
+            reproQmldir += "depends " + depName.toUtf8() + "\n";
+        }
+        QVERIFY(writeFile(QDir::cleanPath(tempDir.filePath(u"qml/"_s + depName + u"/qmldir"_s)),
+                          depQmldir));
+    }
+    reproQmldir += "prefer :/qt/qml/Repro/\nMain 1.0 Main.qml\n";
+
+    const QString reproQmldirPath = QDir::cleanPath(tempDir.filePath(u"qml/Repro/qmldir"_s));
+    QVERIFY(writeFile(reproQmldirPath, reproQmldir));
+
+    const QString qmldirQrcPath = QDir::cleanPath(tempDir.filePath(u"qmldir.qrc"_s));
+    QVERIFY(writeFile(qmldirQrcPath,
+                      "<RCC>\n"
+                      "  <qresource prefix=\"/qt/qml/Repro\">\n"
+                      "    <file alias=\"qmldir\">" + reproQmldirPath.toUtf8() + "</file>\n"
+                      "  </qresource>\n"
+                      "</RCC>\n"));
+
+    const QString qmlQrcPath = QDir::cleanPath(tempDir.filePath(u"qml.qrc"_s));
+    QVERIFY(writeFile(qmlQrcPath,
+                      "<RCC>\n"
+                      "  <qresource prefix=\"/qt/qml/Repro/\">\n"
+                      "    <file alias=\"Main.qml\">" + mainQmlPath.toUtf8() + "</file>\n"
+                      "  </qresource>\n"
+                      "</RCC>\n"));
+
+    QQmlJSResourceFileMapper mapper({ qmldirQrcPath, qmlQrcPath });
+    QQmlJSImporter importer(
+            { QDir::cleanPath(tempDir.filePath(u"qml"_s)),
+              QLibraryInfo::path(QLibraryInfo::QmlImportsPath) },
+            &mapper);
+
+    const auto qmldirWarnings = importer.importQmldirs({ reproQmldirPath });
+    QVERIFY(qmldirWarnings.isEmpty());
+
+    const auto imported = importer.importDirectory(
+            u":/qt/qml/Repro"_s, quint8(QQmlJS::PrecedenceValues::Default));
+    QVERIFY(imported.warnings().isEmpty());
+    QVERIFY(imported.hasType(u"Main"_s));
+    QVERIFY(imported.hasType(u"DepThing"_s));
 }
 
 QTEST_MAIN(tst_qqmljsscope)
