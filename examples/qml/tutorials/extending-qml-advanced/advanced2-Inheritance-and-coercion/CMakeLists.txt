@@ -24,7 +24,7 @@ set_target_properties(coercion PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(coercion PUBLIC
+target_link_libraries(coercion PRIVATE
     Qt6::Core
     Qt6::Qml
 )

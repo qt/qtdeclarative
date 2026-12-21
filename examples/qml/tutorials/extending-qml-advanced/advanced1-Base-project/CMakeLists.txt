@@ -24,7 +24,7 @@ set_target_properties(baseproject PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(baseproject PUBLIC
+target_link_libraries(baseproject PRIVATE
     Qt6::Core
     Qt6::Qml
 )

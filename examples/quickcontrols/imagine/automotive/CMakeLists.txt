@@ -125,7 +125,7 @@ qt_add_qml_module(automotiveexample
         "qtquickcontrols2.conf"
 )
 
-target_link_libraries(automotiveexample PUBLIC
+target_link_libraries(automotiveexample PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick

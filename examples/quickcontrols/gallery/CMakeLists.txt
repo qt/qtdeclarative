@@ -85,7 +85,7 @@ qt_add_qml_module(galleryexample
         "qtquickcontrols2.conf"
 )
 
-target_link_libraries(galleryexample PUBLIC
+target_link_libraries(galleryexample PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick
