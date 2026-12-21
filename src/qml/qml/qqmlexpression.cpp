@@ -18,6 +18,7 @@ QT_BEGIN_NAMESPACE
 QQmlExpressionPrivate::QQmlExpressionPrivate()
 : QQmlJavaScriptExpression(),
   expressionFunctionValid(true),
+  compiledFromScriptString(false),
   line(0), column(0)
 {
 }
@@ -34,12 +35,14 @@ void QQmlExpressionPrivate::init(const QQmlRefPointer<QQmlContextData> &ctxt, co
     QQmlJavaScriptExpression::setContext(ctxt);
     setScopeObject(me);
     expressionFunctionValid = false;
+    compiledFromScriptString = false;
 }
 
 void QQmlExpressionPrivate::init(const QQmlRefPointer<QQmlContextData> &ctxt,
                                  QV4::Function *runtimeFunction, QObject *me)
 {
     expressionFunctionValid = true;
+    compiledFromScriptString = true;
     QV4::ExecutionEngine *engine = ctxt->engine()->handle();
     QV4::Scope scope(engine);
     QV4::Scoped<QV4::QmlContext> qmlContext(scope, QV4::QmlContext::create(engine->rootContext(), ctxt, me));
@@ -212,7 +215,7 @@ QQmlContext *QQmlExpression::context() const
 QString QQmlExpression::expression() const
 {
     Q_D(const QQmlExpression);
-    if (d->expressionFunctionValid) {
+    if (d->compiledFromScriptString && d->expression.isEmpty()) {
         qWarning("QQmlExpression: Attempted to retrieve potentially discarded source code of "
                  "expression. Only literals (numbers, strings, booleans, null, undefined) are "
                  "guaranteed to be available from QQmlExpression::expression().");
@@ -230,6 +233,7 @@ void QQmlExpression::setExpression(const QString &expression)
     d->resetNotifyOnValueChanged();
     d->expression = expression;
     d->expressionFunctionValid = false;
+    d->compiledFromScriptString = false;
 }
 
 // Must be called with a valid handle scope

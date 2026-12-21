@@ -30,6 +30,9 @@ private slots:
     void expressionFromDataComponent();
     void emptyScriptString();
     void scriptStringFromDataWithoutUrl();
+    void expressionSourceFromString();
+    void expressionSource_data();
+    void expressionSource();
     void changingScopeObject_data();
     void changingScopeObject();
     void shadowingInContextHierarchy_data();
@@ -174,6 +177,55 @@ void tst_qqmlexpression::emptyScriptString()
 
     // verify that comparing against an empty script string does not crash
     QVERIFY(script != empty);
+}
+
+void tst_qqmlexpression::expressionSourceFromString()
+{
+    QQmlEngine engine;
+
+    // An expression built from a plain string always knows its source.
+    QQmlExpression plain(engine.rootContext(), nullptr, u"1 + 2"_s);
+    QCOMPARE(plain.evaluate().toInt(), 3);
+    QCOMPARE(plain.expression(), u"1 + 2"_s);
+}
+
+void tst_qqmlexpression::expressionSource_data()
+{
+    QTest::addColumn<QString>("binding");
+    QTest::addColumn<bool>("discarded");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("string literal") << u"\"hello\""_s << false << u"\"hello\""_s;
+    QTest::newRow("number literal") << u"42"_s << false << u"42"_s;
+    QTest::newRow("boolean literal") << u"true"_s << false << u"true"_s;
+    QTest::newRow("non-literal") << u"1 + 2"_s << true << QString();
+}
+
+void tst_qqmlexpression::expressionSource()
+{
+    QFETCH(QString, binding);
+    QFETCH(bool, discarded);
+    QFETCH(QString, expected);
+
+    qmlRegisterType<TestObject>("Test", 1, 0, "TestObject");
+
+    QQmlEngine engine;
+
+    QQmlComponent c(&engine);
+    c.setData("import Test\nTestObject { scriptString: " + binding.toUtf8() + " }", QUrl());
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> root(c.create());
+    TestObject *testObj = qobject_cast<TestObject *>(root.get());
+    QVERIFY(testObj);
+
+    QQmlExpression expression(testObj->scriptString());
+    QVERIFY(!expression.evaluate().isNull());
+
+    if (discarded) {
+        QTest::ignoreMessage(QtWarningMsg,
+                             QRegularExpression("Attempted to retrieve potentially discarded"));
+    }
+    QCOMPARE(expression.expression(), expected);
 }
 
 void tst_qqmlexpression::scriptStringFromDataWithoutUrl()
