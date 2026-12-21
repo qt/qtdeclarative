@@ -25,7 +25,7 @@ qt_add_qml_module(texteditorexample
         "images/qt-logo.png"
 )
 
-target_link_libraries(texteditorexample PUBLIC
+target_link_libraries(texteditorexample PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick

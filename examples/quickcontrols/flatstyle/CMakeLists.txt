@@ -28,7 +28,7 @@ qt_add_qml_module(flatstyleexample
         TARGET FlatTheme
 )
 
-target_link_libraries(flatstyleexample PUBLIC
+target_link_libraries(flatstyleexample PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick

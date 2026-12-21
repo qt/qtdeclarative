@@ -4,9 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(metalunderqml LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+
+qt_standard_project_setup()
 
 qt_add_executable(metalunderqml
     main.cpp
@@ -18,7 +18,7 @@ set_target_properties(metalunderqml PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(metalunderqml PUBLIC
+target_link_libraries(metalunderqml PRIVATE
     "-framework Metal"
     Qt6::Core
     Qt6::Gui
@@ -27,7 +27,7 @@ target_link_libraries(metalunderqml PUBLIC
 )
 
 if(MACOS)
-    target_link_libraries(metalunderqml PUBLIC
+    target_link_libraries(metalunderqml PRIVATE
         "-framework AppKit"
     )
 endif()

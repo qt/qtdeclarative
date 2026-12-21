@@ -1,8 +1,8 @@
 # Copyright (C) 2022 The Qt Company Ltd.
 # SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
-qt6_policy(SET QTP0001 NEW)
-qt6_add_qml_module(chartsplugin
+qt_policy(SET QTP0001 NEW)
+qt_add_qml_module(chartsplugin
     URI "Charts"
     PLUGIN_TARGET chartsplugin
     DEPENDENCIES QtQuick

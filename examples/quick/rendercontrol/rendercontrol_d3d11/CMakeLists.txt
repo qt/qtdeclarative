@@ -4,8 +4,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(rendercontrol_d3d11 LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
 
 qt_standard_project_setup(REQUIRES 6.8)
@@ -16,7 +14,7 @@ qt_add_executable(rendercontrol_d3d11example WIN32 MACOSX_BUNDLE
     window.cpp window.h
 )
 
-target_link_libraries(rendercontrol_d3d11example PUBLIC
+target_link_libraries(rendercontrol_d3d11example PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

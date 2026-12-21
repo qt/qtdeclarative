@@ -28,7 +28,7 @@ qt_add_qml_module(twotextureproviders
     NO_RESOURCE_TARGET_PATH
 )
 
-qt6_add_shaders(twotextureproviders "shaders"
+qt_add_shaders(twotextureproviders "shaders"
     BATCHABLE
     PRECOMPILE
     OPTIMIZED

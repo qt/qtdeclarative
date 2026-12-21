@@ -4,9 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(eventcalendar LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Sql)
+
+qt_standard_project_setup()
 
 qt_add_executable(eventcalendar
     event.h
@@ -20,7 +20,7 @@ set_target_properties(eventcalendar PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(eventcalendar PUBLIC
+target_link_libraries(eventcalendar PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

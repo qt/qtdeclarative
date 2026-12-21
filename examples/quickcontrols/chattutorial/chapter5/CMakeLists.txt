@@ -46,7 +46,7 @@ qt_add_qml_module(chattutorial-chapter5
         "images/Hans_Gude@4x.png"
 )
 
-qt6_add_resources(chattutorial-chapter5 "conf"
+qt_add_resources(chattutorial-chapter5 "conf"
     PREFIX
         "/"
     FILES

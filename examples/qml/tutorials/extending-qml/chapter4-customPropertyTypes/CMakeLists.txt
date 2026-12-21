@@ -20,7 +20,7 @@ set_target_properties(chapter4-customPropertyTypes PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(chapter4-customPropertyTypes PUBLIC
+target_link_libraries(chapter4-customPropertyTypes PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

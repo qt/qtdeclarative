@@ -21,7 +21,7 @@ set_target_properties(valuesource PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(valuesource PUBLIC
+target_link_libraries(valuesource PRIVATE
     Qt6::Core
     Qt6::Qml
     Qt6::Quick

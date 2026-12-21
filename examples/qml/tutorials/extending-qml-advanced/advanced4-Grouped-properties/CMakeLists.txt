@@ -20,7 +20,7 @@ set_target_properties(grouped PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(grouped PUBLIC
+target_link_libraries(grouped PRIVATE
     Qt6::Core
     Qt6::Qml
     Qt6::Gui

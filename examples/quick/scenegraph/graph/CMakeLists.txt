@@ -35,7 +35,7 @@ qt_add_qml_module(graph
     NO_RESOURCE_TARGET_PATH
 )
 
-qt6_add_shaders(graph "shaders"
+qt_add_shaders(graph "shaders"
     BATCHABLE
     PRECOMPILE
     OPTIMIZED

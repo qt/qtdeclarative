@@ -30,7 +30,7 @@ qt_add_qml_module(shadereffectsexample
         "content/qt-logo.png"
 )
 
-qt6_add_shaders(shadereffectsexample "shaders"
+qt_add_shaders(shadereffectsexample "shaders"
     BATCHABLE
     PRECOMPILE
     OPTIMIZED

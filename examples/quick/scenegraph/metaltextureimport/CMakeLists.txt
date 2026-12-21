@@ -4,9 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(metaltextureimport LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+
+qt_standard_project_setup()
 
 qt_add_executable(metaltextureimport
     main.cpp
@@ -21,7 +21,7 @@ set_target_properties(metaltextureimport PROPERTIES
     OUTPUT_NAME metaltextureimportapp
 )
 
-target_link_libraries(metaltextureimport PUBLIC
+target_link_libraries(metaltextureimport PRIVATE
     "-framework Metal"
     Qt6::Core
     Qt6::Gui
@@ -30,7 +30,7 @@ target_link_libraries(metaltextureimport PUBLIC
 )
 
 if(MACOS)
-    target_link_libraries(metaltextureimport PUBLIC
+    target_link_libraries(metaltextureimport PRIVATE
         "-framework AppKit"
     )
 endif()
