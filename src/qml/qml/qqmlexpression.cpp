@@ -16,10 +16,7 @@
 QT_BEGIN_NAMESPACE
 
 QQmlExpressionPrivate::QQmlExpressionPrivate()
-: QQmlJavaScriptExpression(),
-  expressionFunctionValid(true),
-  compiledFromScriptString(false),
-  line(0), column(0)
+    : expressionFunctionValid(true), compiledFromScriptString(false)
 {
 }
 

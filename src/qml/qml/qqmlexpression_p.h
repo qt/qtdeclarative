@@ -47,9 +47,6 @@ public:
 
     void _q_notify();
 
-    bool expressionFunctionValid:1;
-    bool compiledFromScriptString:1;
-
     // Inherited from QQmlJavaScriptExpression
     QString expressionIdentifier() const override;
     void expressionChanged() override;
@@ -57,9 +54,12 @@ public:
     QString expression;
 
     QString url; // This is a QString for a reason.  QUrls are slooooooow...
-    quint16 line;
-    quint16 column;
     QString name; //function name, hint for the debugger
+
+    quint16 line = 0;
+    quint16 column = 0;
+    bool expressionFunctionValid:1;
+    bool compiledFromScriptString:1;
 };
 
 QQmlExpressionPrivate *QQmlExpressionPrivate::get(QQmlExpression *expr)
