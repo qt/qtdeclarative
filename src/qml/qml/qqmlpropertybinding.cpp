@@ -81,8 +81,9 @@ QUntypedPropertyBinding QQmlPropertyBinding::createFromScriptString(const QQmlPr
     QQmlEnginePrivate *engine = QQmlEnginePrivate::get(scriptPrivate->context->engine());
     if (engine && ctxtdata && ctxtdata->typeCompilationUnit()) {
         url = ctxtdata->urlString();
-        if (scriptPrivate->bindingId != QQmlBinding::Invalid)
-            runtimeFunction = ctxtdata->typeCompilationUnit()->runtimeFunctions.at(scriptPrivate->bindingId);
+        if (scriptPrivate->compiledBindingId() != QQmlBinding::Invalid)
+            runtimeFunction = ctxtdata->typeCompilationUnit()->runtimeFunctions.at(
+                    scriptPrivate->compiledBindingId());
     }
     // Do we actually have a function in the script string? If not, this becomes createCodeFromString
     if (!runtimeFunction)

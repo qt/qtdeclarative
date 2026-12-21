@@ -138,8 +138,8 @@ QQmlExpression::QQmlExpression(const QQmlScriptString &script, QQmlContext *ctxt
             d->line = scriptPrivate->lineNumber;
             d->column = scriptPrivate->columnNumber;
 
-            if (scriptPrivate->bindingId != QQmlBinding::Invalid)
-                runtimeFunction = ctxtdata->typeCompilationUnit()->runtimeFunctions.at(scriptPrivate->bindingId);
+            if (const int id = scriptPrivate->compiledBindingId(); id != QQmlBinding::Invalid)
+                runtimeFunction = ctxtdata->typeCompilationUnit()->runtimeFunctions.at(id);
         }
     }
 

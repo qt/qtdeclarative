@@ -108,11 +108,12 @@ bool QQmlScriptString::operator==(const QQmlScriptString &other) const
     if (!d || !other.d)
         return false;
 
-    if (d->isNumberLiteral || other.d->isNumberLiteral)
-        return d->isNumberLiteral && other.d->isNumberLiteral && d->numberValue == other.d->numberValue;
+    using Kind = QQmlScriptStringPrivate::Kind;
+    if (d->kind == Kind::NumberLiteral || other.d->kind == Kind::NumberLiteral)
+        return d->kind == other.d->kind && d->numberValue == other.d->numberValue;
 
-    if (d->isStringLiteral || other.d->isStringLiteral)
-        return d->isStringLiteral && other.d->isStringLiteral && d->script == other.d->script;
+    if (d->kind == Kind::StringLiteral || other.d->kind == Kind::StringLiteral)
+        return d->kind == other.d->kind && d->script == other.d->script;
 
     if (d->script == QLatin1String("true") ||
         d->script == QLatin1String("false") ||
@@ -123,7 +124,7 @@ bool QQmlScriptString::operator==(const QQmlScriptString &other) const
     return d->context == other.d->context &&
            d->scope == other.d->scope &&
            d->script == other.d->script &&
-           d->bindingId == other.d->bindingId;
+           d->compiledBindingId() == other.d->compiledBindingId();
 }
 
 /*!
@@ -145,7 +146,7 @@ bool QQmlScriptString::isEmpty() const
         return true;
     if (!d->script.isEmpty())
         return false;
-    return d->bindingId == -1;
+    return d->compiledBindingId() == -1;
 }
 
 /*!
@@ -170,7 +171,7 @@ Otherwise returns a null QString.
 */
 QString QQmlScriptString::stringLiteral() const
 {
-    if (d && d->isStringLiteral)
+    if (d && d->kind == QQmlScriptStringPrivate::Kind::StringLiteral)
         return d->script.mid(1, d->script.size()-2);
     return QString();
 }
@@ -181,9 +182,10 @@ sets \a ok to true. Otherwise returns 0.0 and sets \a ok to false.
 */
 qreal QQmlScriptString::numberLiteral(bool *ok) const
 {
+    const bool isNumber = d && d->kind == QQmlScriptStringPrivate::Kind::NumberLiteral;
     if (ok)
-        *ok = d && d->isNumberLiteral;
-    return (d && d->isNumberLiteral) ? d->numberValue : 0.;
+        *ok = isNumber;
+    return isNumber ? d->numberValue : 0.;
 }
 
 /*!

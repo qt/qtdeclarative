@@ -53,8 +53,9 @@ QQmlBinding *QQmlBinding::create(const QQmlPropertyData *property, const QQmlScr
     QQmlEnginePrivate *engine = QQmlEnginePrivate::get(scriptPrivate->context->engine());
     if (engine && ctxtdata && ctxtdata->typeCompilationUnit()) {
         url = ctxtdata->urlString();
-        if (scriptPrivate->bindingId != QQmlBinding::Invalid)
-            runtimeFunction = ctxtdata->typeCompilationUnit()->runtimeFunctions.at(scriptPrivate->bindingId);
+        if (scriptPrivate->compiledBindingId() != QQmlBinding::Invalid)
+            runtimeFunction = ctxtdata->typeCompilationUnit()->runtimeFunctions.at(
+                    scriptPrivate->compiledBindingId());
     }
 
     b->setNotifyOnValueChanged(true);
