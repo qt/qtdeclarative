@@ -1083,7 +1083,10 @@ bool QQmlJSImporter::importHelper(const QString &module, AvailableTypes *types, 
             return resolvedVersion.isValid();
         };
 
-        const auto setupImport = [&](const QQmlJSImporter::Import &import) {
+        // Take Import by value: doProcess() calls importDependencies(), which may
+        // recursively insert into and rehash m_seenQmldirFilesAndDirectories,
+        // invalidating iterators and references into it.
+        const auto setupImport = [&](QQmlJSImporter::Import import) {
             m_seenImports.insert(importId, qmldirPath);
             doProcess(import, resolvedVersion);
             return getTypesFromCache(types, cacheKey, isDependency);
