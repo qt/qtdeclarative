@@ -783,10 +783,10 @@ void QObjectWrapper::setProperty(
         QQmlScriptString ss(value.toQStringNoThrow(), nullptr /* context */, object);
         if (value.isNumber()) {
             ss.d->numberValue = value.toNumber();
-            ss.d->isNumberLiteral = true;
+            ss.d->kind = QQmlScriptStringPrivate::Kind::NumberLiteral;
         } else if (value.isString()) {
             ss.d->script = CompiledData::Binding::escapedString(ss.d->script);
-            ss.d->isStringLiteral = true;
+            ss.d->kind = QQmlScriptStringPrivate::Kind::StringLiteral;
         }
         PROPERTY_STORE(QQmlScriptString, ss);
     } else {

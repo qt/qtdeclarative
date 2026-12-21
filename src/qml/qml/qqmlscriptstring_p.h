@@ -25,23 +25,30 @@ QT_BEGIN_NAMESPACE
 class Q_QML_EXPORT QQmlScriptStringPrivate : public QSharedData
 {
 public:
-    QQmlScriptStringPrivate() : context(nullptr), scope(nullptr), bindingId(-1), lineNumber(0), columnNumber(0),
-        numberValue(0), isStringLiteral(false), isNumberLiteral(false) {}
+    enum class Kind : quint8 {
+        Script,        // script is the expression, and bindingId the compiled binding, if any
+        StringLiteral, // script is the quoted string
+        NumberLiteral, // script is the number's text, and numberValue holds the number
+    };
 
     //for testing
     static const QQmlScriptStringPrivate* get(const QQmlScriptString &script);
 
     static QQmlScriptString create(const QString &script, QQmlContext *context, QObject *scope);
 
-    QQmlContext *context;
-    QObject *scope;
+    // -1 if this isn't a compiled binding.
+    int compiledBindingId() const { return kind == Kind::Script ? bindingId : -1; }
+
+    QQmlContext *context = nullptr;
+    QObject *scope = nullptr;
     QString script;
-    int bindingId;
-    quint16 lineNumber;
-    quint16 columnNumber;
-    double numberValue;
-    bool isStringLiteral;
-    bool isNumberLiteral;
+    union {
+        int bindingId = -1; // Kind::Script
+        double numberValue; // Kind::NumberLiteral
+    };
+    quint16 lineNumber = 0;
+    quint16 columnNumber = 0;
+    Kind kind = Kind::Script;
 };
 
 QT_END_NAMESPACE

@@ -964,12 +964,23 @@ bool QQmlObjectCreator::setPropertyBinding(const QQmlPropertyData *bindingProper
     if (bindingProperty && bindingProperty->propType() == QMetaType::fromType<QQmlScriptString>()) {
         QQmlScriptString ss(compilationUnit->bindingValueAsScriptString(binding),
                             context->asQQmlContext(), _scopeObject);
-        ss.d.data()->bindingId = bindingType == QV4::CompiledData::Binding::Type_Script ? binding->value.compiledScriptIndex : (quint32)QQmlBinding::Invalid;
-        ss.d.data()->lineNumber = binding->location.line();
-        ss.d.data()->columnNumber = binding->location.column();
-        ss.d.data()->isStringLiteral = bindingType == QV4::CompiledData::Binding::Type_String;
-        ss.d.data()->isNumberLiteral = bindingType == QV4::CompiledData::Binding::Type_Number;
-        ss.d.data()->numberValue = compilationUnit->bindingValueAsNumber(binding);
+        QQmlScriptStringPrivate *ssPrivate = ss.d.data();
+        ssPrivate->lineNumber = binding->location.line();
+        ssPrivate->columnNumber = binding->location.column();
+        switch (bindingType) {
+        case QV4::CompiledData::Binding::Type_Script:
+            ssPrivate->bindingId = binding->value.compiledScriptIndex;
+            break;
+        case QV4::CompiledData::Binding::Type_String:
+            ssPrivate->kind = QQmlScriptStringPrivate::Kind::StringLiteral;
+            break;
+        case QV4::CompiledData::Binding::Type_Number:
+            ssPrivate->kind = QQmlScriptStringPrivate::Kind::NumberLiteral;
+            ssPrivate->numberValue = compilationUnit->bindingValueAsNumber(binding);
+            break;
+        default:
+            break;
+        }
 
         QQmlPropertyData::WriteFlags propertyWriteFlags = QQmlPropertyData::BypassInterceptor |
                                                             QQmlPropertyData::RemoveBindingOnAliasWrite;
