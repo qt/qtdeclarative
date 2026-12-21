@@ -48,6 +48,7 @@ public:
     void _q_notify();
 
     bool expressionFunctionValid:1;
+    bool compiledFromScriptString:1;
 
     // Inherited from QQmlJavaScriptExpression
     QString expressionIdentifier() const override;
