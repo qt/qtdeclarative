@@ -24,7 +24,7 @@ set_target_properties(default PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(default PUBLIC
+target_link_libraries(default PRIVATE
     Qt6::Core
     Qt6::Qml
 )

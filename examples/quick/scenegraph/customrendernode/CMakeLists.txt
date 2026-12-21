@@ -28,7 +28,7 @@ qt_add_qml_module(customrendernode
     NO_RESOURCE_TARGET_PATH
 )
 
-qt6_add_shaders(customrendernode "shaders"
+qt_add_shaders(customrendernode "shaders"
     # gl_VertexId is in earliest OpenGL ES 3.00, and GLSL 130
     GLSL "300 es,130"
     PREFIX

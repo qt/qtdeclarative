@@ -18,7 +18,7 @@ set_target_properties(chapter3-bindings PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(chapter3-bindings PUBLIC
+target_link_libraries(chapter3-bindings PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

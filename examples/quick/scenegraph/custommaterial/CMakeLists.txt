@@ -28,7 +28,7 @@ qt_add_qml_module(custommaterial_declarative
     NO_RESOURCE_TARGET_PATH
 )
 
-qt6_add_shaders(custommaterial_declarative "shaders"
+qt_add_shaders(custommaterial_declarative "shaders"
     BATCHABLE
     PRECOMPILE
     OPTIMIZED

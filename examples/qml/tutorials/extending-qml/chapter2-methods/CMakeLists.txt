@@ -18,7 +18,7 @@ set_target_properties(chapter2-methods PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(chapter2-methods PUBLIC
+target_link_libraries(chapter2-methods PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

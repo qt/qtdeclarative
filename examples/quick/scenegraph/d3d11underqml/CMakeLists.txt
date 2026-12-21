@@ -4,9 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(d3d11underqml LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+
+qt_standard_project_setup()
 
 qt_add_executable(d3d11underqml
     d3d11squircle.cpp d3d11squircle.h
@@ -18,7 +18,7 @@ set_target_properties(d3d11underqml PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(d3d11underqml PUBLIC
+target_link_libraries(d3d11underqml PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

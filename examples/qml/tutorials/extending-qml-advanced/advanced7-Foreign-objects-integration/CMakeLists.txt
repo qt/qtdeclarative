@@ -22,7 +22,7 @@ qt_add_executable(foreign
     main.cpp
 )
 
-target_link_libraries(foreign PUBLIC
+target_link_libraries(foreign PRIVATE
     Qt6::Core
     Qt6::Qml
     Qt6::Gui

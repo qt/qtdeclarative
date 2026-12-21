@@ -4,9 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(wearable LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick QuickControls2)
+
+qt_standard_project_setup()
 
 qt_policy(SET QTP0001 NEW)
 qt_add_qml_module(wearable

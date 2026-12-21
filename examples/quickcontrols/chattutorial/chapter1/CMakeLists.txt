@@ -26,7 +26,7 @@ qt_add_qml_module(chattutorial-chapter1
         "Main.qml"
 )
 
-qt6_add_resources(chattutorial-chapter1 "conf"
+qt_add_resources(chattutorial-chapter1 "conf"
     PREFIX
         "/"
     FILES

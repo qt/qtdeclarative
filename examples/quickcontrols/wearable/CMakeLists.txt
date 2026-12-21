@@ -4,8 +4,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(wearableexample VERSION 1 LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick QuickControls2)
 find_package(Qt6 QUIET OPTIONAL_COMPONENTS Positioning Location)
 
@@ -19,7 +17,7 @@ qt_add_executable(wearableexample WIN32 MACOSX_BUNDLE
     wearable.cpp
 )
 
-target_link_libraries(wearableexample PUBLIC
+target_link_libraries(wearableexample PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick
@@ -27,13 +25,13 @@ target_link_libraries(wearableexample PUBLIC
 )
 
 if(TARGET Qt6::Positioning)
-    target_link_libraries(wearableexample PUBLIC
+    target_link_libraries(wearableexample PRIVATE
         Qt6::Positioning
     )
 endif()
 
 if(TARGET Qt6::Location)
-    target_link_libraries(wearableexample PUBLIC
+    target_link_libraries(wearableexample PRIVATE
         Qt6::Location
     )
 endif()

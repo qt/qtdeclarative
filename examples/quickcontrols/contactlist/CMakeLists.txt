@@ -26,7 +26,7 @@ qt_add_qml_module(contactlistexample
         "designer/Backend/ContactModel.qml"
 )
 
-target_link_libraries(contactlistexample PUBLIC
+target_link_libraries(contactlistexample PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick

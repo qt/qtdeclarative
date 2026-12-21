@@ -33,7 +33,7 @@ qt_add_qml_module(qquickwidgetversuswindow_opengl
     DEPENDENCIES QtQuick
 )
 
-qt6_add_shaders(qquickwidgetversuswindow_opengl "shaders"
+qt_add_shaders(qquickwidgetversuswindow_opengl "shaders"
     PRECOMPILE
     OPTIMIZED
     PREFIX

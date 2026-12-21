@@ -18,7 +18,7 @@ set_target_properties(chapter1-basics PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(chapter1-basics PUBLIC
+target_link_libraries(chapter1-basics PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Qml
