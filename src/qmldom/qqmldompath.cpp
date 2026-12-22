@@ -130,24 +130,24 @@ int PathComponent::cmp(const PathComponent &p1, const PathComponent &p2)
     case Kind::Empty:
         return 0;
     case Kind::Field: {
-        const auto a = std::get<Field>(p1.m_data).fieldName;
-        const auto b = std::get<Field>(p2.m_data).fieldName;
+        const auto a = std::get_if<Field>(&p1.m_data)->fieldName;
+        const auto b = std::get_if<Field>(&p2.m_data)->fieldName;
         if (a == b)
             return 0;
         return size_t(a) < size_t(b) ? -1 : 1;
     }
     case Kind::Index:
-        if (std::get<Index>(p1.m_data).indexValue < std::get<Index>(p2.m_data).indexValue)
+        if (std::get_if<Index>(&p1.m_data)->indexValue < std::get_if<Index>(&p2.m_data)->indexValue)
             return -1;
-        if (std::get<Index>(p1.m_data).indexValue > std::get<Index>(p2.m_data).indexValue)
+        if (std::get_if<Index>(&p1.m_data)->indexValue > std::get_if<Index>(&p2.m_data)->indexValue)
             return 1;
         return 0;
     case Kind::Key:
-        return std::get<Key>(p1.m_data).keyValue.compare(std::get<Key>(p2.m_data).keyValue);
+        return std::get_if<Key>(&p1.m_data)->keyValue.compare(std::get_if<Key>(&p2.m_data)->keyValue);
     case Kind::Root:
     {
-        PathRoot k1 = std::get<Root>(p1.m_data).contextKind;
-        PathRoot k2 = std::get<Root>(p2.m_data).contextKind;
+        PathRoot k1 = std::get_if<Root>(&p1.m_data)->contextKind;
+        PathRoot k2 = std::get_if<Root>(&p2.m_data)->contextKind;
         if (k1 == PathRoot::Env || k1 == PathRoot::Universe)
             k1 = PathRoot::Top;
         if (k2 == PathRoot::Env || k2 == PathRoot::Universe)
@@ -155,8 +155,8 @@ int PathComponent::cmp(const PathComponent &p1, const PathComponent &p2)
         return int(k1) - int(k2);
     }
     case Kind::Current:
-        return int(std::get<Current>(p1.m_data).contextKind)
-                - int(std::get<Current>(p2.m_data).contextKind);
+        return int(std::get_if<Current>(&p1.m_data)->contextKind)
+             - int(std::get_if<Current>(&p2.m_data)->contextKind);
     }
     Q_ASSERT(false && "unexpected PathComponent in PathComponent::cmp");
     return 0;
