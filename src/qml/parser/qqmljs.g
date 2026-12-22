@@ -4501,7 +4501,6 @@ MethodDefinition: PropertyName T_LPAREN StrictFormalParameters T_RPAREN TypeAnno
         f->lbraceToken = loc(6);
         f->rbraceToken = loc(8);
         AST::PatternProperty *node = new (pool) AST::PatternProperty(sym(1).PropertyName, f, AST::PatternProperty::Method);
-        node->colonToken = loc(2);
         sym(1).Node = node;
     } break;
 ./
