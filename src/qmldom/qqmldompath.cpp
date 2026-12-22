@@ -170,20 +170,20 @@ size_t PathComponent::hash(size_t seed) const
     case Kind::Empty:
         return kindHash;
     case Kind::Field:
-        return combine(kindHash, int(std::get<Field>(m_data).fieldName));
+        return combine(kindHash, int(std::get_if<Field>(&m_data)->fieldName));
     case Kind::Index:
-        return combine(kindHash, std::get<Index>(m_data).indexValue);
+        return combine(kindHash, std::get_if<Index>(&m_data)->indexValue);
     case Kind::Key:
-        return combine(kindHash, std::get<Key>(m_data).keyValue);
+        return combine(kindHash, std::get_if<Key>(&m_data)->keyValue);
     case Kind::Root: {
         // Mirror cmp(), which treats Env and Universe like Top.
-        PathRoot r = std::get<Root>(m_data).contextKind;
+        PathRoot r = std::get_if<Root>(&m_data)->contextKind;
         if (r == PathRoot::Env || r == PathRoot::Universe)
             r = PathRoot::Top;
         return combine(kindHash, int(r));
     }
     case Kind::Current:
-        return combine(kindHash, int(std::get<Current>(m_data).contextKind));
+        return combine(kindHash, int(std::get_if<Current>(&m_data)->contextKind));
     }
     Q_UNREACHABLE_RETURN(kindHash);
 }
