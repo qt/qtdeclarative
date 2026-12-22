@@ -49,7 +49,6 @@ QT_BEGIN_NAMESPACE
     X(UiRequired)
 
 #define QQmlJSASTQQmlJSClassListToVisit \
-    X(TypeExpression)                   \
     X(ThisExpression)                   \
     X(IdentifierExpression)             \
     X(NullExpression)                   \

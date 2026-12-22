@@ -327,12 +327,6 @@ public:
     void endVisit(UiAnnotationList *) override { stop(u"UiAnnotationList"); }
 
     // QQmlJS
-    bool visit(AST::TypeExpression *) override {
-        start(u"TypeExpression");
-        return true;
-    }
-    void endVisit(AST::TypeExpression *) override { stop(u"TypeExpression"); }
-
     bool visit(AST::ThisExpression *el) override {
         start(QLatin1String("ThisExpression thisToken=%1")
               .arg(loc(el->thisToken)));
