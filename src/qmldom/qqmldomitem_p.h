@@ -872,7 +872,7 @@ public:
     DomKind domKind() const
     {
         if (m_kind == DomType::ConstantData)
-            return std::get<ConstantData>(m_element).domKind();
+            return std::get_if<ConstantData>(&m_element)->domKind();
         else
             return kind2domKind(m_kind);
     }
