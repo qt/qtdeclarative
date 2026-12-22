@@ -3,7 +3,7 @@ project(todolist LANGUAGES CXX)
 
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 COMPONENTS Gui Qml Quick QuickControls2)
+find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick QuickControls2)
 
 qt_add_executable(todolist
     src/main.cpp
