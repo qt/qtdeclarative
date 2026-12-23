@@ -860,8 +860,14 @@ bool ScriptFormatter::visit(FunctionExpression *ast)
         outWithComments(ast->identifierToken, ast);
     }
 
-    const bool removeParentheses = ast->isArrowFunction && ast->formals && !ast->formals->next
-            && (ast->formals->element && !ast->formals->element->bindingTarget);
+    // Only a single plain identifier can do without the parentheses. A destructuring pattern,
+    // a default value, or a rest element needs them.
+    const PatternElement *singleParameter =
+            (ast->isArrowFunction && ast->formals && !ast->formals->next)
+            ? ast->formals->element : nullptr;
+    const bool removeParentheses = singleParameter && !singleParameter->bindingTarget
+            && !singleParameter->initializer
+            && singleParameter->type != PatternElement::RestElement;
 
     // note: qmlformat removes the parentheses for "(x) => x". In that case, we still need
     // to print potential comments attached to `(` or `)` via `OnlyComments` option.

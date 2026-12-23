@@ -362,6 +362,9 @@ void TestQmlformat::qml_data()
     QTest::newRow("arrowFunctionDefaultParameters")
             << "arrowFunctionDefaultParameters.qml"
             << "arrowFunctionDefaultParameters.formatted.qml";
+    QTest::newRow("arrowFunctionSingleParameter")
+            << "arrowFunctionSingleParameter.qml"
+            << "arrowFunctionSingleParameter.formatted.qml";
     QTest::newRow("blanklinesAfterComment") << "blanklinesAfterComment.qml"
                                             << "blanklinesAfterComment.formatted.qml";
     QTest::newRow("pragmaValueList") << "pragma.qml"
