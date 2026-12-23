@@ -140,11 +140,13 @@ FormalParameterList *ExpressionNode::reparseAsFormalParameterList(MemoryPool *po
     }
 
     AST::ExpressionNode *rhs = nullptr;
+    SourceLocation equalToken;
     if (AST::BinaryExpression *assign = AST::cast<AST::BinaryExpression *>(expr)) {
             if (assign->op != QSOperator::Assign)
                 return nullptr;
         expr = assign->left;
         rhs = assign->right;
+        equalToken = assign->operatorToken;
     }
     AST::PatternElement *binding = nullptr;
     if (AST::IdentifierExpression *idExpr = AST::cast<AST::IdentifierExpression *>(expr)) {
@@ -160,6 +162,7 @@ FormalParameterList *ExpressionNode::reparseAsFormalParameterList(MemoryPool *po
     }
     if (!binding)
         return nullptr;
+    binding->equalToken = equalToken;
 
     return new (pool) AST::FormalParameterList(f, binding);
 }

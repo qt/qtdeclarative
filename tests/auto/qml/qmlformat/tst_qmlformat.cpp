@@ -362,6 +362,9 @@ void TestQmlformat::qml_data()
                                           << "ecmaScriptClassInQml.formatted.qml";
     QTest::newRow("arrowFunctionWithBinding") << "arrowFunctionWithBinding.qml"
                                               << "arrowFunctionWithBinding.formatted.qml";
+    QTest::newRow("arrowFunctionDefaultParameters")
+            << "arrowFunctionDefaultParameters.qml"
+            << "arrowFunctionDefaultParameters.formatted.qml";
     QTest::newRow("blanklinesAfterComment") << "blanklinesAfterComment.qml"
                                             << "blanklinesAfterComment.formatted.qml";
     QTest::newRow("pragmaValueList") << "pragma.qml"
