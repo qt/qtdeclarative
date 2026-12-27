@@ -874,7 +874,7 @@ static QString qt_composite_mode_to_string(QPainter::CompositionMode op)
     case QPainter::CompositionMode_Darken:
         return QStringLiteral("qt-darken");
     case QPainter::CompositionMode_Lighten:
-        return QStringLiteral("lighter");
+        return QStringLiteral("qt-lighten");
     case QPainter::CompositionMode_ColorDodge:
         return QStringLiteral("qt-color-dodge");
     case QPainter::CompositionMode_ColorBurn:
