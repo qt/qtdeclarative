@@ -34,7 +34,7 @@ qt_internal_add_test(tst_ecmascripttests
     TIMEOUT 3600
 )
 
-if(ANDROID OR IOS)
+if(ANDROID OR IOS OR OHOS)
     qt_add_resources(tst_ecmascripttests "testExpectations"
         PREFIX
             "/"

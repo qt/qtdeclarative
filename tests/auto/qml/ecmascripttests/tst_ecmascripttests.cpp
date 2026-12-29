@@ -27,6 +27,9 @@ public:
     tst_EcmaScriptTests()
         : QQmlDataTest(QT_QMLTEST_DATADIR, FailOnWarningsPolicy::DoNotFailOnWarnings, "test262")
     {
+#ifdef Q_OS_HARMONY
+        qputenv("QML_TEST262_USE_THREADS", "1");
+#endif
         if (!qEnvironmentVariableIsEmpty("QTEST_FUNCTION_TIMEOUT"))
             return;
 #if defined(Q_OS_ANDROID ) || defined(QT_ASAN_ENABLED)
