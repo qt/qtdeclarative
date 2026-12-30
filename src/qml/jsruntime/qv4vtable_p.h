@@ -171,7 +171,9 @@ constexpr VTable::Call vtableJsTypesCallEntry()
             std::is_same_v<
                     VTableCallWrapper<Class::virtualCall>,
                     VTableCallWrapper<Class::SuperClass::virtualCall>>
-                || VTableCallWrapper<Class::virtualCall>::c != nullptr,
+                || !std::is_same_v<
+                    VTableCallWrapper<Class::virtualCall>,
+                    VTableCallWrapper<nullptr>>,
             "You mustn't override virtualCall with nullptr");
 
     return Class::virtualCall;
